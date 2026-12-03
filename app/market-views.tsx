@@ -2,23 +2,37 @@
 
 import {
   BadgeCheck, Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, Croissant,
-  Gift, LayoutGrid, Leaf, Milk, Package, Plus, Search, ShoppingBag, Star, Store, Ticket, Truck, X,
+  Gift, LayoutGrid, Leaf, LockKeyhole, Milk, Package, Plus, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   categories, DEMO_POINTS, formatDate, formatMoney, formatNumber, normalizeSearch, offers, orderStatus, POINTS_GOAL,
   POINTS_SPEND, products, type Category, type CustomerOrder, type MarketSnapshot, type Offer, type Product,
 } from "../lib/market";
+import { MemberOverview } from "./market-member";
 import { EmptyState, PointsProgress, ProductArt, Totals } from "./market-ui";
 
 type ProductActions = { onProduct: (product: Product) => void; onAdd: (product: Product) => void };
+type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer) => void; onUse: (offer: Offer) => void; pending: string };
 
 export const offerIcons = { leaf: Leaf, truck: Truck, gift: Gift };
 const categoryIcons = { all: LayoutGrid, produce: Leaf, drinks: Milk, bakery: Croissant, pantry: Package };
 
-export function Home({ points, ...actions }: { points: number } & ProductActions) {
+export function Home({ snapshot, onMember, onProduct, onAdd, ...offerActions }: { snapshot: MarketSnapshot; onMember: () => void } & ProductActions & OfferActions) {
   return (
     <>
+      <div className="home-member-grid">
+        <MemberOverview snapshot={snapshot} onCard={onMember} />
+        <section className="home-coupons" aria-labelledby="home-coupons-title">
+          <div className="section-heading">
+            <h2 id="home-coupons-title">Phiếu ưu đãi</h2>
+            <a className="text-button underlined" href="#uu-dai">Xem tất cả</a>
+          </div>
+          <div className="coupon-rail">
+            {offers.map((offer) => <CouponCard key={offer.code} offer={offer} snapshot={snapshot} compact {...offerActions} />)}
+          </div>
+        </section>
+      </div>
       <section className="hero">
         <img className="hero-photo" src="/market/hero.webp" alt="" fetchPriority="high" width={1536} height={1024} />
         <div className="hero-content">
@@ -31,23 +45,7 @@ export function Home({ points, ...actions }: { points: number } & ProductActions
         </div>
       </section>
 
-      <section className="home-features" aria-label="Tích điểm và ưu đãi">
-        <article className="feature-card member-preview">
-          <div className="feature-title"><span className="feature-icon"><Star size={22} strokeWidth={1.8} /></span><h2>Điểm của bạn</h2></div>
-          <div className="member-preview-inner">
-            <div className="member-stat"><strong>{formatNumber(points)}</strong><span>điểm</span></div>
-            <PointsProgress points={points} compact />
-          </div>
-        </article>
-        <article className="feature-card offer-preview">
-          <div className="feature-title"><span className="feature-icon"><Ticket size={22} strokeWidth={1.8} /></span><h2>Ưu đãi tại cửa hàng</h2></div>
-          <h3>{offers[0].title}</h3>
-          <a className="text-button underlined" href="#uu-dai">Khám phá ưu đãi</a>
-          <div className="offer-stamp" aria-hidden="true"><span>{offers[0].value}</span></div>
-        </article>
-      </section>
-
-      <Catalog featured {...actions} />
+      <Catalog featured onProduct={onProduct} onAdd={onAdd} />
     </>
   );
 }
@@ -113,44 +111,64 @@ export function Catalog({ onProduct, onAdd, featured = false, focusSearch = 0 }:
   );
 }
 
-export function Offers({ snapshot, onSave, onUse, pending }: { snapshot: MarketSnapshot; onSave: (offer: Offer) => void; onUse: (offer: Offer) => void; pending: string }) {
-  const [savedOnly, setSavedOnly] = useState(false);
-  const shown = savedOnly ? offers.filter(({ code }) => snapshot.savedOffers.includes(code)) : offers;
+function CouponCard({ offer, snapshot, onActivate, onSave, onUse, pending, compact = false }: { offer: Offer; snapshot: MarketSnapshot; compact?: boolean } & OfferActions) {
+  const active = snapshot.activatedOffers.includes(offer.code);
+  const saved = snapshot.savedOffers.includes(offer.code);
+  const locked = offer.code === "ANZ500" && snapshot.points < POINTS_GOAL;
+  const Icon = offerIcons[offer.icon];
+
+  return (
+    <article className={"loyalty-coupon offer-" + offer.color + (compact ? " coupon-compact" : "")}>
+      <div className="loyalty-coupon-value"><strong>{offer.value}</strong><Icon size={34} strokeWidth={1.3} aria-hidden="true" /></div>
+      <div className="loyalty-coupon-details">
+        <h3>{compact ? offer.label : offer.title}</h3>
+        <p>{offer.description}</p>
+        {!compact && <div className="loyalty-coupon-meta">
+          <span className="coupon-code"><Ticket size={14} />{offer.code}</span>
+          <button type="button" className="icon-button coupon-save" aria-label={(saved ? "Bỏ lưu " : "Lưu ") + offer.code} aria-pressed={saved} disabled={pending === offer.code} onClick={() => onSave(offer)}><Bookmark size={18} fill={saved ? "currentColor" : "none"} /></button>
+        </div>}
+        {locked ? <a className="button button-outline coupon-activate" href="#tich-diem"><LockKeyhole size={15} /> Mở khóa bằng điểm</a> : <button
+          className={"button coupon-activate " + (active ? "coupon-activated" : "button-primary")}
+          type="button"
+          aria-pressed={active}
+          aria-label={(active ? "Tắt phiếu " : "Kích hoạt ") + offer.code}
+          disabled={pending === offer.code}
+          onClick={() => onActivate(offer)}
+        >{active ? <><Check size={16} /> Đã kích hoạt</> : "Kích hoạt"}</button>}
+        {!compact && !locked && <button className="text-button underlined coupon-use" type="button" onClick={() => onUse(offer)}>Dùng mã</button>}
+      </div>
+    </article>
+  );
+}
+
+export function Offers({ snapshot, ...actions }: { snapshot: MarketSnapshot } & OfferActions) {
+  const [filter, setFilter] = useState<"all" | "active" | "saved">("all");
+  const filters = [
+    { id: "all", label: "Tất cả", icon: Ticket },
+    { id: "active", label: "Đã kích hoạt (" + snapshot.activatedOffers.length + ")", icon: Check },
+    { id: "saved", label: "Đã lưu (" + snapshot.savedOffers.length + ")", icon: Bookmark },
+  ] as const;
+  const shown = filter === "all" ? offers : offers.filter(({ code }) =>
+    (filter === "active" ? snapshot.activatedOffers : snapshot.savedOffers).includes(code));
 
   return (
     <section className="page-section">
-      <div className="section-heading"><div><h1>Ưu đãi</h1><p>Lưu ưu đãi bạn thích hoặc dùng mã khi đặt hàng.</p></div></div>
+      <div className="section-heading"><div><h1>Phiếu ưu đãi</h1><p>Kích hoạt phiếu bạn muốn dùng. Khi đặt hàng, ANZ chọn phiếu đã kích hoạt giúp bạn tiết kiệm nhất.</p></div></div>
       <div className="category-bar" aria-label="Lọc ưu đãi">
-        <button className="category-chip" aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)}><Ticket size={17} /> Tất cả ưu đãi</button>
-        <button className="category-chip" aria-pressed={savedOnly} onClick={() => setSavedOnly(true)}><Bookmark size={17} /> Đã lưu ({snapshot.savedOffers.length})</button>
+        {filters.map(({ id, label, icon: Icon }) => (
+          <button key={id} type="button" className="category-chip" aria-pressed={filter === id} onClick={() => setFilter(id)}><Icon size={17} /> {label}</button>
+        ))}
       </div>
       {shown.length ? (
         <div className="offer-grid">
-          {shown.map((offer) => {
-            const saved = snapshot.savedOffers.includes(offer.code);
-            const locked = offer.code === "ANZ500" && snapshot.points < POINTS_GOAL;
-            const Icon = offerIcons[offer.icon];
-            return (
-              <article className="offer-card" key={offer.code}>
-                <div className={"offer-image offer-" + offer.color}><strong>{offer.value}</strong><Icon size={80} strokeWidth={1.05} aria-hidden="true" /></div>
-                <div className="offer-content">
-                  <span className="coupon-code"><Ticket size={15} />{offer.code}</span>
-                  <h2>{offer.title}</h2><p>{offer.description}</p>
-                  <div className="offer-actions">
-                    {locked ? <a className="button button-outline" href="#tich-diem">Xem điểm</a> : <button className="button button-primary" type="button" onClick={() => onUse(offer)}>Dùng mã</button>}
-                    <button className="button button-outline" type="button" aria-pressed={saved} disabled={pending === offer.code} onClick={() => onSave(offer)}>{saved ? <Check size={16} /> : <Bookmark size={16} />}{saved ? "Đã lưu" : "Lưu"}</button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          {shown.map((offer) => <CouponCard key={offer.code} offer={offer} snapshot={snapshot} {...actions} />)}
         </div>
-      ) : <EmptyState title="Chưa lưu ưu đãi nào" detail="Lưu mã bạn muốn dùng cho lần mua tiếp theo." action={<button className="button button-outline" onClick={() => setSavedOnly(false)}>Xem ưu đãi</button>} />}
+      ) : <EmptyState title={filter === "active" ? "Chưa kích hoạt phiếu nào" : "Chưa lưu ưu đãi nào"} detail="Mở danh sách để chọn phiếu cho lần mua tiếp theo." action={<button className="button button-outline" type="button" onClick={() => setFilter("all")}>Xem ưu đãi</button>} />}
     </section>
   );
 }
 
-export function Rewards({ snapshot, loading, onAccount }: { snapshot: MarketSnapshot; loading: boolean; onAccount: () => void }) {
+export function Rewards({ snapshot, loading, onAccount, onMember }: { snapshot: MarketSnapshot; loading: boolean; onAccount: () => void; onMember: () => void }) {
   const transactions = snapshot.orders.filter((order) => order.status === "completed" && order.pointsEarned > 0)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
@@ -162,7 +180,10 @@ export function Rewards({ snapshot, loading, onAccount }: { snapshot: MarketSnap
           <div className="feature-title"><span className="feature-icon"><Star size={24} /></span><h2>Điểm của bạn</h2></div>
           <div className="rewards-number">{formatNumber(snapshot.points)}<span> điểm</span></div>
           <PointsProgress points={snapshot.points} />
-          <a className="button button-lime" href="#uu-dai"><Gift size={18} /> Xem ưu đãi</a>
+          <div className="rewards-actions">
+            <button type="button" className="button button-lime" onClick={onMember}><QrCode size={18} /> Mở thẻ</button>
+            <a className="button button-light-outline" href="#uu-dai"><Gift size={18} /> Xem ưu đãi</a>
+          </div>
         </article>
         <article className="panel rewards-rules">
           <h2>Cách tích điểm</h2>
@@ -188,16 +209,16 @@ export function Rewards({ snapshot, loading, onAccount }: { snapshot: MarketSnap
   );
 }
 
-export function Orders({ snapshot, selected, loading, onAccount, onComplete, pending, error, onNotifications, orderNotifications }: {
+export function Orders({ snapshot, selected, loading, onAccount, onComplete, pending, error, onReceipt, onNotifications, orderNotifications }: {
   snapshot: MarketSnapshot; selected: string; loading: boolean; onAccount: () => void;
   onComplete: (order: CustomerOrder) => void; pending: string; error: string;
-  onNotifications: () => void; orderNotifications: boolean;
+  onReceipt: () => void; onNotifications: () => void; orderNotifications: boolean;
 }) {
   const order = snapshot.orders.find(({ id }) => id === selected);
 
   return (
     <section className="page-section orders-page">
-      <div className="section-heading"><div><h1>Đơn hàng của tôi</h1><p>Xem trạng thái và điểm thưởng từ mỗi đơn.</p></div></div>
+      <div className="section-heading"><div><h1>Đơn hàng của tôi</h1><p>Tra cứu trạng thái, điểm thưởng và phiếu mua hàng.</p></div></div>
       {loading ? <p role="status" className="loading-panel">Đang tải đơn hàng…</p> : snapshot.orders.length ? (
         <div className="orders-layout">
           <div className="panel orders-list" aria-label="Các đơn hàng">
@@ -216,6 +237,7 @@ export function Orders({ snapshot, selected, loading, onAccount, onComplete, pen
               </ul>
               <Totals quote={order.quote} />
               {order.status === "completed" && <div className="points-note"><CircleCheck size={19} /> Đã cộng {order.pointsEarned} điểm vào tài khoản.</div>}
+              {order.status === "completed" && <button className="button button-primary" type="button" onClick={onReceipt}><ReceiptText size={17} /> Xem phiếu mua hàng</button>}
               {order.status !== "completed" && order.status !== "cancelled" && <div className="points-note"><Star size={19} /> Nhận {order.quote.points} điểm khi đơn hoàn tất.</div>}
               {!orderNotifications && order.status !== "completed" && order.status !== "cancelled" && <button className="button button-outline" type="button" onClick={onNotifications}><Bell size={17} /> Báo trạng thái đơn</button>}
               {snapshot.demo && order.status === "new" && <button className="button button-outline" type="button" disabled={pending === order.id} onClick={() => onComplete(order)}>{pending === order.id ? "Đang cập nhật…" : "Mô phỏng hoàn tất đơn"}</button>}

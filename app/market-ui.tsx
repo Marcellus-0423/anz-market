@@ -41,7 +41,7 @@ export function PointsProgress({ points, compact = false }: { points: number; co
   );
 }
 
-export function Dialog({ title, children, onDismiss, drawer = false }: { title: string; children: ReactNode; onDismiss: () => void; drawer?: boolean }) {
+export function Dialog({ title, children, onDismiss, drawer = false, printable = false }: { title: string; children: ReactNode; onDismiss: () => void; drawer?: boolean; printable?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export function Dialog({ title, children, onDismiss, drawer = false }: { title: 
   return (
     <dialog
       ref={dialog}
-      className={"market-dialog" + (drawer ? " is-drawer" : "")}
+      className={"market-dialog" + (drawer ? " is-drawer" : "") + (printable ? " printable-receipt" : "")}
       aria-labelledby="market-dialog-title"
       onCancel={(event) => {
         event.preventDefault();

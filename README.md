@@ -7,6 +7,9 @@ Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điể
 - Mở trang bằng Safari hoặc Chrome. Chọn **Thêm vào màn hình chính** ở trang chủ hoặc trong tài khoản. Nếu máy không mở hộp cài tự động, làm theo hướng dẫn của trình duyệt.
 - Trên iPhone và iPad, mở ANZ MARKET từ biểu tượng vừa thêm trước khi bật thông báo.
 - Mở chuông thông báo rồi chọn **Thông báo trên điện thoại**. Bạn có thể chọn trạng thái đơn hàng, ưu đãi hoặc cả hai. Mỗi thiết bị có nút gửi thử và tắt riêng.
+- Mở **Thẻ ANZ** để xem số điểm và mã QR của tài khoản. Nhân viên đã được cấp quyền có thể mở mã hoặc nhập mã trong **Tra cứu thẻ thành viên**.
+- Kích hoạt phiếu trong **Ưu đãi**. Khi đặt hàng, hệ thống chọn một phiếu đã kích hoạt giúp giảm tổng tiền nhiều nhất nếu đơn đủ điều kiện. Bạn có thể bỏ phiếu tự động hoặc nhập mã khác.
+- Mở một đơn đã hoàn tất trong **Đơn hàng** để xem hoặc in phiếu mua hàng cùng số điểm đã cộng.
 
 ## Chạy trên máy
 
@@ -19,6 +22,7 @@ Yêu cầu Node.js từ 22.13.
 ~~~powershell
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_daffy_mystique.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_natural_sleepwalker.sql
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0002_remarkable_alex_power.sql
 ~~~
 
 4. Chạy npm run dev. Dùng nút đăng nhập để thử tài khoản cục bộ.

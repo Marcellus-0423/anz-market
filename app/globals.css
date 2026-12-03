@@ -81,15 +81,9 @@ main:focus { outline: none; }
 .underlined { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #78937c90; }
 .underlined:hover { color: #40704f; text-decoration-color: currentColor; }
 
-.home-features { display: grid; grid-template-columns: 1.08fr 1fr; gap: 17px; margin-top: 17px; }
-.feature-card { min-width: 0; min-height: 136px; padding: 15px 20px 17px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--white); }
 .feature-title { display: flex; align-items: center; gap: 10px; }
 .feature-title h2 { font-size: .9rem; font-weight: 700; color: var(--forest); }
 .feature-icon { position: relative; width: 38px; height: 38px; display: inline-grid; flex: 0 0 auto; place-items: center; background: #eaf1e6; border-radius: 11px; color: var(--green); }
-.member-preview-inner { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: clamp(17px, 3vw, 43px); margin-top: 7px; }
-.member-stat { display: inline-flex; align-items: baseline; gap: 7px; line-height: 1.2; color: var(--forest); }
-.member-stat strong { font-size: 2.52rem; font-weight: 800; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
-.member-stat > span { font-size: .89rem; font-weight: 600; }
 .points-progress { display: grid; gap: 6px; }
 .points-progress progress { display: block; width: 100%; height: 8px; border: none; border-radius: 20px; overflow: hidden; background: #e7eee2; color: var(--green); }
 .points-progress progress::-webkit-progress-bar { background-color: #e7eee2; border-radius: 20px; }
@@ -98,14 +92,6 @@ main:focus { outline: none; }
 .points-progress > span { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 4px; color: var(--muted); font-size: .83rem; }
 .points-progress-compact { padding-bottom: 3px; }
 
-.offer-preview { position: relative; isolation: isolate; overflow: hidden; background: #eaf0d4; border-color: #e3eacb; padding-right: 142px; }
-.offer-preview .feature-icon { background: #dce8b9; }
-.offer-preview h3 { font-size: clamp(.97rem, 1.55vw, 1.22rem); font-weight: 800; margin: 7px 0 3px; text-wrap: initial; letter-spacing: -.031em; }
-.offer-stamp { display: grid; place-items: center; position: absolute; z-index: -1; width: 143px; height: 112px; right: 17px; top: 11px; color: var(--forest); transform: rotate(-9deg); }
-.offer-stamp::before, .offer-stamp::after { content: ""; position: absolute; border-radius: 50%; }
-.offer-stamp::before { inset: -12px 3px; border: 1px solid #73935654; }
-.offer-stamp::after { inset: 0 14px; background: #d9e8a2; border: 1px dashed #7e9a5490; }
-.offer-stamp span { position: relative; z-index: 1; font-size: 2.16rem; font-weight: 800; letter-spacing: -.085em; }
 
 .page-section { min-width: 0; }
 .featured-catalog { margin-top: 34px; }
@@ -153,17 +139,7 @@ main:focus { outline: none; }
 .field-error { color: var(--danger); font-size: .875rem; margin-top: 8px; }
 
 .offer-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
-.offer-card { overflow: hidden; display: flex; flex-direction: column; border-radius: var(--radius); border: 1px solid var(--line); background: #fff; }
-.offer-image { min-height: 150px; padding: 24px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 5px; }
-.offer-lime { color: #315236; background: #e6edbf; }
-.offer-peach { color: #7d4a39; background: #f8dfd2; }
-.offer-sage { color: #2d5542; background: #dcebdd; }
-.offer-image strong { font-size: clamp(2.05rem, 4.7vw, 3.38rem); line-height: 1.1; letter-spacing: -.08em; }
-.offer-image svg { transform: rotate(-12deg); opacity: .58; }
-.offer-content { display: flex; flex-direction: column; align-items: flex-start; flex: 1; padding: 20px; }
 .coupon-code { color: var(--forest); font-size: .82rem; font-weight: 700; letter-spacing: .035em; display: inline-flex; gap: 7px; align-items: center; background: #eef3ea; padding: 4px 8px; border-radius: 7px; }
-.offer-content h2 { margin: 11px 0 7px; font-size: 1.2rem; letter-spacing: -.033em; }
-.offer-content p { margin-bottom: 18px; color: var(--muted); font-size: .9rem; }
 .offer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
 
 .rewards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; }
@@ -173,11 +149,6 @@ main:focus { outline: none; }
 .rewards-number { font-size: 4rem; line-height: 1.3; font-weight: 800; letter-spacing: -.07em; }
 .rewards-number span { font-size: 1rem; letter-spacing: 0; }
 .rewards-card .points-progress { width: 100%; margin-top: 1px; }
-.rewards-card .points-progress > span { color: #edf3e3; }
-.rewards-card .points-progress progress, .rewards-card .points-progress progress::-webkit-progress-bar { background: #3a604d; }
-.rewards-card .points-progress progress::-webkit-progress-value { background: var(--lime); }
-.rewards-card .points-progress progress::-moz-progress-bar { background: var(--lime); }
-.rewards-card .button { margin-top: 19px; }
 .rewards-rules { display: flex; flex-direction: column; gap: 14px; }
 .rewards-rules > div { display: flex; align-items: center; gap: 10px; }
 .rewards-rules p { font-size: .9rem; color: var(--muted); }
@@ -329,7 +300,6 @@ main:focus { outline: none; }
   .header-inner { gap: 12px; }
   .header-actions { gap: 2px; }
   .hero-content { padding-left: 40px; }
-  .offer-stamp { right: 9px; }
 }
 
 @media (max-width: 860px) {
@@ -341,9 +311,6 @@ main:focus { outline: none; }
   .hero-photo { width: 62%; object-position: 56% 61%; }
   .hero::after { background: linear-gradient(90deg, var(--forest-dark) 0%, var(--forest-dark) 32%, #142e23ed 39%, #142e2333 61%, transparent 80%); }
   .hero-content p { max-width: 310px; }
-  .offer-preview { padding-right: 99px; }
-  .offer-stamp { width: 104px; height: 87px; top: 23px; right: 7px; }
-  .offer-stamp span { font-size: 1.58rem; }
   .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .offer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .checkout-layout { grid-template-columns: minmax(0, 1fr) minmax(285px, .9fr); }
@@ -385,20 +352,11 @@ main:focus { outline: none; }
   .hero-actions .hero-points { display: none; }
   .hero-photo { width: 87%; height: 100%; object-position: 70% 59%; }
   .hero::after { background: linear-gradient(90deg, var(--forest-dark) 0%, #142e23f5 24%, #142e23cb 44%, #142e2329 75%, transparent 100%); }
-  .home-features { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 9px; }
-  .feature-card { min-height: 0; padding: 9px 10px 10px; border-radius: 12px; }
   .feature-title { gap: 7px; }
   .feature-title .feature-icon { width: 29px; height: 29px; border-radius: 8px; }
   .feature-title .feature-icon svg { width: 16px; height: 16px; }
   .feature-title h2 { font-size: .81rem; text-wrap: initial; }
-  .member-preview-inner { display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: 4px; }
-  .member-stat strong { font-size: 1.74rem; }
-  .member-stat > span { font-size: .81rem; }
   .points-progress-compact > span { display: block; font-size: .76rem; line-height: 1.35; }
-  .offer-preview { padding-right: 10px; }
-  .offer-preview h3 { font-size: 1rem; margin-top: 6px; }
-  .offer-preview .text-button { font-size: .79rem; }
-  .offer-stamp { display: none; }
   .featured-catalog { margin-top: 19px; }
   .section-heading { margin-bottom: 13px; }
   .section-heading h1 { font-size: 2rem; }
@@ -416,10 +374,7 @@ main:focus { outline: none; }
   .product-prices { gap: 3px 5px; }
   .product-prices del { font-size: .76rem; }
   .add-button, .quantity button { width: 44px; height: 44px; }
-  .offer-grid, .rewards-grid, .checkout-layout, .orders-layout { grid-template-columns: 1fr; gap: 12px; }
-  .offer-image { min-height: 102px; padding: 13px; }
-  .offer-image svg { width: 57px; height: 57px; }
-  .offer-content, .panel, .rewards-card { padding: 14px; }
+  .rewards-grid, .checkout-layout, .orders-layout { grid-template-columns: 1fr; gap: 12px; }
   .rewards-number { font-size: 3rem; }
   .checkout-summary { position: static; }
   .footer-inner { min-height: auto; padding-block: 16px; gap: 9px 14px; }
@@ -462,4 +417,129 @@ main:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+.home-member-grid { display: grid; grid-template-columns: minmax(292px, .75fr) minmax(0, 1.6fr); align-items: start; gap: 19px; margin-bottom: 20px; }
+.member-overview {
+  position: relative; isolation: isolate; overflow: hidden; min-width: 0; padding: 18px;
+  border-radius: var(--radius); color: #f7fbef; background: linear-gradient(115deg, #1d4533, #295940);
+}
+.member-overview::before {
+  content: ""; position: absolute; z-index: -1; right: -61px; top: 22px; width: 184px; height: 184px;
+  border-radius: 50%; border: 1px solid #eff8d433; box-shadow: 0 0 0 14px #f3fbdb13, 0 0 0 28px #f3fbdb0c;
+}
+.member-overview-header { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+.member-overview-header h2 { display: flex; align-items: center; gap: 8px; font-size: .94rem; font-weight: 700; text-wrap: initial; }
+.member-overview-header h2 svg { color: var(--lime); }
+.member-overview-header .button { white-space: nowrap; padding-inline: 12px; }
+.member-overview-balance { display: grid; gap: 7px; margin-top: 7px; }
+.member-overview-balance > div:first-child { line-height: 1.15; }
+.member-overview-balance > div:first-child strong { font-size: 2.7rem; font-weight: 800; letter-spacing: -.075em; font-variant-numeric: tabular-nums; }
+.member-overview-balance > div:first-child span { font-size: .85rem; font-weight: 600; color: #ecf1dc; }
+.home-coupons { min-width: 0; }
+.home-coupons .section-heading { margin-bottom: 8px; }
+.home-coupons h2 { font-size: 1.45rem; }
+.coupon-rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(154px, 1fr); gap: 9px; overflow-x: auto; padding: 3px; margin: -3px; scrollbar-width: thin; scroll-snap-type: x proximity; }
+.coupon-rail > article { scroll-snap-align: start; }
+
+.loyalty-coupon { display: flex; flex-direction: column; min-width: 0; border-radius: 14px; border: 1px solid var(--line); background: #fff; }
+.offer-lime { --coupon-tint: #e9f1c8; --coupon-ink: #315236; }
+.offer-peach { --coupon-tint: #fae7da; --coupon-ink: #7d4a39; }
+.offer-sage { --coupon-tint: #e3eee2; --coupon-ink: #2d5542; }
+.loyalty-coupon-value {
+  position: relative; min-height: 88px; padding: 13px 15px; display: flex; align-items: center; justify-content: space-between; gap: 5px;
+  border-radius: 13px 13px 0 0; border-bottom: 1px dashed #20493640; background: var(--coupon-tint); color: var(--coupon-ink);
+}
+.loyalty-coupon-value strong { font-size: clamp(1.7rem, 4vw, 2.61rem); font-weight: 800; line-height: 1.1; letter-spacing: -.072em; white-space: nowrap; }
+.loyalty-coupon-value > svg { transform: rotate(-12deg); opacity: .67; }
+.loyalty-coupon-details { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 13px; }
+.loyalty-coupon-details h3 { margin-bottom: 4px; font-size: 1.03rem; font-weight: 800; letter-spacing: -.035em; text-wrap: initial; }
+.loyalty-coupon-details p { flex: 1; margin-bottom: 8px; font-size: .87rem; color: var(--muted); line-height: 1.45; }
+.loyalty-coupon-meta { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 7px; gap: 3px; }
+.coupon-save { width: 42px; height: 42px; color: var(--forest); }
+.coupon-activate { width: 100%; min-height: 44px; padding-inline: 7px; }
+.coupon-activated { border-color: #b7cdb1; color: var(--forest); background: #eaf3e4; }
+.coupon-activated:hover:not(:disabled) { background: #dfeeda; }
+.coupon-use { align-self: center; margin-top: 8px; }
+.coupon-compact .loyalty-coupon-value { min-height: 49px; padding: 7px 10px; }
+.coupon-compact .loyalty-coupon-value strong { font-size: 1.55rem; }
+.coupon-compact .loyalty-coupon-value svg { width: 24px; height: 24px; }
+.coupon-compact .loyalty-coupon-details { padding: 8px 9px 9px; }
+.coupon-compact .loyalty-coupon-details h3 { font-size: .875rem; }
+.coupon-compact .loyalty-coupon-details p { font-size: .78rem; }
+.coupon-compact .coupon-activate { font-size: .79rem; }
+.coupon-hint { margin-top: 7px; color: var(--muted); font-size: .86rem; }
+.auto-coupon-toggle { margin-top: 7px; }
+
+.rewards-card .points-progress > span, .member-overview .points-progress > span { color: #edf3e3; }
+.rewards-card .points-progress progress, .member-overview .points-progress progress { background: #456c57; }
+.rewards-card .points-progress progress::-webkit-progress-bar, .member-overview .points-progress progress::-webkit-progress-bar { background: #456c57; }
+.rewards-card .points-progress progress::-webkit-progress-value, .member-overview .points-progress progress::-webkit-progress-value { background: var(--lime); }
+.rewards-card .points-progress progress::-moz-progress-bar, .member-overview .points-progress progress::-moz-progress-bar { background: var(--lime); }
+.rewards-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 19px; }
+
+.member-sheet-content, .purchase-receipt { padding: 16px; }
+.member-sheet-balance, .purchase-receipt-heading { display: flex; align-items: center; gap: 11px; }
+.member-sheet-balance { padding: 11px 12px; border-radius: 11px; background: var(--soft); }
+.member-sheet-balance > div > span, .member-sheet-balance strong { display: block; }
+.member-sheet-balance strong { font-size: 1.24rem; letter-spacing: -.05em; }
+.member-qr { display: grid; justify-items: center; gap: 5px; margin-block: 12px; text-align: center; }
+.member-qr canvas { width: 184px; height: 184px; margin: 0 auto; image-rendering: pixelated; }
+.member-qr code { font-size: .95rem; font-weight: 700; letter-spacing: .04em; }
+.member-qr p { color: var(--muted); font-size: .86rem; }
+.member-card-status { margin-block: 13px; }
+.member-card-status .button { margin-top: 7px; }
+.member-sheet-links { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 12px; border-top: 1px solid var(--line); }
+.member-sheet-links .button { flex: 1; white-space: nowrap; padding-inline: 8px; font-size: .82rem; }
+.member-lookup { margin-bottom: 15px; }
+.member-lookup .coupon-field { margin-top: 10px; }
+.member-lookup-result { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--soft); }
+.member-lookup-result p, .purchase-receipt-heading p { color: var(--muted); }
+.purchase-receipt-heading strong { font-weight: 800; }
+.receipt-meta { display: grid; gap: 4px; margin-top: 11px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
+.receipt-meta div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: .9rem; }
+.receipt-meta dt { color: var(--muted); }
+.receipt-meta dd { text-align: right; overflow-wrap: anywhere; font-weight: 700; }
+.receipt-print { margin-top: 11px; }
+
+@media (max-width: 860px) {
+  .home-member-grid { grid-template-columns: minmax(230px, .68fr) minmax(0, 1fr); gap: 12px; }
+}
+
+@media (max-width: 700px) {
+  .home-member-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; margin-bottom: 13px; }
+  .member-overview { padding: 12px 13px 10px; border-radius: 14px; }
+  .member-overview-header .button { min-height: 44px; }
+  .member-overview-balance { grid-template-columns: auto minmax(0, 1fr); align-items: end; margin-top: 7px; gap: 12px; }
+  .member-overview-balance > div:first-child strong { font-size: 2.08rem; }
+  .member-overview-balance > div:first-child span { font-size: .81rem; }
+  .home-coupons h2 { font-size: 1.25rem; }
+  .coupon-rail { grid-auto-columns: minmax(136px, 45%); gap: 8px; scrollbar-width: none; }
+  .coupon-rail::-webkit-scrollbar { display: none; }
+  .offer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .loyalty-coupon-value { min-height: 62px; padding: 8px 10px; }
+  .loyalty-coupon-value > svg { width: 25px; height: 25px; }
+  .loyalty-coupon-details { padding: 9px; }
+  .loyalty-coupon-details h3 { font-size: .92rem; }
+  .loyalty-coupon-details p { font-size: .8rem; }
+  .coupon-activate { font-size: .79rem; }
+  .loyalty-coupon-meta { flex-wrap: wrap; }
+  .panel, .rewards-card { padding: 14px; }
+  .orders-layout .order-detail { grid-row: 1; }
+  .mobile-tabs .mobile-member-tab { color: var(--forest); font-weight: 800; }
+  .mobile-tabs .mobile-member-tab .mobile-tab-icon { width: 45px; background: var(--forest); color: #f5fae7; }
+  .mobile-tabs .mobile-member-tab:active .mobile-tab-icon { background: var(--green); }
+}
+
+@media (max-width: 355px) {
+  .loyalty-coupon-meta .coupon-code { padding-inline: 5px; letter-spacing: 0; }
+  .loyalty-coupon-meta .coupon-code svg { display: none; }
+}
+
+@media print {
+  body:has(.printable-receipt[open]) { padding: 0; background: #fff; overflow: visible !important; }
+  body:has(.printable-receipt[open]) :is(.site-header, .main-content, .site-footer, .mobile-tabs, .toast-region, .skip-link) { display: none !important; }
+  .printable-receipt[open] { position: static; width: 100%; max-height: none; overflow: visible; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .printable-receipt::backdrop { display: none; }
+  .printable-receipt :is(.dialog-heading, .receipt-print) { display: none; }
 }

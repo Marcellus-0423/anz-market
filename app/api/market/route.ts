@@ -2,11 +2,11 @@ import { waitUntil } from "cloudflare:workers";
 import { and, desc, eq, sum } from "drizzle-orm";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
-import { offerActivity, orders } from "../../../db/schema";
+import { memberCards, offerActivity, orders } from "../../../db/schema";
 import { notifyOrderStatus } from "../../../lib/market-push";
 import { storeSettings } from "../../../lib/store-settings";
 import {
-  cleanCart, DEMO_POINTS, demoContact, getQuote, nextStatuses, offers,
+  cleanCart, DEMO_POINTS, demoContact, getCheckoutQuote, MEMBER_CODE_PATTERN, nextStatuses, offers, POINTS_GOAL,
   type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type OrderStatus,
 } from "../../../lib/market";
 
@@ -24,6 +24,16 @@ function customerOrders(customerId: string, demo: boolean) {
   return and(eq(orders.customerId, customerId), eq(orders.demo, demo));
 }
 
+function customerOffers(customerId: string, demo: boolean) {
+  return and(eq(offerActivity.customerId, customerId), eq(offerActivity.demo, demo));
+}
+
+async function activatedOffers(customerId: string, demo: boolean) {
+  const rows = await getDb().select({ code: offerActivity.code }).from(offerActivity)
+    .where(and(customerOffers(customerId, demo), eq(offerActivity.kind, "activated")));
+  return rows.map(({ code }) => code);
+}
+
 function visibleOrder(order: typeof orders.$inferSelect): CustomerOrder {
   const { id, status, delivery, quote, pointsEarned, createdAt, updatedAt } = order;
   return { id, status, delivery, quote, pointsEarned, createdAt, updatedAt };
@@ -37,8 +47,21 @@ async function pointsBalance(customerId: string, demo: boolean) {
 export async function GET(request: Request) {
   const user = await getChatGPTUser();
   const { demo, canManage } = storeSettings(user?.email);
+  const query = new URL(request.url).searchParams;
 
-  if (new URL(request.url).searchParams.has("staff")) {
+  if (query.has("member-code")) {
+    if (!canManage) return problem("Mục này dành cho tài khoản cửa hàng.", 403);
+    const code = getText(query.get("member-code"), 40).toUpperCase();
+    if (!MEMBER_CODE_PATTERN.test(code)) return problem("Mã thẻ thành viên không hợp lệ.");
+    const [card] = await getDb().select().from(memberCards).where(eq(memberCards.code, code));
+    if (!card) return problem("Không tìm thấy thẻ thành viên.", 404);
+    const [points, activated] = await Promise.all([
+      pointsBalance(card.customerId, demo), activatedOffers(card.customerId, demo),
+    ]);
+    return reply({ code: card.code, points, activated });
+  }
+
+  if (query.has("staff")) {
     if (!canManage) return problem("Bạn không có quyền quản lý đơn hàng.", 403);
     const rows = await getDb().select().from(orders).where(eq(orders.demo, false)).orderBy(desc(orders.createdAt)).limit(100);
     return reply({ orders: rows.map((row) => ({ ...visibleOrder(row), contact: row.contact })) });
@@ -46,19 +69,20 @@ export async function GET(request: Request) {
 
   const snapshot: MarketSnapshot = {
     demo, member: user ? { name: user.fullName ?? "Thành viên ANZ" } : null,
-    canManage, points: demo ? DEMO_POINTS : 0, orders: [], savedOffers: [], readOffers: [],
+    canManage, points: demo ? DEMO_POINTS : 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
   };
   if (!user) return reply(snapshot);
 
   const [recent, activity, points] = await Promise.all([
     getDb().select().from(orders).where(customerOrders(user.userId, demo)).orderBy(desc(orders.createdAt)).limit(100),
     getDb().select({ code: offerActivity.code, kind: offerActivity.kind }).from(offerActivity)
-      .where(and(eq(offerActivity.customerId, user.userId), eq(offerActivity.demo, demo))),
+      .where(customerOffers(user.userId, demo)),
     pointsBalance(user.userId, demo),
   ]);
   return reply({
     ...snapshot, points, orders: recent.map(visibleOrder),
     savedOffers: activity.filter((row) => row.kind === "saved").map((row) => row.code),
+    activatedOffers: activity.filter((row) => row.kind === "activated").map((row) => row.code),
     readOffers: activity.filter((row) => row.kind === "read").map((row) => row.code),
   } satisfies MarketSnapshot);
 }
@@ -91,9 +115,18 @@ async function createOrder(raw: Record<string, unknown>, customerId: string, dem
   if (raw.delivery !== "pickup" && raw.delivery !== "delivery") return problem("Hãy chọn cách nhận hàng.");
   const contact = contactFor(raw.contact, raw.delivery, demo);
   if (!contact) return problem("Hãy kiểm tra tên, số điện thoại và địa chỉ nhận hàng.");
-  const quote = getQuote(cleanCart(raw.cart), raw.delivery, getText(raw.code, 30), await pointsBalance(customerId, demo));
+  const code = getText(raw.code, 30);
+  const [balance, activated] = await Promise.all([
+    pointsBalance(customerId, demo),
+    raw.autoApply === true && !code ? activatedOffers(customerId, demo) : [],
+  ]);
+  const quote = getCheckoutQuote(cleanCart(raw.cart), raw.delivery, code, balance, activated);
   if (!quote.lines.length) return problem("Giỏ hàng đang trống.");
   if (quote.offerError) return problem(quote.offerError);
+  if ((typeof raw.expectedTotal === "number" && quote.total !== raw.expectedTotal)
+    || (typeof raw.expectedCode === "string" && quote.code !== raw.expectedCode)) {
+    return problem("Ưu đãi trong giỏ vừa thay đổi. Hãy xem lại tổng tiền trước khi đặt.", 409);
+  }
 
   const now = new Date().toISOString();
   const [created] = await db.insert(orders).values({
@@ -105,6 +138,20 @@ async function createOrder(raw: Record<string, unknown>, customerId: string, dem
   }).returning();
   const order = created ?? (await db.select().from(orders).where(requestOrder).limit(1))[0];
   return reply({ order: visibleOrder(order) }, created ? 201 : 200);
+}
+
+async function getOrCreateMemberCard(customerId: string) {
+  const db = getDb();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const [existing] = await db.select({ code: memberCards.code }).from(memberCards).where(eq(memberCards.customerId, customerId));
+    if (existing) return reply(existing);
+
+    const parts = crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase().match(/.{4}/g);
+    const code = "ANZ-" + parts!.join("-");
+    const [created] = await db.insert(memberCards).values({ customerId, code }).onConflictDoNothing().returning({ code: memberCards.code });
+    if (created) return reply(created, 201);
+  }
+  return problem("Chưa mở được thẻ thành viên. Hãy thử lại.", 503);
 }
 
 async function changeOrderStatus(raw: Record<string, unknown>, scope: { customerId: string; demo: boolean; canManage: boolean; origin: string }) {
@@ -150,6 +197,7 @@ export async function POST(request: Request) {
   }
 
   if (input.action === "order") return createOrder(input, user.userId, demo);
+  if (input.action === "member-card") return getOrCreateMemberCard(user.userId);
   if (input.action === "complete-demo" || input.action === "update-order") {
     return changeOrderStatus(input, { customerId: user.userId, demo, canManage, origin: new URL(request.url).origin });
   }
@@ -161,15 +209,19 @@ export async function POST(request: Request) {
     }))).onConflictDoNothing();
     return reply({ ok: true });
   }
-  if (input.action === "save-offer") {
+  if (input.action === "save-offer" || input.action === "activate-offer") {
     const offer = offers.find(({ code }) => code === input.code);
-    if (!offer || typeof input.saved !== "boolean") return problem("Không tìm thấy ưu đãi.", 404);
-    if (input.saved) {
-      await db.insert(offerActivity).values({ customerId: user.userId, demo, code: offer.code, kind: "saved" }).onConflictDoNothing();
+    const kind = input.action === "save-offer" ? "saved" : "activated";
+    const enabled = kind === "saved" ? input.saved : input.active;
+    if (!offer || typeof enabled !== "boolean") return problem("Không tìm thấy ưu đãi.", 404);
+    if (enabled && kind === "activated" && offer.code === "ANZ500" && await pointsBalance(user.userId, demo) < POINTS_GOAL) {
+      return problem("Cần đạt 300 điểm để kích hoạt ưu đãi này.");
+    }
+    if (enabled) {
+      await db.insert(offerActivity).values({ customerId: user.userId, demo, code: offer.code, kind }).onConflictDoNothing();
     } else {
       await db.delete(offerActivity).where(and(
-        eq(offerActivity.customerId, user.userId), eq(offerActivity.demo, demo), eq(offerActivity.code, offer.code),
-        eq(offerActivity.kind, "saved"),
+        customerOffers(user.userId, demo), eq(offerActivity.code, offer.code), eq(offerActivity.kind, kind),
       ));
     }
     return reply({ ok: true });

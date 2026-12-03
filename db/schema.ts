@@ -23,8 +23,13 @@ export const offerActivity = sqliteTable("offer_activity", {
   customerId: text("customer_id").notNull(),
   demo: integer("demo", { mode: "boolean" }).notNull(),
   code: text("code").notNull(),
-  kind: text("kind").$type<"saved" | "read">().notNull(),
+  kind: text("kind").$type<"saved" | "read" | "activated">().notNull(),
 }, (table) => [primaryKey({ columns: [table.customerId, table.demo, table.code, table.kind] })]);
+
+export const memberCards = sqliteTable("member_cards", {
+  customerId: text("customer_id").primaryKey(),
+  code: text("code").notNull(),
+}, (table) => [uniqueIndex("member_card_code").on(table.code)]);
 
 export const pushDevices = sqliteTable("push_devices", {
   endpoint: text("endpoint").primaryKey(),

@@ -15,6 +15,13 @@
       "when": 1796290687178,
       "tag": "0001_natural_sleepwalker",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796304604498,
+      "tag": "0002_remarkable_alex_power",
+      "breakpoints": true
     }
   ]
 }

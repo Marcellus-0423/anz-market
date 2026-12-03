@@ -3,12 +3,10 @@
 import { CircleCheck, CreditCard, Star, Store, Ticket, Truck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import {
-  DELIVERY_FEE, demoContact, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getQuote,
-  type Cart, type Contact, type Delivery, type MarketSnapshot,
+  DELIVERY_FEE, demoContact, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getCheckoutQuote, getQuote,
+  type Cart, type CheckoutValues, type Contact, type Delivery, type MarketSnapshot,
 } from "../lib/market";
 import { EmptyState, ProductArt, Quantity, Totals } from "./market-ui";
-
-type CheckoutValues = { delivery: Delivery; contact: Contact; code: string };
 
 export function CartContents({ cart, onQuantity, onCheckout, onBrowse }: {
   cart: Cart; onQuantity: (id: string, value: number) => void; onCheckout: () => void; onBrowse: () => void;
@@ -48,7 +46,9 @@ export function Checkout({ snapshot, cart, selectedCode, onCode, onCart, onAccou
   });
   const [codeEntry, setCodeEntry] = useState(selectedCode);
   const [codeError, setCodeError] = useState("");
-  const quote = getQuote(cart, delivery, selectedCode, snapshot.points);
+  const [autoApply, setAutoApply] = useState(true);
+  const quote = getCheckoutQuote(cart, delivery, selectedCode, snapshot.points, autoApply ? snapshot.activatedOffers : []);
+  const automatic = !selectedCode && !!quote.code;
 
   function applyCode() {
     const candidate = getQuote(cart, delivery, codeEntry, snapshot.points);
@@ -66,7 +66,7 @@ export function Checkout({ snapshot, cart, selectedCode, onCode, onCart, onAccou
       return;
     }
     if (pending || quote.offerError) return;
-    onOrder({ delivery, contact, code: quote.code });
+    onOrder({ delivery, contact, code: selectedCode, autoApply, expectedCode: quote.code, expectedTotal: quote.total });
   }
 
   function changeContact(key: keyof Contact, value: string) {
@@ -109,7 +109,17 @@ export function Checkout({ snapshot, cart, selectedCode, onCode, onCart, onAccou
             <input id="offer-code" value={codeEntry} maxLength={30} onChange={(event) => { setCodeEntry(event.target.value); setCodeError(""); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyCode(); } }} placeholder="Nhập mã" />
             <button type="button" className="button button-outline" disabled={pending} onClick={applyCode}>Áp dụng</button>
           </div>
-          {selectedCode && <div className="coupon-status"><span>{quote.code ? <CircleCheck size={16} /> : <Ticket size={16} />}{quote.code ? "Đã áp dụng " + quote.code : selectedCode}</span><button type="button" className="text-button underlined" onClick={() => { onCode(""); setCodeEntry(""); setCodeError(""); }}>Bỏ mã</button></div>}
+          {(quote.code || selectedCode) && <div className="coupon-status">
+            <span>{quote.code ? <CircleCheck size={16} /> : <Ticket size={16} />}{automatic ? "Tự áp dụng " + quote.code : quote.code ? "Đã áp dụng " + quote.code : selectedCode}</span>
+            <button type="button" className="text-button underlined" disabled={pending} onClick={() => {
+              onCode("");
+              setCodeEntry("");
+              setCodeError("");
+              setAutoApply(false);
+            }}>Bỏ mã</button>
+          </div>}
+          {!autoApply && !selectedCode && snapshot.activatedOffers.length > 0 && <button type="button" className="text-button underlined auto-coupon-toggle" disabled={pending} onClick={() => { setCodeError(""); setAutoApply(true); }}>Dùng phiếu đã kích hoạt</button>}
+          {autoApply && !quote.code && !selectedCode && snapshot.activatedOffers.length > 0 && <p className="coupon-hint">Phiếu đã kích hoạt sẽ áp dụng khi đơn đủ điều kiện.</p>}
           {(codeError || quote.offerError) && <p className="field-error" role="status">{codeError || quote.offerError}</p>}
           <Totals quote={quote} showDelivery={delivery === "delivery"} />
           <div className="points-note"><Star size={18} /> +{formatNumber(quote.points)} điểm khi đơn hoàn tất</div>
