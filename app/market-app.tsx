@@ -1,0 +1,403 @@
+"use client";
+
+import {
+  Bell, Bookmark, Check, ChevronRight, LogIn, LogOut, Search, ShoppingBag, Star, Store, UserRound, X,
+} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  cleanCart, DEMO_POINTS, formatDate, formatMoney, MAX_QUANTITY, nextStatuses, offers, orderStatus, statusNames,
+  type Cart, type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderStatus, type Product,
+} from "../lib/market";
+import { CartContents, Checkout } from "./market-checkout";
+import { Brand, Dialog, EmptyState, ProductArt } from "./market-ui";
+import { Catalog, Home, Offers, Orders, Rewards, offerIcons } from "./market-views";
+
+const navigation = [
+  ["trang-chu", "Trang chủ"],
+  ["cua-hang", "Cửa hàng"],
+  ["uu-dai", "Ưu đãi"],
+  ["tich-diem", "Tích điểm"],
+] as const;
+
+const routes = [...navigation.map(([id]) => id), "don-hang", "thanh-toan", "quan-ly"];
+const cartKey = "anz-market-cart-v1";
+const offerKey = "anz-market-offer";
+const initialSnapshot: MarketSnapshot = {
+  demo: true, member: null, canManage: false, points: DEMO_POINTS, orders: [], savedOffers: [], readOffers: [],
+};
+
+type Modal = "cart" | "alerts" | "account" | Product | null;
+type StaffOrder = CustomerOrder & { contact: Contact };
+
+function readRoute() {
+  const [page, selected = ""] = window.location.hash.slice(1).split("/");
+  return { page: routes.includes(page) ? page : "trang-chu", selected };
+}
+
+async function marketRequest<T>(input?: Record<string, unknown>, search = "", signal?: AbortSignal): Promise<T> {
+  const response = await fetch("/api/market" + search, input ? {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  } : { cache: "no-store", signal });
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const message = (body as { message?: unknown } | null)?.message;
+    throw new Error(typeof message === "string" ? message : "Cửa hàng đang bận. Hãy thử lại.");
+  }
+  return response.json();
+}
+
+function requestError(error: unknown) {
+  return error instanceof Error ? error.message : "Có lỗi xảy ra. Hãy thử lại.";
+}
+
+function createOrderKey(cart: Cart, delivery: Delivery, code: string) {
+  const signature = JSON.stringify([cart, delivery, code]);
+  const key = "anz-market-checkout-request";
+  const requestId = crypto.randomUUID();
+  try {
+    const previous = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    if (previous?.signature === signature && typeof previous.requestId === "string") return previous.requestId;
+    sessionStorage.setItem(key, JSON.stringify({ signature, requestId }));
+  } catch {
+    // The order can still be submitted when the browser restricts storage.
+  }
+  return requestId;
+}
+
+export default function MarketApp() {
+  const [snapshot, setSnapshot] = useState(initialSnapshot);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [cart, setCart] = useState<Cart>({});
+  const [cartReady, setCartReady] = useState(false);
+  const [route, setRoute] = useState({ page: "trang-chu", selected: "" });
+  const [modal, setModal] = useState<Modal>(null);
+  const [toast, setToast] = useState("");
+  const [searchFocus, setSearchFocus] = useState(0);
+  const [code, setCode] = useState("");
+  const [pending, setPending] = useState("");
+  const [formError, setFormError] = useState("");
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const totalQuantity = Object.values(cart).reduce((total, amount) => total + amount, 0);
+  const unread = offers.some((offer) => !snapshot.readOffers.includes(offer.code));
+
+  const refresh = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const current = await marketRequest<MarketSnapshot>(undefined, "", signal);
+      setSnapshot(current);
+      setLoadError("");
+    } catch (error) {
+      if (!signal?.aborted) setLoadError(requestError(error));
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void refresh(controller.signal);
+    return () => controller.abort();
+  }, [refresh]);
+
+  useEffect(() => {
+    function restoreCart() {
+      try {
+        setCart(cleanCart(JSON.parse(localStorage.getItem(cartKey) ?? "{}")));
+      } catch {
+        setCart({});
+      }
+    }
+    function syncCart(event: StorageEvent) {
+      if (event.key === cartKey) restoreCart();
+    }
+    restoreCart();
+    try { setCode(sessionStorage.getItem(offerKey) ?? ""); } catch { /* The cart still works without a saved offer. */ }
+    setCartReady(true);
+    window.addEventListener("storage", syncCart);
+    return () => window.removeEventListener("storage", syncCart);
+  }, []);
+
+  useEffect(() => {
+    if (!cartReady) return;
+    try {
+      localStorage.setItem(cartKey, JSON.stringify(cart));
+    } catch {
+      // The cart stays available in memory.
+    }
+  }, [cart, cartReady]);
+
+  useEffect(() => {
+    if (!cartReady) return;
+    try { sessionStorage.setItem(offerKey, code); } catch { /* The selected offer stays in memory. */ }
+  }, [cartReady, code]);
+
+  useEffect(() => {
+    function updateRoute() {
+      setRoute(readRoute());
+      setModal(null);
+      setFormError("");
+      window.scrollTo(0, 0);
+    }
+    updateRoute();
+    window.addEventListener("hashchange", updateRoute);
+    return () => window.removeEventListener("hashchange", updateRoute);
+  }, []);
+
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+  }, []);
+
+  function tell(message: string) {
+    setToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 3900);
+  }
+
+  function go(destination: string) {
+    setModal(null);
+    window.location.hash = destination;
+  }
+
+  function updateQuantity(id: string, value: number) {
+    setCart((current) => {
+      const next = { ...current };
+      if (value <= 0) delete next[id];
+      else next[id] = Math.min(value, MAX_QUANTITY);
+      return next;
+    });
+  }
+
+  function addProduct(product: Product) {
+    if ((cart[product.id] ?? 0) >= MAX_QUANTITY) {
+      tell("Đã thêm số lượng tối đa cho " + product.name + ".");
+      return;
+    }
+    setCart((current) => ({ ...current, [product.id]: Math.min((current[product.id] ?? 0) + 1, MAX_QUANTITY) }));
+    tell("Đã thêm " + product.name + " vào giỏ.");
+  }
+
+  async function openAlerts() {
+    setModal("alerts");
+    if (!unread) return;
+    if (!snapshot.member) {
+      setSnapshot((current) => ({ ...current, readOffers: offers.map(({ code }) => code) }));
+      return;
+    }
+    try {
+      await marketRequest({ action: "read-offers" });
+      setSnapshot((current) => ({ ...current, readOffers: offers.map(({ code }) => code) }));
+    } catch (error) {
+      tell(requestError(error));
+    }
+  }
+
+  async function saveOffer(offer: Offer) {
+    if (!snapshot.member) {
+      setModal("account");
+      return;
+    }
+    if (pending) return;
+    const saved = !snapshot.savedOffers.includes(offer.code);
+    setPending(offer.code);
+    try {
+      await marketRequest({ action: "save-offer", code: offer.code, saved });
+      setSnapshot((current) => ({
+        ...current, savedOffers: saved ? [...current.savedOffers, offer.code] : current.savedOffers.filter((item) => item !== offer.code),
+      }));
+      tell(saved ? "Đã lưu mã " + offer.code + "." : "Đã bỏ lưu mã " + offer.code + ".");
+    } catch (error) {
+      tell(requestError(error));
+    } finally {
+      setPending("");
+    }
+  }
+
+  function useOffer(offer: Offer) {
+    setCode(offer.code);
+    if (totalQuantity) go("thanh-toan");
+    else {
+      go("cua-hang");
+      tell("Đã chọn mã " + offer.code + ". Thêm sản phẩm để sử dụng.");
+    }
+  }
+
+  async function placeOrder({ delivery, contact, code: promo }: { delivery: Delivery; contact: Contact; code: string }) {
+    if (pending) return;
+    setPending("checkout");
+    setFormError("");
+    try {
+      const requestId = createOrderKey(cart, delivery, promo);
+      const { order } = await marketRequest<{ order: CustomerOrder }>({ action: "order", cart, delivery, contact, code: promo, requestId });
+      try { sessionStorage.removeItem("anz-market-checkout-request"); } catch { /* The placed order is already saved. */ }
+      setSnapshot((current) => ({ ...current, orders: [order, ...current.orders.filter(({ id }) => id !== order.id)] }));
+      setCart({});
+      setCode("");
+      go("don-hang/" + order.id);
+      tell(snapshot.demo ? "Đã lưu đơn thử." : "Đặt hàng thành công.");
+      void refresh();
+    } catch (error) {
+      setFormError(requestError(error));
+    } finally {
+      setPending("");
+    }
+  }
+
+  async function completeOrder(order: CustomerOrder) {
+    if (pending) return;
+    setPending(order.id);
+    setFormError("");
+    try {
+      const { order: updated } = await marketRequest<{ order: CustomerOrder }>({ action: "complete-demo", id: order.id });
+      setSnapshot((current) => ({
+        ...current, points: current.points + updated.pointsEarned - (current.orders.find(({ id }) => id === updated.id)?.pointsEarned ?? 0),
+        orders: current.orders.map((item) => item.id === updated.id ? updated : item),
+      }));
+      tell("Đơn thử đã hoàn tất. Điểm đã được cộng.");
+      void refresh();
+    } catch (error) {
+      setFormError(requestError(error));
+    } finally {
+      setPending("");
+    }
+  }
+
+  const account = () => setModal("account");
+  const signIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent("/#" + route.page + (route.selected ? "/" + route.selected : ""));
+  const productActions = { onProduct: setModal, onAdd: addProduct };
+  const page = route.page;
+
+  return (
+    <>
+      <a className="skip-link" href="#market-content" onClick={(event) => {
+        event.preventDefault();
+        document.getElementById("market-content")?.focus();
+      }}>Đến nội dung</a>
+      <header className="site-header">
+        <div className="container header-inner">
+          <Brand />
+          <nav className="site-nav" aria-label="Điều hướng chính">
+            {navigation.map(([id, label]) => <a key={id} href={"#" + id} aria-current={page === id ? "page" : undefined}>{label}</a>)}
+          </nav>
+          <div className="header-actions">
+            <button type="button" className="icon-button header-search" aria-label="Tìm sản phẩm" onClick={() => { go("cua-hang"); setSearchFocus((current) => current + 1); }}><Search size={22} strokeWidth={1.75} /></button>
+            <button type="button" className="icon-button notification-button" aria-label={unread ? "Thông báo · có ưu đãi mới" : "Thông báo"} onClick={openAlerts}><Bell size={22} strokeWidth={1.75} />{unread && <span />}</button>
+            <button type="button" className="icon-button" aria-label="Tài khoản" onClick={account}><UserRound size={22} strokeWidth={1.75} /></button>
+            <button type="button" className="cart-button" aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} onClick={() => setModal("cart")}><ShoppingBag size={21} strokeWidth={1.8} /><span className="cart-label">Giỏ hàng</span><span className="cart-count">{totalQuantity}</span></button>
+          </div>
+        </div>
+      </header>
+
+      <main className={"container main-content" + (page === "trang-chu" ? " home-content" : "")} id="market-content" tabIndex={-1}>
+        {loadError && <div className="load-error" role="alert"><span>Đang gặp sự cố khi tải tài khoản.</span><button type="button" className="text-button underlined" onClick={() => { setLoading(true); void refresh(); }}>Thử lại</button></div>}
+        {page === "trang-chu" && <Home points={snapshot.points} {...productActions} />}
+        {page === "cua-hang" && <Catalog focusSearch={searchFocus} {...productActions} />}
+        {page === "uu-dai" && <Offers snapshot={snapshot} onSave={saveOffer} onUse={useOffer} pending={pending} />}
+        {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} onAccount={account} />}
+        {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} />}
+        {page === "thanh-toan" && (loading || !cartReady ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : <Checkout snapshot={snapshot} cart={cart} selectedCode={code} onCode={setCode} onCart={() => setModal("cart")} onAccount={account} onOrder={placeOrder} pending={pending === "checkout"} error={formError} />)}
+        {page === "quan-ly" && (snapshot.canManage ? <ManageOrders /> : <section className="page-section"><EmptyState title="Quản lý đơn hàng" detail="Mục này dành cho tài khoản cửa hàng." action={<a className="button button-outline" href="#trang-chu">Về trang chủ</a>} /></section>)}
+      </main>
+
+      <footer className="site-footer">
+        <div className="container footer-inner">
+          <Brand footer />
+          <nav aria-label="Liên kết cuối trang"><a href="#cua-hang">Cửa hàng</a><a href="#uu-dai">Ưu đãi</a><a href="#tich-diem">Tích điểm</a><a href="#don-hang">Đơn hàng</a></nav>
+          {snapshot.demo && <span className="preview-label">Bản trải nghiệm · Dữ liệu mẫu</span>}
+        </div>
+      </footer>
+
+      {modal === "cart" && <Dialog title="Giỏ hàng" onDismiss={() => setModal(null)} drawer><CartContents cart={cart} onQuantity={updateQuantity} onCheckout={() => go("thanh-toan")} onBrowse={() => go("cua-hang")} /></Dialog>}
+      {modal === "alerts" && (
+        <Dialog title="Thông báo" onDismiss={() => setModal(null)}>
+          <div className="dialog-list">
+            {offers.map((offer) => {
+              const Icon = offerIcons[offer.icon];
+              return <a className="dialog-row" href="#uu-dai" key={offer.code} onClick={() => setModal(null)}><span className="feature-icon"><Icon size={20} /></span><span><b>{offer.title}</b><small>{offer.description}</small></span><ChevronRight size={17} /></a>;
+            })}
+          </div>
+        </Dialog>
+      )}
+      {modal === "account" && (
+        <Dialog title="Tài khoản" onDismiss={() => setModal(null)}>
+          {snapshot.member ? (
+            <div className="account-content">
+              <div className="account-intro"><span className="feature-icon"><UserRound size={22} /></span><div><h3>{snapshot.member.name}</h3><p>Thành viên ANZ MARKET</p></div></div>
+              <a className="dialog-row" href="#tich-diem" onClick={() => setModal(null)}><Star size={20} /><b>Điểm của tôi</b><ChevronRight size={17} /></a>
+              <a className="dialog-row" href="#don-hang" onClick={() => setModal(null)}><ShoppingBag size={20} /><b>Đơn hàng của tôi</b><ChevronRight size={17} /></a>
+              <a className="dialog-row" href="#uu-dai" onClick={() => setModal(null)}><Bookmark size={20} /><b>Ưu đãi</b><ChevronRight size={17} /></a>
+              {snapshot.canManage && <a className="dialog-row" href="#quan-ly" onClick={() => setModal(null)}><Store size={20} /><b>Quản lý đơn hàng</b><ChevronRight size={17} /></a>}
+              <a className="button button-outline account-button" href="/signout-with-chatgpt?return_to=%2F" target="_top"><LogOut size={17} /> Đăng xuất</a>
+            </div>
+          ) : <div className="account-content"><p>Đăng nhập để lưu ưu đãi, đặt hàng và xem điểm tích lũy của bạn.</p><a className="button button-primary account-button" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập bằng ChatGPT</a></div>}
+        </Dialog>
+      )}
+      {modal && typeof modal === "object" && (
+        <Dialog title={modal.name} onDismiss={() => setModal(null)}>
+          <div className="product-dialog-content">
+            <ProductArt photo={modal.photo} name={modal.name} />
+            <p className="muted">{modal.unit}</p><p>{modal.description}</p>
+            <div className="product-dialog-bottom"><span className="product-prices"><strong>{formatMoney(modal.price)}</strong>{modal.before && <del>{formatMoney(modal.before)}</del>}</span><button className="button button-primary" type="button" onClick={() => { addProduct(modal); setModal(null); }}><ShoppingBag size={18} /> Thêm vào giỏ</button></div>
+          </div>
+        </Dialog>
+      )}
+
+      <div className="toast-region" role="status" aria-live="polite">
+        {toast && <div className="toast"><Check size={19} /><span>{toast}</span><button className="icon-button" type="button" aria-label="Đóng thông báo" onClick={() => setToast("")}><X size={17} /></button></div>}
+      </div>
+    </>
+  );
+}
+
+function ManageOrders() {
+  const [orders, setOrders] = useState<StaffOrder[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [pending, setPending] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    marketRequest<{ orders: StaffOrder[] }>(undefined, "?staff=1", controller.signal)
+      .then(({ orders }) => setOrders(orders))
+      .catch((cause) => { if (!controller.signal.aborted) setError(requestError(cause)); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, []);
+
+  async function update(order: StaffOrder, status: OrderStatus) {
+    if (pending) return;
+    setPending(order.id);
+    setError("");
+    try {
+      const { order: updated } = await marketRequest<{ order: CustomerOrder }>({ action: "update-order", id: order.id, status });
+      setOrders((current) => current.map((item) => item.id === updated.id ? { ...item, ...updated } : item));
+    } catch (cause) {
+      setError(requestError(cause));
+    } finally {
+      setPending("");
+    }
+  }
+
+  return (
+    <section className="page-section">
+      <div className="section-heading"><h1>Quản lý đơn hàng</h1></div>
+      {error && <p className="field-error" role="alert">{error}</p>}
+      {loading && <p role="status">Đang tải đơn hàng…</p>}
+      {!loading && !error && !orders.length && <EmptyState title="Chưa có đơn hàng" detail="Đơn của khách sẽ xuất hiện ở đây." />}
+      <div className="staff-orders">
+        {orders.map((order) => <details className="panel staff-order" key={order.id}>
+          <summary><b>{order.id}</b><span>{formatDate(order.createdAt)}</span><span>{formatMoney(order.quote.total)}</span><span className={"order-status status-" + order.status}>{orderStatus(order)}</span></summary>
+          <div className="staff-order-content">
+            <p><b>{order.contact.name}</b> · <a href={"tel:" + order.contact.phone}>{order.contact.phone}</a></p>
+            <p>{order.delivery === "pickup" ? "Nhận tại cửa hàng" : order.contact.address}</p>
+            {order.contact.note && <p>{order.contact.note}</p>}
+            <ul className="receipt-lines">{order.quote.lines.map((line) => <li key={line.id}><span>{line.quantity} × {line.name}</span><b>{formatMoney(line.price * line.quantity)}</b></li>)}</ul>
+            <div className="offer-actions">{nextStatuses[order.status].map((status) => <button type="button" key={status} className={"button " + (status === "cancelled" ? "button-outline" : "button-primary")} disabled={pending === order.id} onClick={() => update(order, status)}>{status === "cancelled" ? "Hủy đơn" : statusNames[status]}</button>)}</div>
+          </div>
+        </details>)}
+      </div>
+    </section>
+  );
+}

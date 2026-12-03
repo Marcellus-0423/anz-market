@@ -1,0 +1,168 @@
+export const categories = [
+  { id: "all", name: "Tất cả" },
+  { id: "produce", name: "Rau củ & trái cây" },
+  { id: "drinks", name: "Đồ uống" },
+  { id: "bakery", name: "Bánh mì" },
+  { id: "pantry", name: "Thực phẩm khô" },
+] as const;
+
+export type Category = typeof categories[number]["id"];
+
+export type Product = {
+  id: string;
+  name: string;
+  category: Exclude<Category, "all">;
+  unit: string;
+  price: number;
+  before?: number;
+  photo: number;
+  description: string;
+};
+
+export const products: Product[] = [
+  { id: "bo-hass", name: "Bơ Hass", category: "produce", unit: "1 quả", price: 690, before: 790, photo: 0, description: "Bơ Hass có phần thịt vàng béo mịn, hợp với bánh mì nướng, salad và sinh tố." },
+  { id: "dau-tay", name: "Dâu tây", category: "produce", unit: "Hộp 250 g", price: 1590, photo: 1, description: "Dâu tây mọng nước, vị ngọt nhẹ. Dùng ngay hoặc ăn kèm sữa chua và ngũ cốc." },
+  { id: "sua-yen-mach", name: "Sữa yến mạch", category: "drinks", unit: "Hộp 1 L", price: 1190, photo: 2, description: "Sữa yến mạch dịu nhẹ, thích hợp pha cà phê hoặc dùng cùng ngũ cốc buổi sáng." },
+  { id: "banh-mi-sourdough", name: "Bánh mì sourdough", category: "bakery", unit: "Ổ 400 g", price: 1490, photo: 3, description: "Bánh mì lên men tự nhiên, vỏ giòn và ruột mềm. Có thể nướng lát trước khi dùng." },
+  { id: "ca-chua-bi", name: "Cà chua bi", category: "produce", unit: "Hộp 250 g", price: 890, photo: 4, description: "Cà chua bi có vị chua ngọt, dùng với salad, mì Ý hoặc nướng cùng dầu ô liu." },
+  { id: "hat-dieu", name: "Hạt điều rang", category: "pantry", unit: "Hũ 180 g", price: 1890, before: 2190, photo: 5, description: "Hạt điều rang giòn và bùi. Có thể dùng như món ăn nhẹ hoặc rắc vào salad." },
+  { id: "tra-dao", name: "Trà đào", category: "drinks", unit: "Chai 330 ml", price: 690, photo: 6, description: "Trà đào thơm nhẹ, ngon hơn khi uống lạnh." },
+  { id: "mi-ramen", name: "Mì ramen cay", category: "pantry", unit: "Gói 120 g", price: 590, photo: 7, description: "Mì ramen với nước dùng vị cay. Thêm rau hoặc trứng tùy khẩu vị." },
+];
+
+export const POINTS_SPEND = 100;
+export const POINTS_GOAL = 300;
+export const DEMO_POINTS = 240;
+export const DELIVERY_FEE = 1290;
+export const FREE_DELIVERY_MINIMUM = 12000;
+export const MAX_QUANTITY = 50;
+
+export const offers = [
+  { code: "TUOI10", title: "Giảm 10% rau củ & trái cây", description: "Áp dụng khi giỏ hàng có từ 2.500 Ft rau củ và trái cây.", value: "−10%", minimum: 2500, color: "lime", icon: "leaf" },
+  { code: "FREESHIP", title: "Miễn phí giao hàng", description: "Áp dụng cho đơn giao tận nơi từ 8.000 Ft tiền hàng.", value: "0 Ft", minimum: 8000, color: "peach", icon: "truck" },
+  { code: "ANZ500", title: "Tặng 500 Ft cho thành viên", description: "Mở khóa ở mốc 300 điểm. Áp dụng cho đơn từ 3.500 Ft tiền hàng.", value: "500 Ft", minimum: 3500, color: "sage", icon: "gift" },
+] as const;
+
+export type Offer = typeof offers[number];
+export type Cart = Record<string, number>;
+export type Delivery = "pickup" | "delivery";
+export type OrderStatus = "new" | "confirmed" | "ready" | "completed" | "cancelled";
+export type Contact = { name: string; phone: string; address: string; note: string };
+
+type Line = { id: string; name: string; unit: string; price: number; quantity: number; photo: number };
+
+export type Quote = {
+  lines: Line[];
+  subtotal: number;
+  discount: number;
+  deliveryFee: number;
+  total: number;
+  points: number;
+  code: string;
+  offerError: string;
+};
+
+export type CustomerOrder = {
+  id: string;
+  status: OrderStatus;
+  delivery: Delivery;
+  quote: Quote;
+  pointsEarned: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MarketSnapshot = {
+  demo: boolean;
+  member: { name: string } | null;
+  canManage: boolean;
+  points: number;
+  orders: CustomerOrder[];
+  savedOffers: string[];
+  readOffers: string[];
+};
+
+export const demoContact: Contact = {
+  name: "Khách hàng mẫu",
+  phone: "+36 20 000 0000",
+  address: "Địa chỉ mẫu, Hungary",
+  note: "",
+};
+
+export const statusNames: Record<OrderStatus, string> = {
+  new: "Chờ xác nhận",
+  confirmed: "Đang chuẩn bị",
+  ready: "Sẵn sàng",
+  completed: "Hoàn tất",
+  cancelled: "Đã hủy",
+};
+
+export const nextStatuses: Record<OrderStatus, OrderStatus[]> = {
+  new: ["confirmed", "cancelled"],
+  confirmed: ["ready", "cancelled"],
+  ready: ["completed", "cancelled"],
+  completed: [],
+  cancelled: [],
+};
+
+export function orderStatus(order: CustomerOrder) {
+  if (order.status === "ready") return order.delivery === "delivery" ? "Đang giao" : "Sẵn sàng nhận";
+  return statusNames[order.status];
+}
+
+export const formatNumber = new Intl.NumberFormat("vi-VN").format;
+
+export function formatMoney(amount: number) {
+  return formatNumber(amount) + "\u00a0Ft";
+}
+
+export function formatDate(value: string) {
+  return new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "Europe/Budapest" }).format(new Date(value));
+}
+
+export function normalizeSearch(value: string) {
+  return value.toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("đ", "d").trim();
+}
+
+export function cleanCart(value: unknown): Cart {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const entries = value as Record<string, unknown>;
+  return Object.fromEntries(products.flatMap(({ id }) => {
+    const quantity = entries[id];
+    return typeof quantity === "number" && Number.isInteger(quantity) && quantity > 0
+      ? [[id, Math.min(MAX_QUANTITY, quantity)]] : [];
+  }));
+}
+
+export function getQuote(cart: Cart, delivery: Delivery, rawCode: string, balance: number): Quote {
+  const lines = products.flatMap(({ id, name, unit, price, photo }) => cart[id]
+    ? [{ id, name, unit, price, photo, quantity: cart[id] }] : []);
+  const subtotal = lines.reduce((total, line) => total + line.price * line.quantity, 0);
+  const produceSubtotal = products.reduce((total, product) => product.category === "produce"
+    ? total + product.price * (cart[product.id] ?? 0) : total, 0);
+  let deliveryFee = delivery === "delivery" && subtotal < FREE_DELIVERY_MINIMUM ? DELIVERY_FEE : 0;
+  let discount = 0;
+  let offerError = "";
+  const code = rawCode.trim().toUpperCase();
+  const offer = offers.find((item) => item.code === code);
+
+  if (offer?.code === "TUOI10") {
+    if (produceSubtotal < offer.minimum) offerError = "Cần từ 2.500 Ft rau củ và trái cây để dùng mã này.";
+    else discount = Math.floor(produceSubtotal * 0.1);
+  } else if (offer?.code === "FREESHIP") {
+    if (delivery !== "delivery") offerError = "Mã này áp dụng khi giao tận nơi.";
+    else if (subtotal < offer.minimum) offerError = "Cần từ 8.000 Ft tiền hàng để dùng mã này.";
+    else deliveryFee = 0;
+  } else if (offer?.code === "ANZ500") {
+    if (balance < POINTS_GOAL) offerError = "Cần đạt 300 điểm để dùng mã thành viên.";
+    else if (subtotal < offer.minimum) offerError = "Cần từ 3.500 Ft tiền hàng để dùng mã này.";
+    else discount = 500;
+  } else if (code) {
+    offerError = "Mã ưu đãi không hợp lệ.";
+  }
+
+  return {
+    lines, subtotal, discount, deliveryFee, total: subtotal - discount + deliveryFee,
+    points: Math.floor((subtotal - discount) / POINTS_SPEND), code: offerError ? "" : code, offerError,
+  };
+}
