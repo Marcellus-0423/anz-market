@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bell, Bookmark, Check, ChevronRight, LogIn, LogOut, Search, ShoppingBag, Star, Store, UserRound, X,
+  Bell, Bookmark, Check, ChevronRight, Download, Home as House, LogIn, LogOut, Search, ShoppingBag, Star, Store, Ticket, UserRound, X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -9,14 +9,15 @@ import {
   type Cart, type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderStatus, type Product,
 } from "../lib/market";
 import { CartContents, Checkout } from "./market-checkout";
+import { InstallGuide, NotificationSettings, OfferCampaigns, PhoneAction, useHomeScreen, usePhoneNotifications } from "./market-phone";
 import { Brand, Dialog, EmptyState, ProductArt } from "./market-ui";
 import { Catalog, Home, Offers, Orders, Rewards, offerIcons } from "./market-views";
 
 const navigation = [
-  ["trang-chu", "Trang chủ"],
-  ["cua-hang", "Cửa hàng"],
-  ["uu-dai", "Ưu đãi"],
-  ["tich-diem", "Tích điểm"],
+  ["trang-chu", "Trang chủ", House],
+  ["cua-hang", "Cửa hàng", Store],
+  ["uu-dai", "Ưu đãi", Ticket],
+  ["tich-diem", "Tích điểm", Star],
 ] as const;
 
 const routes = [...navigation.map(([id]) => id), "don-hang", "thanh-toan", "quan-ly"];
@@ -26,7 +27,7 @@ const initialSnapshot: MarketSnapshot = {
   demo: true, member: null, canManage: false, points: DEMO_POINTS, orders: [], savedOffers: [], readOffers: [],
 };
 
-type Modal = "cart" | "alerts" | "account" | Product | null;
+type Modal = "cart" | "alerts" | "account" | "install" | "push" | Product | null;
 type StaffOrder = CustomerOrder & { contact: Contact };
 
 function readRoute() {
@@ -80,6 +81,8 @@ export default function MarketApp() {
   const [code, setCode] = useState("");
   const [pending, setPending] = useState("");
   const [formError, setFormError] = useState("");
+  const { app, install } = useHomeScreen();
+  const push = usePhoneNotifications(app, !!snapshot.member);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const totalQuantity = Object.values(cart).reduce((total, amount) => total + amount, 0);
   const unread = offers.some((offer) => !snapshot.readOffers.includes(offer.code));
@@ -99,7 +102,14 @@ export default function MarketApp() {
   useEffect(() => {
     const controller = new AbortController();
     void refresh(controller.signal);
-    return () => controller.abort();
+    const update = (event: MessageEvent) => {
+      if (event.data?.type === "anz-market-notification") void refresh();
+    };
+    navigator.serviceWorker?.addEventListener("message", update);
+    return () => {
+      controller.abort();
+      navigator.serviceWorker?.removeEventListener("message", update);
+    };
   }, [refresh]);
 
   useEffect(() => {
@@ -265,6 +275,10 @@ export default function MarketApp() {
   }
 
   const account = () => setModal("account");
+  const openInstall = () => void install(() => setModal("install"));
+  const openNotificationSettings = () => setModal("push");
+  const showInstall = !app.standalone && !app.installed;
+  const signOut = "/signout-with-chatgpt?return_to=%2F";
   const signIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent("/#" + route.page + (route.selected ? "/" + route.selected : ""));
   const productActions = { onProduct: setModal, onAdd: addProduct };
   const page = route.page;
@@ -292,11 +306,14 @@ export default function MarketApp() {
 
       <main className={"container main-content" + (page === "trang-chu" ? " home-content" : "")} id="market-content" tabIndex={-1}>
         {loadError && <div className="load-error" role="alert"><span>Đang gặp sự cố khi tải tài khoản.</span><button type="button" className="text-button underlined" onClick={() => { setLoading(true); void refresh(); }}>Thử lại</button></div>}
-        {page === "trang-chu" && <Home points={snapshot.points} {...productActions} />}
+        {page === "trang-chu" && <>
+          {(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
+          <Home points={snapshot.points} {...productActions} />
+        </>}
         {page === "cua-hang" && <Catalog focusSearch={searchFocus} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} onSave={saveOffer} onUse={useOffer} pending={pending} />}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} onAccount={account} />}
-        {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} />}
+        {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
         {page === "thanh-toan" && (loading || !cartReady ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : <Checkout snapshot={snapshot} cart={cart} selectedCode={code} onCode={setCode} onCart={() => setModal("cart")} onAccount={account} onOrder={placeOrder} pending={pending === "checkout"} error={formError} />)}
         {page === "quan-ly" && (snapshot.canManage ? <ManageOrders /> : <section className="page-section"><EmptyState title="Quản lý đơn hàng" detail="Mục này dành cho tài khoản cửa hàng." action={<a className="button button-outline" href="#trang-chu">Về trang chủ</a>} /></section>)}
       </main>
@@ -309,10 +326,22 @@ export default function MarketApp() {
         </div>
       </footer>
 
+      <nav className="mobile-tabs" aria-label="Điều hướng trên điện thoại">
+        {navigation.map(([id, label, Icon]) => (
+          <a key={id} href={"#" + id} aria-current={page === id ? "page" : undefined} onClick={() => setModal(null)}>
+            <span className="mobile-tab-icon"><Icon size={20} strokeWidth={1.85} /></span><span>{label}</span>
+          </a>
+        ))}
+        <button type="button" className={page === "thanh-toan" ? "mobile-current" : undefined} aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} onClick={() => setModal("cart")}>
+          <span className="mobile-tab-icon"><ShoppingBag size={20} strokeWidth={1.85} />{totalQuantity > 0 && <span className="mobile-cart-count">{totalQuantity}</span>}</span><span>Giỏ hàng</span>
+        </button>
+      </nav>
+
       {modal === "cart" && <Dialog title="Giỏ hàng" onDismiss={() => setModal(null)} drawer><CartContents cart={cart} onQuantity={updateQuantity} onCheckout={() => go("thanh-toan")} onBrowse={() => go("cua-hang")} /></Dialog>}
       {modal === "alerts" && (
         <Dialog title="Thông báo" onDismiss={() => setModal(null)}>
           <div className="dialog-list">
+            <button type="button" className="dialog-row notification-settings-link" onClick={openNotificationSettings}><span className="feature-icon"><Bell size={20} /></span><span><b>Thông báo trên điện thoại</b><small>{push.enabled ? "Đang bật trên thiết bị này" : "Chọn thông báo đơn hàng và ưu đãi"}</small></span><ChevronRight size={17} /></button>
             {offers.map((offer) => {
               const Icon = offerIcons[offer.icon];
               return <a className="dialog-row" href="#uu-dai" key={offer.code} onClick={() => setModal(null)}><span className="feature-icon"><Icon size={20} /></span><span><b>{offer.title}</b><small>{offer.description}</small></span><ChevronRight size={17} /></a>;
@@ -328,12 +357,20 @@ export default function MarketApp() {
               <a className="dialog-row" href="#tich-diem" onClick={() => setModal(null)}><Star size={20} /><b>Điểm của tôi</b><ChevronRight size={17} /></a>
               <a className="dialog-row" href="#don-hang" onClick={() => setModal(null)}><ShoppingBag size={20} /><b>Đơn hàng của tôi</b><ChevronRight size={17} /></a>
               <a className="dialog-row" href="#uu-dai" onClick={() => setModal(null)}><Bookmark size={20} /><b>Ưu đãi</b><ChevronRight size={17} /></a>
+              <button type="button" className="dialog-row account-row" onClick={openNotificationSettings}><Bell size={20} /><b>Thông báo trên điện thoại</b><ChevronRight size={17} /></button>
+              {showInstall && <button type="button" className="dialog-row account-row" onClick={openInstall}><Download size={20} /><b>Thêm vào màn hình chính</b><ChevronRight size={17} /></button>}
               {snapshot.canManage && <a className="dialog-row" href="#quan-ly" onClick={() => setModal(null)}><Store size={20} /><b>Quản lý đơn hàng</b><ChevronRight size={17} /></a>}
-              <a className="button button-outline account-button" href="/signout-with-chatgpt?return_to=%2F" target="_top"><LogOut size={17} /> Đăng xuất</a>
+              <a className="button button-outline account-button" href={signOut} target="_top" onClick={(event) => {
+                if (!push.enabled || window.self !== window.top) return;
+                event.preventDefault();
+                void push.revoke().catch(() => {}).finally(() => window.location.assign(signOut));
+              }}><LogOut size={17} /> Đăng xuất</a>
             </div>
-          ) : <div className="account-content"><p>Đăng nhập để lưu ưu đãi, đặt hàng và xem điểm tích lũy của bạn.</p><a className="button button-primary account-button" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập bằng ChatGPT</a></div>}
+          ) : <div className="account-content"><p>Đăng nhập để lưu ưu đãi, đặt hàng và xem điểm tích lũy của bạn.</p><a className="button button-primary account-button" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập bằng ChatGPT</a>{showInstall && <button type="button" className="button button-outline account-button" onClick={openInstall}><Download size={17} /> Thêm vào màn hình chính</button>}</div>}
         </Dialog>
       )}
+      {modal === "install" && <Dialog title="Thêm vào màn hình chính" onDismiss={() => setModal(null)}><InstallGuide app={app} /></Dialog>}
+      {modal === "push" && <Dialog title="Thông báo trên điện thoại" onDismiss={() => setModal(null)}><NotificationSettings app={app} push={push} signedIn={!!snapshot.member} onInstall={openInstall} signIn={signIn} /></Dialog>}
       {modal && typeof modal === "object" && (
         <Dialog title={modal.name} onDismiss={() => setModal(null)}>
           <div className="product-dialog-content">
@@ -398,6 +435,7 @@ function ManageOrders() {
           </div>
         </details>)}
       </div>
+      <OfferCampaigns />
     </section>
   );
 }

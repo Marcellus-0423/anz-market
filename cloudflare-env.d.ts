@@ -4,5 +4,6 @@ declare namespace Cloudflare {
     BUCKET?: R2Bucket;
     STORE_MODE?: string;
     STORE_MANAGER_EMAILS?: string;
+    WEB_PUSH_JWK?: string;
   }
 }

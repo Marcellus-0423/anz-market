@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BadgeCheck, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, Croissant,
+  BadgeCheck, Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, Croissant,
   Gift, LayoutGrid, Leaf, Milk, Package, Plus, Search, ShoppingBag, Star, Store, Ticket, Truck, X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -26,7 +26,7 @@ export function Home({ points, ...actions }: { points: number } & ProductActions
           <p>Chọn món bạn cần, đặt hàng dễ dàng và tích điểm qua mỗi đơn mua sắm.</p>
           <div className="hero-actions">
             <a className="button button-lime" href="#cua-hang"><ShoppingBag size={18} /> Mua sắm ngay</a>
-            <a className="button button-light-outline" href="#tich-diem">Xem điểm của tôi</a>
+            <a className="button button-light-outline hero-points" href="#tich-diem">Xem điểm của tôi</a>
           </div>
         </div>
       </section>
@@ -188,9 +188,10 @@ export function Rewards({ snapshot, loading, onAccount }: { snapshot: MarketSnap
   );
 }
 
-export function Orders({ snapshot, selected, loading, onAccount, onComplete, pending, error }: {
+export function Orders({ snapshot, selected, loading, onAccount, onComplete, pending, error, onNotifications, orderNotifications }: {
   snapshot: MarketSnapshot; selected: string; loading: boolean; onAccount: () => void;
   onComplete: (order: CustomerOrder) => void; pending: string; error: string;
+  onNotifications: () => void; orderNotifications: boolean;
 }) {
   const order = snapshot.orders.find(({ id }) => id === selected);
 
@@ -216,6 +217,7 @@ export function Orders({ snapshot, selected, loading, onAccount, onComplete, pen
               <Totals quote={order.quote} />
               {order.status === "completed" && <div className="points-note"><CircleCheck size={19} /> Đã cộng {order.pointsEarned} điểm vào tài khoản.</div>}
               {order.status !== "completed" && order.status !== "cancelled" && <div className="points-note"><Star size={19} /> Nhận {order.quote.points} điểm khi đơn hoàn tất.</div>}
+              {!orderNotifications && order.status !== "completed" && order.status !== "cancelled" && <button className="button button-outline" type="button" onClick={onNotifications}><Bell size={17} /> Báo trạng thái đơn</button>}
               {snapshot.demo && order.status === "new" && <button className="button button-outline" type="button" disabled={pending === order.id} onClick={() => onComplete(order)}>{pending === order.id ? "Đang cập nhật…" : "Mô phỏng hoàn tất đơn"}</button>}
               {error && <p className="field-error" role="alert">{error}</p>}
             </article>

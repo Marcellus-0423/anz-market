@@ -1,8 +1,10 @@
-import { env } from "cloudflare:workers";
+import { waitUntil } from "cloudflare:workers";
 import { and, desc, eq, sum } from "drizzle-orm";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
 import { offerActivity, orders } from "../../../db/schema";
+import { notifyOrderStatus } from "../../../lib/market-push";
+import { storeSettings } from "../../../lib/store-settings";
 import {
   cleanCart, DEMO_POINTS, demoContact, getQuote, nextStatuses, offers,
   type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type OrderStatus,
@@ -16,12 +18,6 @@ function reply(body: unknown, status = 200) {
 
 function problem(message: string, status = 400) {
   return reply({ message }, status);
-}
-
-function storeSettings(email?: string) {
-  const managers = (env.STORE_MANAGER_EMAILS ?? "").toLowerCase().split(",").map((entry) => entry.trim()).filter(Boolean);
-  const demo = env.STORE_MODE !== "live" || managers.length === 0;
-  return { demo, canManage: !demo && !!email && managers.includes(email.toLowerCase()) };
 }
 
 function customerOrders(customerId: string, demo: boolean) {
@@ -111,7 +107,7 @@ async function createOrder(raw: Record<string, unknown>, customerId: string, dem
   return reply({ order: visibleOrder(order) }, created ? 201 : 200);
 }
 
-async function changeOrderStatus(raw: Record<string, unknown>, scope: { customerId: string; demo: boolean; canManage: boolean }) {
+async function changeOrderStatus(raw: Record<string, unknown>, scope: { customerId: string; demo: boolean; canManage: boolean; origin: string }) {
   const simulate = raw.action === "complete-demo";
   if ((simulate && !scope.demo) || (!simulate && !scope.canManage)) return problem("Bạn không có quyền cập nhật đơn này.", 403);
   const db = getDb();
@@ -129,6 +125,9 @@ async function changeOrderStatus(raw: Record<string, unknown>, scope: { customer
     status, pointsEarned: status === "completed" ? order.quote.points : 0, updatedAt: new Date().toISOString(),
   }).where(and(condition, eq(orders.status, order.status))).returning();
   if (!updated) return problem("Trạng thái đơn hàng đã thay đổi. Hãy tải lại và thử lại.", 409);
+  waitUntil(notifyOrderStatus(updated, updated.customerId, updated.demo, scope.origin).catch(() => {
+    console.warn("Order notification delivery incomplete.");
+  }));
   return reply({ order: visibleOrder(updated) });
 }
 
@@ -152,7 +151,7 @@ export async function POST(request: Request) {
 
   if (input.action === "order") return createOrder(input, user.userId, demo);
   if (input.action === "complete-demo" || input.action === "update-order") {
-    return changeOrderStatus(input, { customerId: user.userId, demo, canManage });
+    return changeOrderStatus(input, { customerId: user.userId, demo, canManage, origin: new URL(request.url).origin });
   }
 
   const db = getDb();

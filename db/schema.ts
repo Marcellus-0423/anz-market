@@ -25,3 +25,27 @@ export const offerActivity = sqliteTable("offer_activity", {
   code: text("code").notNull(),
   kind: text("kind").$type<"saved" | "read">().notNull(),
 }, (table) => [primaryKey({ columns: [table.customerId, table.demo, table.code, table.kind] })]);
+
+export const pushDevices = sqliteTable("push_devices", {
+  endpoint: text("endpoint").primaryKey(),
+  customerId: text("customer_id").notNull(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  orders: integer("order_updates", { mode: "boolean" }).notNull(),
+  offers: integer("offers", { mode: "boolean" }).notNull(),
+  createdAt: integer("created_at").notNull(),
+  lastTestAt: integer("last_test_at").notNull().default(0),
+}, (table) => [
+  index("push_devices_customer").on(table.customerId, table.orders),
+  index("push_devices_offers").on(table.offers, table.endpoint),
+]);
+
+export const pushCampaigns = sqliteTable("push_campaigns", {
+  code: text("code").primaryKey(),
+  createdAt: integer("created_at").notNull(),
+  cursor: text("cursor").notNull().default(""),
+  delivered: integer("delivered").notNull().default(0),
+  failed: integer("failed").notNull().default(0),
+  done: integer("done", { mode: "boolean" }).notNull().default(false),
+  busyUntil: integer("busy_until").notNull().default(0),
+});
