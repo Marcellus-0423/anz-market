@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>ANZ MARKET · Bản xem điện thoại</title>
+  <link rel="icon" href="/market-icon.svg">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      display: grid;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 14px;
+      place-items: center;
+      background: #e7ede3;
+    }
+    .phone {
+      width: min(392px, 100%);
+      height: min(846px, calc(100dvh - 28px));
+      overflow: hidden;
+      border: 1px solid #cdd8cb;
+      border-radius: 22px;
+      background: #f8f9f3;
+      box-shadow: 0 10px 34px rgb(23 53 37 / 13%);
+    }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+    @media (max-width: 430px) {
+      body { padding: 0; }
+      .phone { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="phone">
+    <iframe src="/#trang-chu" title="Website ANZ MARKET ở kích thước điện thoại"></iframe>
+  </main>
+</body>
+</html>
