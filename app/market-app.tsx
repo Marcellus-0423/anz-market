@@ -12,7 +12,7 @@ import { MarketRequestError, marketRequest, requestError } from "../lib/market-c
 import { CartContents, Checkout } from "./market-checkout";
 import { MemberLookup, MemberSheet, PurchaseReceipt } from "./market-member";
 import { InstallGuide, NotificationSettings, OfferCampaigns, PhoneAction, useHomeScreen, usePhoneNotifications } from "./market-phone";
-import { Brand, Dialog, EmptyState, ProductArt } from "./market-ui";
+import { Brand, Dialog, EmptyState, ProductArt, ProductMeasurement } from "./market-ui";
 import { Catalog, Home, Offers, Orders, Rewards, offerIcons } from "./market-views";
 
 const navigation = [
@@ -383,7 +383,8 @@ export default function MarketApp() {
         <Dialog title={modal.name} onDismiss={() => setModal(null)}>
           <div className="product-dialog-content">
             <ProductArt photo={modal.photo} name={modal.name} />
-            <p className="muted">{modal.unit}</p><p>{modal.description}</p>
+            <ProductMeasurement product={modal} />
+            <p>{modal.description}</p>
             <div className="product-dialog-bottom"><span className="product-prices"><strong>{formatMoney(modal.price)}</strong>{modal.before && <del>{formatMoney(modal.before)}</del>}</span><button className="button button-primary" type="button" onClick={() => { addProduct(modal); setModal(null); }}><ShoppingBag size={18} /> Thêm vào giỏ</button></div>
           </div>
         </Dialog>

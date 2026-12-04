@@ -10,7 +10,7 @@ import {
   POINTS_SPEND, products, type Category, type CustomerOrder, type MarketSnapshot, type Offer, type Product,
 } from "../lib/market";
 import { MemberOverview } from "./market-member";
-import { EmptyState, PointsProgress, ProductArt, Totals } from "./market-ui";
+import { EmptyState, PointsProgress, ProductArt, ProductMeasurement, Totals } from "./market-ui";
 
 type ProductActions = { onProduct: (product: Product) => void; onAdd: (product: Product) => void };
 type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer) => void; onUse: (offer: Offer) => void; pending: string };
@@ -94,10 +94,13 @@ export function Catalog({ onProduct, onAdd, featured = false, focusSearch = 0 }:
         <div className="product-grid">
           {shown.map((product) => (
             <article className="product-card" key={product.id}>
-              <button type="button" className="product-link" onClick={() => onProduct(product)} aria-label={"Xem " + product.name}>
+              <button type="button" className="product-link" onClick={() => onProduct(product)} aria-label={"Xem " + product.name} aria-describedby={"product-measurement-" + product.id}>
                 <ProductArt photo={product.photo} />
                 {product.before && <span className="product-sale">−{Math.round(100 * (product.before - product.price) / product.before)}%</span>}
-                <span className="product-info"><strong>{product.name}</strong><span>{product.unit}</span></span>
+                <span className="product-info">
+                  <strong>{product.name}</strong>
+                  <ProductMeasurement product={product} id={"product-measurement-" + product.id} />
+                </span>
               </button>
               <div className="product-bottom">
                 <div className="product-prices"><strong>{formatMoney(product.price)}</strong>{product.before && <del>{formatMoney(product.before)}</del>}</div>

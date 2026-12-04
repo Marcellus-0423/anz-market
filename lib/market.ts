@@ -8,11 +8,14 @@ export const categories = [
 
 export type Category = typeof categories[number]["id"];
 
+const metricUnits = { g: "kg", ml: "L" } as const;
+
 export type Product = {
   id: string;
   name: string;
   category: Exclude<Category, "all">;
-  unit: string;
+  packaging: string;
+  size: { amount: number; unit: keyof typeof metricUnits; approximate?: true };
   price: number;
   before?: number;
   photo: number;
@@ -20,14 +23,14 @@ export type Product = {
 };
 
 export const products: Product[] = [
-  { id: "bo-hass", name: "Bơ Hass", category: "produce", unit: "1 quả", price: 690, before: 790, photo: 0, description: "Bơ Hass có phần thịt vàng béo mịn, hợp với bánh mì nướng, salad và sinh tố." },
-  { id: "dau-tay", name: "Dâu tây", category: "produce", unit: "Hộp 250 g", price: 1590, photo: 1, description: "Dâu tây mọng nước, vị ngọt nhẹ. Dùng ngay hoặc ăn kèm sữa chua và ngũ cốc." },
-  { id: "sua-yen-mach", name: "Sữa yến mạch", category: "drinks", unit: "Hộp 1 L", price: 1190, photo: 2, description: "Sữa yến mạch dịu nhẹ, thích hợp pha cà phê hoặc dùng cùng ngũ cốc buổi sáng." },
-  { id: "banh-mi-sourdough", name: "Bánh mì sourdough", category: "bakery", unit: "Ổ 400 g", price: 1490, photo: 3, description: "Bánh mì lên men tự nhiên, vỏ giòn và ruột mềm. Có thể nướng lát trước khi dùng." },
-  { id: "ca-chua-bi", name: "Cà chua bi", category: "produce", unit: "Hộp 250 g", price: 890, photo: 4, description: "Cà chua bi có vị chua ngọt, dùng với salad, mì Ý hoặc nướng cùng dầu ô liu." },
-  { id: "hat-dieu", name: "Hạt điều rang", category: "pantry", unit: "Hũ 180 g", price: 1890, before: 2190, photo: 5, description: "Hạt điều rang giòn và bùi. Có thể dùng như món ăn nhẹ hoặc rắc vào salad." },
-  { id: "tra-dao", name: "Trà đào", category: "drinks", unit: "Chai 330 ml", price: 690, photo: 6, description: "Trà đào thơm nhẹ, ngon hơn khi uống lạnh." },
-  { id: "mi-ramen", name: "Mì ramen cay", category: "pantry", unit: "Gói 120 g", price: 590, photo: 7, description: "Mì ramen với nước dùng vị cay. Thêm rau hoặc trứng tùy khẩu vị." },
+  { id: "bo-hass", name: "Bơ Hass", category: "produce", packaging: "1 quả", size: { amount: 200, unit: "g", approximate: true }, price: 690, before: 790, photo: 0, description: "Bơ Hass có phần thịt vàng béo mịn, hợp với bánh mì nướng, salad và sinh tố." },
+  { id: "dau-tay", name: "Dâu tây", category: "produce", packaging: "Hộp", size: { amount: 250, unit: "g" }, price: 1590, photo: 1, description: "Dâu tây mọng nước, vị ngọt nhẹ. Dùng ngay hoặc ăn kèm sữa chua và ngũ cốc." },
+  { id: "sua-yen-mach", name: "Sữa yến mạch", category: "drinks", packaging: "Hộp", size: { amount: 1000, unit: "ml" }, price: 1190, photo: 2, description: "Sữa yến mạch dịu nhẹ, thích hợp pha cà phê hoặc dùng cùng ngũ cốc buổi sáng." },
+  { id: "banh-mi-sourdough", name: "Bánh mì sourdough", category: "bakery", packaging: "Ổ", size: { amount: 400, unit: "g" }, price: 1490, photo: 3, description: "Bánh mì lên men tự nhiên, vỏ giòn và ruột mềm. Có thể nướng lát trước khi dùng." },
+  { id: "ca-chua-bi", name: "Cà chua bi", category: "produce", packaging: "Hộp", size: { amount: 250, unit: "g" }, price: 890, photo: 4, description: "Cà chua bi có vị chua ngọt, dùng với salad, mì Ý hoặc nướng cùng dầu ô liu." },
+  { id: "hat-dieu", name: "Hạt điều rang", category: "pantry", packaging: "Hũ", size: { amount: 180, unit: "g" }, price: 1890, before: 2190, photo: 5, description: "Hạt điều rang giòn và bùi. Có thể dùng như món ăn nhẹ hoặc rắc vào salad." },
+  { id: "tra-dao", name: "Trà đào", category: "drinks", packaging: "Chai", size: { amount: 330, unit: "ml" }, price: 690, photo: 6, description: "Trà đào thơm nhẹ, ngon hơn khi uống lạnh." },
+  { id: "mi-ramen", name: "Mì ramen cay", category: "pantry", packaging: "Gói", size: { amount: 120, unit: "g" }, price: 590, photo: 7, description: "Mì ramen với nước dùng vị cay. Thêm rau hoặc trứng tùy khẩu vị." },
 ];
 
 export const POINTS_SPEND = 100;
@@ -126,6 +129,18 @@ export function formatMoney(amount: number) {
   return formatNumber(amount) + "\u00a0Ft";
 }
 
+export function formatProductSize({ packaging, size }: Product) {
+  const scale = size.amount >= 1000 ? 1000 : 1;
+  const unit = scale === 1000 ? metricUnits[size.unit] : size.unit;
+  const amount = formatNumber(size.amount / scale);
+  return `${packaging}${size.approximate ? " · ≈" : " "}${amount}\u00a0${unit}`;
+}
+
+export function formatProductUnitPrice({ price, size }: Product) {
+  const amount = Math.round(price * 1000 / size.amount);
+  return `${size.approximate ? "≈" : ""}${formatMoney(amount)}/${metricUnits[size.unit]}`;
+}
+
 export function formatDate(value: string) {
   return new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeZone: "Europe/Budapest" }).format(new Date(value));
 }
@@ -145,8 +160,10 @@ export function cleanCart(value: unknown): Cart {
 }
 
 export function getQuote(cart: Cart, delivery: Delivery, rawCode: string, balance: number): Quote {
-  const lines = products.flatMap(({ id, name, unit, price, photo }) => cart[id]
-    ? [{ id, name, unit, price, photo, quantity: cart[id] }] : []);
+  const lines = products.flatMap((product) => {
+    const { id, name, price, photo } = product;
+    return cart[id] ? [{ id, name, unit: formatProductSize(product), price, photo, quantity: cart[id] }] : [];
+  });
   const subtotal = lines.reduce((total, line) => total + line.price * line.quantity, 0);
   const produceSubtotal = products.reduce((total, product) => product.category === "produce"
     ? total + product.price * (cart[product.id] ?? 0) : total, 0);

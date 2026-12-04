@@ -2,7 +2,7 @@
 
 import { Check, Minus, Plus, Search, ShoppingBag, Sprout, X } from "lucide-react";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { formatMoney, formatNumber, MAX_QUANTITY, POINTS_GOAL, type Quote } from "../lib/market";
+import { formatMoney, formatNumber, formatProductSize, formatProductUnitPrice, MAX_QUANTITY, POINTS_GOAL, type Product, type Quote } from "../lib/market";
 
 export function Brand({ footer = false }: { footer?: boolean }) {
   return (
@@ -19,6 +19,15 @@ export function ProductArt({ photo, name }: { photo: number; name?: string }) {
     "--catalog-y": (photo >= 4 ? 100 : 0) + "%",
   } as CSSProperties;
   return <div className="product-art" style={style} role={name ? "img" : undefined} aria-label={name} aria-hidden={name ? undefined : true}><span /></div>;
+}
+
+export function ProductMeasurement({ product, id }: { product: Product; id?: string }) {
+  return (
+    <span className="product-measurement" id={id}>
+      <span>{formatProductSize(product)}</span>
+      <span>{formatProductUnitPrice(product)}</span>
+    </span>
+  );
 }
 
 export function Quantity({ name, value, onChange }: { name: string; value: number; onChange: (value: number) => void }) {
