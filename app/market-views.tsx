@@ -115,11 +115,13 @@ function CouponCard({ offer, snapshot, onActivate, onSave, onUse, pending, compa
   const active = snapshot.activatedOffers.includes(offer.code);
   const saved = snapshot.savedOffers.includes(offer.code);
   const locked = offer.code === "ANZ500" && snapshot.points < POINTS_GOAL;
-  const Icon = offerIcons[offer.icon];
 
   return (
     <article className={"loyalty-coupon offer-" + offer.color + (compact ? " coupon-compact" : "")}>
-      <div className="loyalty-coupon-value"><strong>{offer.value}</strong><Icon size={34} strokeWidth={1.3} aria-hidden="true" /></div>
+      <div className="loyalty-coupon-value">
+        <img src={offer.image} alt="" width={768} height={512} decoding="async" loading={compact ? "eager" : "lazy"} />
+        <strong>{offer.value}</strong>
+      </div>
       <div className="loyalty-coupon-details">
         <h3>{compact ? offer.label : offer.title}</h3>
         <p>{offer.description}</p>
