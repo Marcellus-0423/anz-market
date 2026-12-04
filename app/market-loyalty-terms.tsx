@@ -1,0 +1,203 @@
+"use client";
+
+import { useState } from "react";
+import { DEMO_POINTS, formatMoney, memberOffer, POINTS_GOAL, POINTS_SPEND } from "../lib/market";
+
+type Language = "vi" | "hu";
+type TermsLink = { href: string; label: string };
+type TermsSection = { heading: string; paragraphs: string[]; links?: TermsLink[] };
+
+const operator = {
+  name: "KÉK ANZ MARKET Korlátolt Felelősségű Társaság",
+  address: "1085 Budapest, József körút 69., földszint 1. ajtó",
+  taxNumber: "26346656-2-42",
+};
+
+const consumerRights = "https://njt.jog.gov.hu/jogszabaly/1997-155-00-00";
+const conciliation = "https://nkfh.gov.hu/bekelteto-testuletek";
+const dataRights = "https://www.naih.hu/erintetti-jogok";
+const forintsInHungarian = new Intl.NumberFormat("hu-HU");
+const exampleAmount = 2590;
+const examplePoints = Math.floor(exampleAmount / POINTS_SPEND);
+
+const terms: Record<Language, {
+  title: string;
+  back: string;
+  updated: string;
+  trial: string;
+  operator: string;
+  address: string;
+  taxNumber: string;
+  sections: TermsSection[];
+}> = {
+  vi: {
+    title: "Thể lệ chương trình tích điểm",
+    back: "Về trang Tích điểm",
+    updated: "Cập nhật ngày 04/12/2026",
+    trial: `Website đang ở chế độ trải nghiệm. Khi đăng nhập, tài khoản có ${DEMO_POINTS} điểm mẫu ban đầu. Đơn thử, điểm mẫu và ưu đãi thử chỉ dùng trong bản trải nghiệm. Khi website chuyển sang bán thật, số dư được tính riêng từ các đơn thật đủ điều kiện.`,
+    operator: "Đơn vị vận hành",
+    address: "Trụ sở tại Hungary",
+    taxNumber: "Mã số thuế",
+    sections: [
+      {
+        heading: "Phạm vi và cách tham gia",
+        paragraphs: [
+          "Chương trình áp dụng cho đơn đặt qua website ANZ MARKET bằng tài khoản đã đăng nhập qua ChatGPT. ANZ MARKET miễn phí tham gia chương trình. Bạn có thể xem thể lệ và các điều kiện ưu đãi trước khi đăng nhập.",
+          "Điểm, lịch sử đơn và ưu đãi thành viên gắn với tài khoản đặt hàng. Mã QR trên Thẻ ANZ giúp nhân viên được phân quyền tra cứu tài khoản thành viên. Hãy dùng thẻ của chính mình và giữ mã QR riêng tư.",
+        ],
+      },
+      {
+        heading: "Cách tính và thời điểm cộng điểm",
+        paragraphs: [
+          `Cứ ${formatMoney(POINTS_SPEND)} tiền hàng sau giảm giá được 1 điểm. Hệ thống tính theo từng đơn, làm tròn xuống số nguyên và loại phí giao hàng khỏi căn cứ tính điểm. Ví dụ, nếu tiền hàng sau giảm giá là ${formatMoney(exampleAmount)}, bạn nhận ${examplePoints} điểm.`,
+          "Điểm được cộng một lần khi đơn chuyển sang Hoàn tất. Chỉ đơn đã hoàn tất mới được cộng điểm. Bạn có thể xem điểm của từng đơn trong mục Đơn hàng và kiểm tra số dư, tiến độ cùng lịch sử tại mục Tích điểm.",
+        ],
+      },
+      {
+        heading: "Điều kiện dùng ưu đãi thành viên",
+        paragraphs: [
+          `Khi có ít nhất ${POINTS_GOAL} điểm, bạn có thể dùng mã ${memberOffer.code} để giảm ${formatMoney(memberOffer.discount)} cho đơn có tiền hàng từ ${formatMoney(memberOffer.minimum)} trước khi áp dụng mã, tính riêng tiền hàng và phí giao hàng. Mốc điểm là điều kiện mở khóa. Hệ thống giữ nguyên số điểm đã tích khi bạn dùng mã.`,
+          "Mỗi đơn dùng tối đa một mã. Bạn có thể nhập mã tại bước đặt hàng. Nếu bạn đã kích hoạt phiếu, chưa nhập mã riêng và để chế độ tự áp dụng, hệ thống chọn phiếu đủ điều kiện giúp giảm tổng phải trả nhiều nhất. Mức giảm và tổng tiền được hiển thị trước khi bạn xác nhận đơn.",
+          "Hãy kiểm tra điều kiện riêng, thời hạn nếu có và phạm vi của từng phiếu trong mục Ưu đãi.",
+        ],
+        links: [{ href: "#uu-dai", label: "Xem các phiếu ưu đãi" }],
+      },
+      {
+        heading: "Hiệu lực và điều chỉnh điểm",
+        paragraphs: [
+          "Điểm chỉ dùng để mở khóa ưu đãi trên tài khoản đã tích điểm. Số dư được lưu theo tài khoản và hiện chưa có thời hạn hết điểm cố định.",
+          "Nếu điểm hiển thị sai hoặc đơn mua thật được hoàn tiền hay điều chỉnh, bạn có thể yêu cầu đối chiếu theo số tiền hàng còn đủ điều kiện. Quyền hủy, đổi trả, hoàn tiền và các quyền bắt buộc khác của người tiêu dùng được thực hiện theo quy định áp dụng cho giao dịch.",
+        ],
+      },
+      {
+        heading: "Dữ liệu thành viên",
+        paragraphs: [
+          "ANZ MARKET dùng thông tin nhận diện tài khoản khi đăng nhập qua ChatGPT, mã thẻ thành viên, dữ liệu đơn hàng và trạng thái ưu đãi để vận hành chương trình, tính điểm và đối chiếu yêu cầu. Thông báo ưu đãi trên điện thoại do bạn bật riêng cho từng thiết bị. Bạn có thể tắt chúng trong phần cài đặt thông báo.",
+          "Bạn có thể gửi yêu cầu về dữ liệu cá nhân đến đơn vị vận hành. Theo các điều kiện của GDPR, bạn có thể yêu cầu truy cập, sửa, xóa, hạn chế xử lý, chuyển dữ liệu, phản đối việc xử lý hoặc khiếu nại tới NAIH, cơ quan bảo vệ dữ liệu của Hungary.",
+        ],
+        links: [{ href: dataRights, label: "NAIH · Quyền về dữ liệu cá nhân" }],
+      },
+      {
+        heading: "Hỗ trợ và khiếu nại",
+        paragraphs: [
+          "Khi cần đối chiếu điểm hoặc ưu đãi, hãy gửi yêu cầu bằng văn bản đến trụ sở nêu trên. Ghi mã đơn, ngày đặt, nội dung cần kiểm tra và cách liên hệ để nhận phản hồi.",
+          "Đối với khiếu nại của người tiêu dùng tại Hungary, thời hạn thông thường để trả lời bằng văn bản là 30 ngày kể từ ngày nhận, trừ khi quy định áp dụng ấn định thời hạn khác. Nếu khiếu nại không được chấp nhận, doanh nghiệp phải nêu lý do. Bạn có thể liên hệ hội đồng hòa giải tiêu dùng có thẩm quyền hoặc dùng các biện pháp pháp lý phù hợp.",
+        ],
+        links: [
+          { href: conciliation, label: "Danh sách hội đồng hòa giải tiêu dùng Hungary" },
+          { href: consumerRights, label: "Luật Bảo vệ người tiêu dùng Hungary" },
+        ],
+      },
+      {
+        heading: "Thay đổi hoặc kết thúc chương trình",
+        paragraphs: [
+          "Nếu chương trình thay đổi hoặc kết thúc, ANZ MARKET công bố trước ngày áp dụng và cách xử lý điểm đã cộng hoặc ưu đãi đã xác nhận. Việc xử lý tuân theo điều kiện tại thời điểm phát sinh và các quy định bảo vệ người tiêu dùng. Bạn có thể dừng tham gia bất cứ lúc nào bằng cách ngừng sử dụng chương trình.",
+        ],
+      },
+    ],
+  },
+  hu: {
+    title: "A pontgyűjtő program szabályzata",
+    back: "Vissza a pontgyűjtéshez",
+    updated: "Frissítve 2026. december 4-én",
+    trial: `A weboldal bemutató üzemmódban működik. Bejelentkezés után a fiókban ${DEMO_POINTS} mintapont áll rendelkezésre. A próbarendelések, a mintapontok és a próbakupont érintő kedvezmények kizárólag a bemutató felületen használhatók. Éles értékesítés esetén a jogosító valódi rendelések pontjait külön számítjuk.`,
+    operator: "A program üzemeltetője",
+    address: "Székhely",
+    taxNumber: "Adószám",
+    sections: [
+      {
+        heading: "A program hatálya és a részvétel",
+        paragraphs: [
+          "A program az ANZ MARKET weboldalán, ChatGPT-fiókkal bejelentkezve leadott rendelésekre vonatkozik. A programban való részvétel díjmentes. A szabályzat és a kedvezmények feltételei bejelentkezés előtt is megtekinthetők.",
+          "A pontok, a rendelési előzmények és a tagi kedvezmények a rendeléshez használt fiókhoz kapcsolódnak. Az ANZ kártya QR-kódjával a jogosult munkatárs megtekintheti a tagsági adatokat. Kérjük, a saját kártyáját használja, és a QR-kódot kezelje bizalmasan.",
+        ],
+      },
+      {
+        heading: "A pontok számítása és jóváírása",
+        paragraphs: [
+          `A kedvezménnyel csökkentett áruérték minden teljes ${forintsInHungarian.format(POINTS_SPEND)} Ft-ja után 1 pont jár. A pontokat rendelésenként, lefelé kerekítve számítjuk. A szállítási díj nem része a pontszámítás alapjának. Például ${forintsInHungarian.format(exampleAmount)} Ft kedvezmény utáni áruérték ${examplePoints} pontot ér.`,
+          "A pontokat egyszer, a rendelés teljesített állapotba kerülésekor írjuk jóvá. Pont csak teljesített rendelés után jár. A rendelés pontjai a rendelési adatoknál, az egyenleg és az előzmények a pontgyűjtési oldalon tekinthetők meg.",
+        ],
+      },
+      {
+        heading: "A tagi kedvezmény igénybevétele",
+        paragraphs: [
+          `Legalább ${POINTS_GOAL} ponttal a ${memberOffer.code} kód ${forintsInHungarian.format(memberOffer.discount)} Ft kedvezményt ad, ha a kód alkalmazása előtti áruérték eléri a ${forintsInHungarian.format(memberOffer.minimum)} Ft-ot. A szállítási díj az értékhatárba nem számít bele. A pontküszöb a kedvezmény feltétele, a kód alkalmazásakor a pontszám nem csökken.`,
+          "Rendelésenként legfeljebb egy kód alkalmazható. A kód a rendelés véglegesítése előtt kézzel is megadható. Ha az automatikus alkalmazás be van kapcsolva, és nincs megadott kód, a rendszer az aktivált, érvényes kuponok közül a legalacsonyabb fizetendő végösszeget biztosító kupont választja. A kedvezmény és a végösszeg a jóváhagyás előtt látható.",
+          "A kuponok egyedi feltételei, esetleges lejárata és felhasználási köre a Kedvezmények menüpontban található.",
+        ],
+        links: [{ href: "#uu-dai", label: "Kuponok megtekintése" }],
+      },
+      {
+        heading: "A pontok érvényessége és helyesbítése",
+        paragraphs: [
+          "A pontok kizárólag a pontot gyűjtő fiókban, kedvezmények feloldására használhatók. A pontegyenleg a fiókhoz tartozik, és jelenleg nincs rögzített lejárati ideje.",
+          "Téves pontjóváírás, illetve éles rendelés visszatérítése vagy módosítása esetén a fennmaradó, pontgyűjtésre jogosító áruérték alapján kérhető egyeztetés. Az elállásra, cserére, visszatérítésre és egyéb kötelező fogyasztói jogokra a vásárlásra vonatkozó szabályok irányadók.",
+        ],
+      },
+      {
+        heading: "Tagsági adatok",
+        paragraphs: [
+          "Az ANZ MARKET a bejelentkezéskor kapott fiókazonosító adatokat, a tagsági kódot, a rendelési adatokat és a kedvezmények állapotát a program működtetéséhez, a pontszámításhoz és a megkeresések egyeztetéséhez használja. Az ajánlatokról szóló értesítéseket eszközönként kapcsolhatja be és ki.",
+          "Adatvédelmi kérelmével az üzemeltetőhöz fordulhat. A GDPR alkalmazandó feltételei szerint hozzáférést, helyesbítést, törlést, korlátozást és adathordozhatóságot kérhet, tiltakozhat az adatkezelés ellen, illetve panaszt nyújthat be a NAIH-hoz.",
+        ],
+        links: [{ href: dataRights, label: "NAIH · Érintetti jogok" }],
+      },
+      {
+        heading: "Ügyféltájékoztatás és panaszkezelés",
+        paragraphs: [
+          "Pontokkal vagy kedvezményekkel kapcsolatos egyeztetés írásban, a fenti székhelyre címezve kérhető. Kérjük, adja meg a rendelésszámot, a rendelés dátumát, a probléma leírását és egy válaszadási elérhetőséget.",
+          "Az írásbeli fogyasztói panasz érdemi megválaszolásának általános határideje a beérkezéstől számított 30 nap, az alkalmazandó jogszabályban meghatározott eltéréssel. A panasz elutasítását meg kell indokolni. A fogyasztó az illetékes békéltető testülethez fordulhat, illetve igénybe veheti a rendelkezésére álló jogi eljárásokat.",
+        ],
+        links: [
+          { href: conciliation, label: "Békéltető testületek elérhetőségei" },
+          { href: consumerRights, label: "A fogyasztóvédelemről szóló törvény" },
+        ],
+      },
+      {
+        heading: "A program módosítása vagy lezárása",
+        paragraphs: [
+          "A program módosítása vagy lezárása esetén az ANZ MARKET előzetesen közzéteszi az alkalmazás kezdőnapját és a már jóváírt pontok, illetve visszaigazolt kedvezmények kezelését. Ezekre a keletkezésükkor alkalmazandó feltételek és a fogyasztóvédelmi szabályok irányadók. A program használatát bármikor abbahagyhatja.",
+        ],
+      },
+    ],
+  },
+};
+
+export function LoyaltyTerms({ demo }: { demo: boolean }) {
+  const [language, setLanguage] = useState<Language>("vi");
+  const copy = terms[language];
+
+  return (
+    <article className="page-section loyalty-terms" lang={language} aria-labelledby="loyalty-terms-title">
+      <div className="loyalty-terms-toolbar">
+        <a className="button button-outline" href="#tich-diem">{copy.back}</a>
+        <div className="loyalty-terms-languages" role="group" aria-label={language === "vi" ? "Ngôn ngữ thể lệ" : "A szabályzat nyelve"}>
+          <button type="button" className="category-chip" lang="vi" aria-pressed={language === "vi"} onClick={() => setLanguage("vi")}>Tiếng Việt</button>
+          <button type="button" className="category-chip" lang="hu" aria-pressed={language === "hu"} onClick={() => setLanguage("hu")}>Magyar</button>
+        </div>
+      </div>
+      <header className="section-heading loyalty-terms-header">
+        <div><h1 id="loyalty-terms-title">{copy.title}</h1><p><time dateTime="2026-12-04">{copy.updated}</time></p></div>
+      </header>
+      {demo && <p className="loyalty-terms-notice">{copy.trial}</p>}
+      <div className="panel loyalty-terms-content">
+        <section>
+          <h2>{copy.operator}</h2>
+          <p><strong>{operator.name}</strong></p>
+          <dl className="loyalty-terms-operator">
+            <dt>{copy.address}</dt><dd>{operator.address}</dd>
+            <dt>{copy.taxNumber}</dt><dd>{operator.taxNumber}</dd>
+          </dl>
+        </section>
+        {copy.sections.map(({ heading, paragraphs, links }) => (
+          <section key={heading}>
+            <h2>{heading}</h2>
+            {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            {links && <ul className="loyalty-terms-links">{links.map(({ href, label }) => <li key={href}><a href={href}>{label}</a></li>)}</ul>}
+          </section>
+        ))}
+      </div>
+    </article>
+  );
+}

@@ -10,6 +10,7 @@ import {
 } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
 import { CartContents, Checkout } from "./market-checkout";
+import { LoyaltyTerms } from "./market-loyalty-terms";
 import { MemberLookup, MemberSheet, PurchaseReceipt } from "./market-member";
 import { InstallGuide, NotificationSettings, OfferCampaigns, PhoneAction, useHomeScreen, usePhoneNotifications } from "./market-phone";
 import { Brand, Dialog, EmptyState, ProductArt, ProductMeasurement } from "./market-ui";
@@ -23,7 +24,7 @@ const navigation = [
 ] as const;
 const mobileNavigation = [navigation[0], navigation[1], ["member", "Thẻ ANZ", QrCode], navigation[2]] as const;
 
-const routes = [...navigation.map(([id]) => id), "don-hang", "thanh-toan", "quan-ly"];
+const routes = [...navigation.map(([id]) => id), "the-le-tich-diem", "don-hang", "thanh-toan", "quan-ly"];
 const cartKey = "anz-market-cart-v1";
 const offerKey = "anz-market-offer";
 const accountReturnParam = "tai-khoan";
@@ -350,6 +351,7 @@ export default function MarketApp() {
         {page === "cua-hang" && <Catalog focusSearch={searchFocus} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} />}
+        {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}
         {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
         {page === "thanh-toan" && (loading || !cartReady ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : <Checkout snapshot={snapshot} cart={cart} selectedCode={code} onCode={setCode} onCart={() => setModal("cart")} onAccount={account} onOrder={placeOrder} pending={pending === "checkout"} error={formError} />)}
         {page === "quan-ly" && (loading

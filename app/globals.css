@@ -155,6 +155,8 @@ main:focus { outline: none; }
 .coupon-code { color: var(--brand); font-size: .82rem; font-weight: 700; letter-spacing: .035em; display: inline-flex; gap: 7px; align-items: center; background: var(--soft); padding: 4px 8px; border-radius: 7px; }
 .offer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
 
+.rewards-heading { align-items: center; }
+.rewards-heading > .button { flex-shrink: 0; }
 .rewards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; }
 .rewards-card { display: flex; flex-direction: column; align-items: flex-start; border-radius: var(--radius); background: var(--brand); color: var(--on-brand); padding: 24px; }
 .rewards-card h2 { color: var(--on-brand); font-size: 1.08rem; }
@@ -176,6 +178,20 @@ main:focus { outline: none; }
 .history-list a:hover { text-decoration: underline; }
 .history-list small { color: var(--muted); font-size: .83rem; }
 .history-list li > strong { margin-left: auto; padding-left: 6px; color: var(--brand-emphasis); font-size: .9rem; white-space: nowrap; }
+
+.loyalty-terms { max-width: 800px; margin-inline: auto; }
+.loyalty-terms-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
+.loyalty-terms-languages { display: flex; flex-wrap: wrap; gap: 6px; }
+.loyalty-terms-languages .category-chip { min-height: 44px; }
+.loyalty-terms-header { margin-top: 20px; }
+.loyalty-terms-notice { margin-bottom: 14px; padding: 12px 15px; border: 1px solid var(--control-line); border-radius: 12px; color: var(--brand-dark); background: var(--soft); }
+.loyalty-terms-content { padding: clamp(14px, 4vw, 28px); overflow-wrap: anywhere; }
+.loyalty-terms-content section + section { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+.loyalty-terms-content section p { margin-top: 9px; }
+.loyalty-terms-operator { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 4px 14px; margin-top: 9px; }
+.loyalty-terms-operator dt { color: var(--muted); }
+.loyalty-terms-links { display: grid; gap: 4px; padding-inline-start: 20px; margin-top: 9px; }
+.loyalty-terms-links a { color: var(--brand); text-decoration: underline; text-underline-offset: .15em; }
 
 .checkout-layout, .orders-layout { display: grid; align-items: start; grid-template-columns: minmax(0, 1.37fr) minmax(320px, .9fr); gap: 17px; }
 .checkout-details { display: grid; gap: 17px; }

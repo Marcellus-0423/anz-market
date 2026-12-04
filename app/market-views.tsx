@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BadgeCheck, Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, Croissant,
+  BadgeCheck, Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, Croissant, FileText,
   Gift, LayoutGrid, Leaf, LockKeyhole, LogIn, Milk, Package, Plus, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -183,7 +183,10 @@ export function Rewards({ snapshot, loading, signIn, onMember }: { snapshot: Mar
 
   return (
     <section className="page-section">
-      <div className="section-heading"><h1>Tích điểm</h1></div>
+      <div className="section-heading rewards-heading">
+        <h1>Tích điểm</h1>
+        <a className="button button-outline" href="#the-le-tich-diem"><FileText size={17} /> Xem thể lệ</a>
+      </div>
       <div className="rewards-grid">
         <article className="rewards-card">
           <div className="feature-title"><span className="feature-icon"><Star size={24} /></span><h2>{showPoints ? "Điểm của bạn" : "Điểm thành viên"}</h2></div>
