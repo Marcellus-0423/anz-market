@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  cleanCart, DEMO_POINTS, formatDate, formatMoney, MAX_QUANTITY, nextStatuses, offers, orderStatus, statusNames,
+  cleanCart, DEMO_POINTS, formatDate, formatMoney, formatNumber, MAX_QUANTITY, nextStatuses, offers, orderStatus, statusNames,
   type Cart, type CheckoutValues, type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderStatus, type Product,
 } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
@@ -26,6 +26,7 @@ const mobileNavigation = [navigation[0], navigation[1], ["member", "Thẻ ANZ", 
 const routes = [...navigation.map(([id]) => id), "don-hang", "thanh-toan", "quan-ly"];
 const cartKey = "anz-market-cart-v1";
 const offerKey = "anz-market-offer";
+const accountReturnParam = "tai-khoan";
 const initialSnapshot: MarketSnapshot = {
   demo: true, member: null, canManage: false, points: DEMO_POINTS, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
 };
@@ -67,32 +68,50 @@ export default function MarketApp() {
   const [formError, setFormError] = useState("");
   const { app, install } = useHomeScreen();
   const push = usePhoneNotifications(app, !!snapshot.member);
+  const snapshotRequest = useRef<AbortController | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const totalQuantity = Object.values(cart).reduce((total, amount) => total + amount, 0);
   const unread = offers.some((offer) => !snapshot.readOffers.includes(offer.code));
 
-  const refresh = useCallback(async (signal?: AbortSignal) => {
+  const refresh = useCallback(async () => {
+    snapshotRequest.current?.abort();
+    const request = new AbortController();
+    const { signal } = request;
+    snapshotRequest.current = request;
     try {
       const current = await marketRequest<MarketSnapshot>(undefined, "", signal);
+      if (signal.aborted) return;
       setSnapshot({ ...current, activatedOffers: current.activatedOffers ?? [] });
       setLoadError("");
     } catch (error) {
-      if (!signal?.aborted) setLoadError(requestError(error));
+      if (!signal.aborted) setLoadError(requestError(error));
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      if (!signal.aborted) {
+        snapshotRequest.current = null;
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void refresh(controller.signal);
+    void refresh();
     const update = (event: MessageEvent) => {
       if (event.data?.type === "anz-market-notification") void refresh();
     };
+    const resume = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) void refresh();
+    };
     navigator.serviceWorker?.addEventListener("message", update);
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", restore);
     return () => {
-      controller.abort();
+      snapshotRequest.current?.abort();
       navigator.serviceWorker?.removeEventListener("message", update);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("pageshow", restore);
     };
   }, [refresh]);
 
@@ -136,6 +155,12 @@ export default function MarketApp() {
       window.scrollTo(0, 0);
     }
     updateRoute();
+    const url = new URL(window.location.href);
+    if (url.searchParams.has(accountReturnParam)) {
+      setModal("account");
+      url.searchParams.delete(accountReturnParam);
+      window.history.replaceState(window.history.state, "", url);
+    }
     window.addEventListener("hashchange", updateRoute);
     return () => window.removeEventListener("hashchange", updateRoute);
   }, []);
@@ -153,6 +178,12 @@ export default function MarketApp() {
   function go(destination: string) {
     setModal(null);
     window.location.hash = destination;
+  }
+
+  function retrySnapshot() {
+    setLoadError("");
+    setLoading(true);
+    void refresh();
   }
 
   function updateQuantity(id: string, value: number) {
@@ -268,8 +299,15 @@ export default function MarketApp() {
   const openInstall = () => void install(() => setModal("install"));
   const openNotificationSettings = () => setModal("push");
   const showInstall = !app.standalone && !app.installed;
-  const signOut = "/signout-with-chatgpt?return_to=%2F";
-  const signIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent("/#" + route.page + (route.selected ? "/" + route.selected : ""));
+  const accountReady = !loading && !loadError;
+  const member = accountReady ? snapshot.member : null;
+  const guest = accountReady && !member;
+  const AccountIcon = guest ? LogIn : UserRound;
+  const accountLabel = guest ? "Đăng nhập" : "Tài khoản";
+  const routeHash = "#" + route.page + (route.selected ? "/" + route.selected : "");
+  const accountReturn = `/?${accountReturnParam}=1`;
+  const signOut = "/signout-with-chatgpt?return_to=" + encodeURIComponent(accountReturn);
+  const signIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent((modal === "account" ? accountReturn : "/") + routeHash);
   const productActions = { onProduct: setModal, onAdd: addProduct };
   const offerActions = {
     onActivate: (offer: Offer) => void changeOffer(offer, true),
@@ -295,14 +333,16 @@ export default function MarketApp() {
           <div className="header-actions">
             <button type="button" className="icon-button header-search" aria-label="Tìm sản phẩm" onClick={() => { go("cua-hang"); setSearchFocus((current) => current + 1); }}><Search size={22} strokeWidth={1.75} /></button>
             <button type="button" className="icon-button notification-button" aria-label={unread ? "Thông báo · có ưu đãi mới" : "Thông báo"} onClick={openAlerts}><Bell size={22} strokeWidth={1.75} />{unread && <span />}</button>
-            <button type="button" className="icon-button" aria-label="Tài khoản" onClick={account}><UserRound size={22} strokeWidth={1.75} /></button>
+            <button type="button" className={"header-account" + (member ? " is-member" : "")} aria-label={accountLabel} aria-haspopup="dialog" onClick={account}>
+              <AccountIcon size={20} strokeWidth={1.8} aria-hidden="true" /><span>{accountLabel}</span>
+            </button>
             <button type="button" className="cart-button" aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} onClick={() => setModal("cart")}><ShoppingBag size={21} strokeWidth={1.8} /><span className="cart-label">Giỏ hàng</span><span className="cart-count">{totalQuantity}</span></button>
           </div>
         </div>
       </header>
 
       <main className={"container main-content" + (page === "trang-chu" ? " home-content" : "")} id="market-content" tabIndex={-1}>
-        {loadError && <div className="load-error" role="alert"><span>Đang gặp sự cố khi tải tài khoản.</span><button type="button" className="text-button underlined" onClick={() => { setLoading(true); void refresh(); }}>Thử lại</button></div>}
+        {loadError && <div className="load-error" role="alert"><span>Đang gặp sự cố khi tải tài khoản.</span><button type="button" className="text-button underlined" onClick={retrySnapshot}>Thử lại</button></div>}
         {page === "trang-chu" && <>
           {(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
           <Home snapshot={snapshot} onMember={openMember} {...productActions} {...offerActions} />
@@ -355,24 +395,43 @@ export default function MarketApp() {
         </Dialog>
       )}
       {modal === "account" && (
-        <Dialog title="Tài khoản" onDismiss={() => setModal(null)}>
-          {snapshot.member ? (
-            <div className="account-content">
-              <div className="account-intro"><span className="feature-icon"><UserRound size={22} /></span><div><h3>{snapshot.member.name}</h3><p>Thành viên ANZ MARKET</p></div></div>
-              <button type="button" className="dialog-row account-row" onClick={openMember}><QrCode size={20} /><b>Thẻ thành viên</b><ChevronRight size={17} /></button>
-              <a className="dialog-row" href="#tich-diem" onClick={() => setModal(null)}><Star size={20} /><b>Điểm của tôi</b><ChevronRight size={17} /></a>
-              <a className="dialog-row" href="#don-hang" onClick={() => setModal(null)}><ReceiptText size={20} /><b>Đơn hàng & phiếu mua</b><ChevronRight size={17} /></a>
-              <a className="dialog-row" href="#uu-dai" onClick={() => setModal(null)}><Ticket size={20} /><b>Phiếu ưu đãi</b><ChevronRight size={17} /></a>
-              <button type="button" className="dialog-row account-row" onClick={openNotificationSettings}><Bell size={20} /><b>Thông báo trên điện thoại</b><ChevronRight size={17} /></button>
-              {showInstall && <button type="button" className="dialog-row account-row" onClick={openInstall}><Download size={20} /><b>Thêm vào màn hình chính</b><ChevronRight size={17} /></button>}
-              {snapshot.canManage && <a className="dialog-row" href="#quan-ly" onClick={() => setModal(null)}><Store size={20} /><b>Quản lý đơn hàng</b><ChevronRight size={17} /></a>}
-              <a className="button button-outline account-button" href={signOut} target="_top" onClick={(event) => {
-                if (!push.enabled || window.self !== window.top) return;
-                event.preventDefault();
-                void push.revoke().catch(() => {}).finally(() => window.location.assign(signOut));
-              }}><LogOut size={17} /> Đăng xuất</a>
-            </div>
-          ) : <div className="account-content"><p>Đăng nhập để lưu ưu đãi, đặt hàng và xem điểm tích lũy của bạn.</p><a className="button button-primary account-button" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập bằng ChatGPT</a>{showInstall && <button type="button" className="button button-outline account-button" onClick={openInstall}><Download size={17} /> Thêm vào màn hình chính</button>}</div>}
+        <Dialog title={member ? "Tài khoản của tôi" : accountLabel} onDismiss={() => setModal(null)}>
+          <div className="account-content">
+            {loading ? <p className="muted" role="status">Đang kiểm tra đăng nhập…</p> : loadError ? (
+              <>
+                <p role="alert">Chưa tải được thông tin tài khoản.</p>
+                <button type="button" className="button button-outline account-button" onClick={retrySnapshot}>Thử lại</button>
+              </>
+            ) : member ? (
+              <>
+                <div className="account-summary">
+                  <div className="account-intro">
+                    <span className="feature-icon"><UserRound size={22} aria-hidden="true" /></span>
+                    <div><h3>{member.name}</h3><p>Thành viên ANZ MARKET</p></div>
+                  </div>
+                  <p className="account-balance"><Star size={18} aria-hidden="true" /> <strong>{formatNumber(snapshot.points)}</strong> {snapshot.demo ? "điểm mẫu" : "điểm tích lũy"}</p>
+                </div>
+                <button type="button" className="dialog-row account-row" onClick={openMember}><QrCode size={20} /><b>Thẻ thành viên</b><ChevronRight size={17} /></button>
+                <a className="dialog-row" href="#tich-diem" onClick={() => setModal(null)}><Star size={20} /><b>Điểm của tôi</b><ChevronRight size={17} /></a>
+                <a className="dialog-row" href="#don-hang" onClick={() => setModal(null)}><ReceiptText size={20} /><b>Đơn hàng & phiếu mua</b><ChevronRight size={17} /></a>
+                <a className="dialog-row" href="#uu-dai" onClick={() => setModal(null)}><Ticket size={20} /><b>Phiếu ưu đãi</b><ChevronRight size={17} /></a>
+                <button type="button" className="dialog-row account-row" onClick={openNotificationSettings}><Bell size={20} /><b>Thông báo trên điện thoại</b><ChevronRight size={17} /></button>
+                {showInstall && <button type="button" className="dialog-row account-row" onClick={openInstall}><Download size={20} /><b>Thêm vào màn hình chính</b><ChevronRight size={17} /></button>}
+                {snapshot.canManage && <a className="dialog-row" href="#quan-ly" onClick={() => setModal(null)}><Store size={20} /><b>Quản lý đơn hàng</b><ChevronRight size={17} /></a>}
+                <a className="button button-outline account-button" href={signOut} target="_top" onClick={(event) => {
+                  if (!push.enabled || window.self !== window.top) return;
+                  event.preventDefault();
+                  void push.revoke().catch(() => {}).finally(() => window.location.assign(signOut));
+                }}><LogOut size={17} /> Đăng xuất</a>
+              </>
+            ) : (
+              <>
+                <p className="muted">Đăng nhập để mở thẻ thành viên, xem điểm tích lũy và theo dõi đơn hàng.</p>
+                <a className="button button-primary account-button" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập bằng ChatGPT</a>
+                {showInstall && <button type="button" className="button button-outline account-button" onClick={openInstall}><Download size={17} /> Thêm vào màn hình chính</button>}
+              </>
+            )}
+          </div>
         </Dialog>
       )}
       {modal === "install" && <Dialog title="Thêm vào màn hình chính" onDismiss={() => setModal(null)}><InstallGuide app={app} /></Dialog>}

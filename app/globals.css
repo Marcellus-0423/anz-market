@@ -61,6 +61,10 @@ main:focus { outline: none; }
 .icon-button { position: relative; display: inline-grid; place-items: center; width: 42px; height: 42px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 50%; color: var(--ink); background: transparent; }
 .icon-button:hover { background: var(--soft); }
 .notification-button > span { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #bc654a; border: 1px solid var(--surface); }
+.header-account { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 11px; color: var(--brand); background: var(--soft); font-size: .875rem; font-weight: 700; white-space: nowrap; }
+.header-account:hover { background: var(--soft-hover); }
+.header-account.is-member { color: #fff; background: var(--brand); }
+.header-account.is-member:hover { background: var(--brand-hover); }
 .cart-button { display: flex; align-items: center; gap: 8px; min-height: 43px; border-radius: 11px; padding: 0 10px 0 12px; background: var(--soft); border: 1px solid var(--line); color: var(--brand); font-size: .86rem; font-weight: 700; white-space: nowrap; }
 .cart-button:hover { background: var(--soft-hover); }
 .cart-count { min-width: 24px; padding: 2px 6px; border-radius: 7px; color: #fff; background: var(--brand); font-size: .8rem; font-variant-numeric: tabular-nums; }
@@ -252,10 +256,15 @@ main:focus { outline: none; }
 .dialog-row:hover { background: var(--soft); border-radius: 8px; }
 .dialog-row > span:nth-child(2), .dialog-row > b { flex: 1; }
 .dialog-row small { display: block; color: var(--muted); }
-.account-intro { display: flex; align-items: center; gap: 10px; padding: 6px 6px 14px; }
-.account-intro h3 { font-size: 1rem; }
-.account-intro p { font-size: .84rem; color: var(--muted); }
-.account-button { margin-top: 12px; }
+.account-summary { margin-bottom: 8px; padding: 14px 16px; border-radius: 13px; color: var(--on-brand); background: var(--brand-dark); }
+.account-intro { display: flex; align-items: center; gap: 11px; }
+.account-intro .feature-icon { color: var(--brand-dark); background: var(--accent); }
+.account-intro h3 { font-size: 1.0625rem; overflow-wrap: anywhere; }
+.account-intro p, .account-balance { font-size: .875rem; color: var(--on-brand-muted); }
+.account-balance { display: flex; align-items: center; gap: 7px; margin-top: 12px; padding-top: 9px; border-top: 1px solid #ffffff40; }
+.account-balance svg { color: var(--accent); }
+.account-balance strong { color: var(--on-brand); font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.account-button { width: 100%; margin-top: 12px; }
 .product-dialog-content .product-art { border-radius: 10px; margin-bottom: 10px; aspect-ratio: 1.74; }
 .product-dialog-content .product-measurement { flex-flow: row wrap; gap: 3px 12px; margin-bottom: 8px; }
 .product-dialog-bottom { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; }
@@ -413,6 +422,11 @@ main:focus { outline: none; }
   .market-dialog.is-drawer { border-radius: 0; padding-top: env(safe-area-inset-top); }
   .phone-actions .button { flex-grow: 1; }
   .toast-region { top: auto; bottom: calc(68px + env(safe-area-inset-bottom)); right: 14px; }
+}
+
+@media (max-width: 379px) {
+  .header-account { padding: 0; }
+  .header-account span { display: none; }
 }
 
 @media (max-width: 355px) {
