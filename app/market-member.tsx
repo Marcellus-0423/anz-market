@@ -1,36 +1,63 @@
 "use client";
 
-import { CreditCard, Printer, QrCode, ReceiptText, Star, Ticket } from "lucide-react";
+import { CreditCard, LogIn, Printer, QrCode, ReceiptText, Star, Ticket } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { useEffect, useState, type FormEvent } from "react";
 import { formatDate, formatMoney, formatNumber, MEMBER_CODE_PATTERN, offers, type CustomerOrder, type MarketSnapshot } from "../lib/market";
 import { marketRequest, requestError } from "../lib/market-client";
 import { PointsProgress, Totals } from "./market-ui";
 
-export function MemberOverview({ snapshot, onCard }: { snapshot: MarketSnapshot; onCard: () => void }) {
-  const sample = snapshot.demo && !snapshot.member;
+export function MemberOverview({ snapshot, loading, signIn, onCard }: {
+  snapshot: MarketSnapshot; loading: boolean; signIn: string; onCard: () => void;
+}) {
   return (
     <section className="member-overview" aria-label="Thẻ thành viên ANZ">
       <div className="member-overview-header">
         <h2><CreditCard size={19} /> Thẻ thành viên</h2>
-        <button type="button" className="button button-accent" onClick={onCard}><QrCode size={18} /> Mở thẻ</button>
+        {!loading && (snapshot.member ? (
+          <button type="button" className="button button-accent" onClick={onCard}><QrCode size={18} /> Mở thẻ</button>
+        ) : <a className="button button-accent" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập</a>)}
       </div>
-      <div className="member-overview-balance">
-        <div><strong>{formatNumber(snapshot.points)}</strong> <span>{sample ? "điểm mẫu" : "điểm"}</span></div>
-        <PointsProgress points={snapshot.points} compact />
-      </div>
+      {loading ? <p className="member-overview-message" role="status">Đang kiểm tra đăng nhập…</p> : snapshot.member ? (
+        <div className="member-overview-balance">
+          <div><strong>{formatNumber(snapshot.points)}</strong> <span>{snapshot.demo ? "điểm mẫu" : "điểm"}</span></div>
+          <PointsProgress points={snapshot.points} compact />
+        </div>
+      ) : <p className="member-overview-message">Tích điểm qua mỗi đơn hàng hoàn tất và nhận ưu đãi thành viên.</p>}
     </section>
   );
 }
 
-export function MemberSheet({ snapshot, signIn, onClose }: { snapshot: MarketSnapshot; signIn: string; onClose: () => void }) {
+export function MemberSheet({ snapshot, loading, signIn, onClose }: {
+  snapshot: MarketSnapshot; loading: boolean; signIn: string; onClose: () => void;
+}) {
+  const member = loading ? null : snapshot.member;
+
+  return (
+    <div className="member-sheet-content">
+      {loading ? <p className="member-card-status muted" role="status">Đang kiểm tra đăng nhập…</p> : member ? (
+        <MemberCard name={member.name} points={snapshot.points} demo={snapshot.demo} />
+      ) : (
+        <div className="member-sheet-guest">
+          <p>Đăng nhập để mở mã thẻ thành viên và xem điểm tích lũy của bạn.</p>
+          <a className="button button-primary" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập bằng ChatGPT</a>
+        </div>
+      )}
+      <div className="member-sheet-links">
+        <a className="button button-outline" href="#tich-diem" onClick={onClose}><Star size={17} /> {member ? "Tích điểm" : "Cách tích điểm"}</a>
+        <a className="button button-outline" href="#uu-dai" onClick={onClose}><Ticket size={17} /> Phiếu ưu đãi</a>
+        {member && <a className="button button-outline" href="#don-hang" onClick={onClose}><ReceiptText size={17} /> Đơn hàng</a>}
+      </div>
+    </div>
+  );
+}
+
+function MemberCard({ name, points, demo }: { name: string; points: number; demo: boolean }) {
   const [card, setCard] = useState<{ code: string; qr: string } | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const signedIn = !!snapshot.member;
 
   useEffect(() => {
-    if (!signedIn) return;
     const controller = new AbortController();
     marketRequest<{ code: string }>({ action: "member-card" }, "", controller.signal)
       .then(({ code }) => {
@@ -38,13 +65,13 @@ export function MemberSheet({ snapshot, signIn, onClose }: { snapshot: MarketSna
       })
       .catch((cause) => { if (!controller.signal.aborted) setError(requestError(cause)); });
     return () => controller.abort();
-  }, [signedIn, attempt]);
+  }, [attempt]);
 
   return (
-    <div className="member-sheet-content">
+    <>
       <div className="member-sheet-balance">
         <span className="feature-icon"><Star size={21} /></span>
-        <div><span>{signedIn ? snapshot.member?.name : "Thành viên ANZ MARKET"}</span><strong>{formatNumber(snapshot.points)} {snapshot.demo && !signedIn ? "điểm mẫu" : "điểm"}</strong></div>
+        <div><span>{name}</span><strong>{formatNumber(points)} {demo ? "điểm mẫu" : "điểm"}</strong></div>
       </div>
       {card ? (
         <div className="member-qr">
@@ -52,17 +79,10 @@ export function MemberSheet({ snapshot, signIn, onClose }: { snapshot: MarketSna
           <code>{card.code}</code>
           <p>Đưa mã này cho nhân viên để tra cứu thẻ của bạn.</p>
         </div>
-      ) : signedIn ? error ? (
+      ) : error ? (
         <div className="member-card-status"><p className="field-error" role="alert">{error}</p><button className="button button-outline" type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Thử lại</button></div>
-      ) : <p className="member-card-status muted" role="status">Đang mở mã thành viên…</p> : (
-        <div className="member-card-status"><p>Đăng nhập để mở mã thành viên và xem điểm tích lũy của bạn.</p><a className="button button-primary" href={signIn} target="_top">Đăng nhập bằng ChatGPT</a></div>
-      )}
-      <div className="member-sheet-links">
-        <a className="button button-outline" href="#tich-diem" onClick={onClose}><Star size={17} /> Tích điểm</a>
-        <a className="button button-outline" href="#uu-dai" onClick={onClose}><Ticket size={17} /> Phiếu ưu đãi</a>
-        <a className="button button-outline" href="#don-hang" onClick={onClose}><ReceiptText size={17} /> Đơn hàng</a>
-      </div>
-    </div>
+      ) : <p className="member-card-status muted" role="status">Đang mở mã thành viên…</p>}
+    </>
   );
 }
 

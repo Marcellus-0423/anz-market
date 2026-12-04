@@ -122,9 +122,11 @@ export function Checkout({ snapshot, cart, selectedCode, onCode, onCart, onAccou
           {autoApply && !quote.code && !selectedCode && snapshot.activatedOffers.length > 0 && <p className="coupon-hint">Phiếu đã kích hoạt sẽ áp dụng khi đơn đủ điều kiện.</p>}
           {(codeError || quote.offerError) && <p className="field-error" role="status">{codeError || quote.offerError}</p>}
           <Totals quote={quote} showDelivery={delivery === "delivery"} />
-          <div className="points-note"><Star size={18} /> +{formatNumber(quote.points)} điểm khi đơn hoàn tất</div>
+          {snapshot.member && <div className="points-note"><Star size={18} /> +{formatNumber(quote.points)} điểm khi đơn hoàn tất</div>}
           {error && <p className="field-error" role="alert">{error}</p>}
-          <button type="submit" className="button button-primary order-button" disabled={pending || !!quote.offerError}>{pending ? "Đang gửi đơn…" : snapshot.demo ? "Đặt đơn thử" : "Xác nhận đặt hàng"}</button>
+          {snapshot.member ? (
+            <button type="submit" className="button button-primary order-button" disabled={pending || !!quote.offerError}>{pending ? "Đang gửi đơn…" : snapshot.demo ? "Đặt đơn thử" : "Xác nhận đặt hàng"}</button>
+          ) : <button type="button" className="button button-primary order-button" onClick={onAccount}>Đăng nhập để đặt hàng</button>}
         </div>
       </form>
     </section>

@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  cleanCart, DEMO_POINTS, formatDate, formatMoney, formatNumber, MAX_QUANTITY, nextStatuses, offers, orderStatus, statusNames,
+  cleanCart, formatDate, formatMoney, formatNumber, MAX_QUANTITY, nextStatuses, offers, orderStatus, statusNames,
   type Cart, type CheckoutValues, type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderStatus, type Product,
 } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
@@ -28,7 +28,7 @@ const cartKey = "anz-market-cart-v1";
 const offerKey = "anz-market-offer";
 const accountReturnParam = "tai-khoan";
 const initialSnapshot: MarketSnapshot = {
-  demo: true, member: null, canManage: false, points: DEMO_POINTS, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
+  demo: true, member: null, canManage: false, points: 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
 };
 
 type Modal = "cart" | "alerts" | "account" | "install" | "push" | "member" | "receipt" | Product | null;
@@ -345,11 +345,11 @@ export default function MarketApp() {
         {loadError && <div className="load-error" role="alert"><span>Đang gặp sự cố khi tải tài khoản.</span><button type="button" className="text-button underlined" onClick={retrySnapshot}>Thử lại</button></div>}
         {page === "trang-chu" && <>
           {(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
-          <Home snapshot={snapshot} onMember={openMember} {...productActions} {...offerActions} />
+          <Home snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} {...productActions} {...offerActions} />
         </>}
         {page === "cua-hang" && <Catalog focusSearch={searchFocus} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
-        {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} onAccount={account} onMember={openMember} />}
+        {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} />}
         {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
         {page === "thanh-toan" && (loading || !cartReady ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : <Checkout snapshot={snapshot} cart={cart} selectedCode={code} onCode={setCode} onCart={() => setModal("cart")} onAccount={account} onOrder={placeOrder} pending={pending === "checkout"} error={formError} />)}
         {page === "quan-ly" && (loading
@@ -436,7 +436,7 @@ export default function MarketApp() {
       )}
       {modal === "install" && <Dialog title="Thêm vào màn hình chính" onDismiss={() => setModal(null)}><InstallGuide app={app} /></Dialog>}
       {modal === "push" && <Dialog title="Thông báo trên điện thoại" onDismiss={() => setModal(null)}><NotificationSettings app={app} push={push} signedIn={!!snapshot.member} onInstall={openInstall} signIn={signIn} /></Dialog>}
-      {modal === "member" && <Dialog title="Thẻ thành viên ANZ" onDismiss={() => setModal(null)}><MemberSheet snapshot={snapshot} signIn={signIn} onClose={() => setModal(null)} /></Dialog>}
+      {modal === "member" && <Dialog title="Thẻ thành viên ANZ" onDismiss={() => setModal(null)}><MemberSheet snapshot={snapshot} loading={loading} signIn={signIn} onClose={() => setModal(null)} /></Dialog>}
       {receipt && <Dialog title="Phiếu mua hàng" onDismiss={() => setModal(null)} printable><PurchaseReceipt order={receipt} demo={snapshot.demo} /></Dialog>}
       {modal && typeof modal === "object" && (
         <Dialog title={modal.name} onDismiss={() => setModal(null)}>

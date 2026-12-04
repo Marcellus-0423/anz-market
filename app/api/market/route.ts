@@ -69,7 +69,7 @@ export async function GET(request: Request) {
 
   const snapshot: MarketSnapshot = {
     demo, member: user ? { name: user.fullName ?? "Thành viên ANZ" } : null,
-    canManage, points: demo ? DEMO_POINTS : 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
+    canManage, points: 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
   };
   if (!user) return reply(snapshot);
 

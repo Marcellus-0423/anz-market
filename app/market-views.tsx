@@ -2,7 +2,7 @@
 
 import {
   BadgeCheck, Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, Croissant,
-  Gift, LayoutGrid, Leaf, LockKeyhole, Milk, Package, Plus, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, X,
+  Gift, LayoutGrid, Leaf, LockKeyhole, LogIn, Milk, Package, Plus, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -18,11 +18,13 @@ type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer)
 export const offerIcons = { leaf: Leaf, truck: Truck, gift: Gift };
 const categoryIcons = { all: LayoutGrid, produce: Leaf, drinks: Milk, bakery: Croissant, pantry: Package };
 
-export function Home({ snapshot, onMember, onProduct, onAdd, ...offerActions }: { snapshot: MarketSnapshot; onMember: () => void } & ProductActions & OfferActions) {
+export function Home({ snapshot, loading, signIn, onMember, onProduct, onAdd, ...offerActions }: {
+  snapshot: MarketSnapshot; loading: boolean; signIn: string; onMember: () => void;
+} & ProductActions & OfferActions) {
   return (
     <>
       <div className="home-member-grid">
-        <MemberOverview snapshot={snapshot} onCard={onMember} />
+        <MemberOverview snapshot={snapshot} loading={loading} signIn={signIn} onCard={onMember} />
         <section className="home-coupons" aria-labelledby="home-coupons-title">
           <div className="section-heading">
             <h2 id="home-coupons-title">Phiếu ưu đãi</h2>
@@ -40,7 +42,7 @@ export function Home({ snapshot, onMember, onProduct, onAdd, ...offerActions }: 
           <p>Chọn món bạn cần, đặt hàng dễ dàng và tích điểm qua mỗi đơn mua sắm.</p>
           <div className="hero-actions">
             <a className="button button-accent" href="#cua-hang"><ShoppingBag size={18} /> Mua sắm ngay</a>
-            <a className="button button-light-outline hero-points" href="#tich-diem">Xem điểm của tôi</a>
+            <a className="button button-light-outline hero-points" href="#tich-diem">{snapshot.member ? "Xem điểm của tôi" : "Xem cách tích điểm"}</a>
           </div>
         </div>
       </section>
@@ -117,7 +119,7 @@ export function Catalog({ onProduct, onAdd, featured = false, focusSearch = 0 }:
 function CouponCard({ offer, snapshot, onActivate, onSave, onUse, pending, compact = false }: { offer: Offer; snapshot: MarketSnapshot; compact?: boolean } & OfferActions) {
   const active = snapshot.activatedOffers.includes(offer.code);
   const saved = snapshot.savedOffers.includes(offer.code);
-  const locked = offer.code === "ANZ500" && snapshot.points < POINTS_GOAL;
+  const locked = offer.code === "ANZ500" && (!snapshot.member || snapshot.points < POINTS_GOAL);
 
   return (
     <article className={"loyalty-coupon offer-" + offer.color + (compact ? " coupon-compact" : "")}>
@@ -173,22 +175,33 @@ export function Offers({ snapshot, ...actions }: { snapshot: MarketSnapshot } & 
   );
 }
 
-export function Rewards({ snapshot, loading, onAccount, onMember }: { snapshot: MarketSnapshot; loading: boolean; onAccount: () => void; onMember: () => void }) {
-  const transactions = snapshot.orders.filter((order) => order.status === "completed" && order.pointsEarned > 0)
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+export function Rewards({ snapshot, loading, signIn, onMember }: { snapshot: MarketSnapshot; loading: boolean; signIn: string; onMember: () => void }) {
+  const { member, demo, points, orders } = snapshot;
+  const showPoints = !loading && !!member;
+  const transactions = showPoints ? orders.filter((order) => order.status === "completed" && order.pointsEarned > 0)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) : [];
 
   return (
     <section className="page-section">
-      <div className="section-heading"><div><h1>Tích điểm</h1><p>Theo dõi số dư và điểm nhận được từ các đơn hàng.</p></div></div>
+      <div className="section-heading"><h1>Tích điểm</h1></div>
       <div className="rewards-grid">
         <article className="rewards-card">
-          <div className="feature-title"><span className="feature-icon"><Star size={24} /></span><h2>Điểm của bạn</h2></div>
-          <div className="rewards-number">{formatNumber(snapshot.points)}<span> điểm</span></div>
-          <PointsProgress points={snapshot.points} />
-          <div className="rewards-actions">
-            <button type="button" className="button button-accent" onClick={onMember}><QrCode size={18} /> Mở thẻ</button>
-            <a className="button button-light-outline" href="#uu-dai"><Gift size={18} /> Xem ưu đãi</a>
-          </div>
+          <div className="feature-title"><span className="feature-icon"><Star size={24} /></span><h2>{showPoints ? "Điểm của bạn" : "Điểm thành viên"}</h2></div>
+          {loading ? <p className="rewards-message" role="status">Đang kiểm tra đăng nhập…</p> : member ? (
+            <>
+              <div className="rewards-number">{formatNumber(points)}<span>{demo ? " điểm mẫu" : " điểm"}</span></div>
+              <PointsProgress points={points} />
+              <div className="rewards-actions">
+                <button type="button" className="button button-accent" onClick={onMember}><QrCode size={18} /> Mở thẻ</button>
+                <a className="button button-light-outline" href="#uu-dai"><Gift size={18} /> Xem ưu đãi</a>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="rewards-message">Đăng nhập để xem số dư và lịch sử tích điểm của bạn.</p>
+              <div className="rewards-actions"><a className="button button-accent" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập</a></div>
+            </>
+          )}
         </article>
         <article className="panel rewards-rules">
           <h2>Cách tích điểm</h2>
@@ -197,19 +210,19 @@ export function Rewards({ snapshot, loading, onAccount, onMember }: { snapshot: 
           <div><span className="feature-icon"><Gift size={22} /></span><p><strong>Mốc {POINTS_GOAL} điểm</strong><br />Mở khóa mã ANZ500 cho đơn đủ điều kiện.</p></div>
         </article>
       </div>
-      <article className="panel history-panel">
-        <div className="section-heading"><h2>Hoạt động gần đây</h2><a className="text-button underlined" href="#don-hang">Xem đơn hàng</a></div>
-        {loading ? <p className="muted" role="status">Đang tải điểm tích lũy…</p> : (
-          <ul className="history-list">
-            {transactions.map((order) => (
-              <li key={order.id}><span className="feature-icon"><BadgeCheck size={19} /></span><div><a href={"#don-hang/" + order.id}>Đơn hàng {order.id}</a><small>{formatDate(order.updatedAt)}</small></div><strong>+{formatNumber(order.pointsEarned)} điểm</strong></li>
-            ))}
-            {snapshot.demo && <li><span className="feature-icon"><Star size={19} /></span><div><b>Điểm có sẵn để trải nghiệm</b><small>Dữ liệu mẫu</small></div><strong>+{DEMO_POINTS} điểm</strong></li>}
-          </ul>
-        )}
-        {!loading && !snapshot.demo && !transactions.length && <p className="muted">Bạn sẽ thấy điểm tích lũy khi đơn hàng đầu tiên hoàn tất.</p>}
-        {!loading && !snapshot.member && <button className="button button-outline" type="button" onClick={onAccount}>Đăng nhập để xem tài khoản</button>}
-      </article>
+      {showPoints && (
+        <article className="panel history-panel">
+          <div className="section-heading"><h2>Hoạt động gần đây</h2><a className="text-button underlined" href="#don-hang">Xem đơn hàng</a></div>
+          {demo || transactions.length > 0 ? (
+            <ul className="history-list">
+              {transactions.map((order) => (
+                <li key={order.id}><span className="feature-icon"><BadgeCheck size={19} /></span><div><a href={"#don-hang/" + order.id}>Đơn hàng {order.id}</a><small>{formatDate(order.updatedAt)}</small></div><strong>+{formatNumber(order.pointsEarned)} điểm</strong></li>
+              ))}
+              {demo && <li><span className="feature-icon"><Star size={19} /></span><div><b>Điểm có sẵn để trải nghiệm</b><small>Dữ liệu mẫu</small></div><strong>+{formatNumber(DEMO_POINTS)} điểm</strong></li>}
+            </ul>
+          ) : <p className="muted">Bạn sẽ thấy điểm tích lũy khi đơn hàng đầu tiên hoàn tất.</p>}
+        </article>
+      )}
     </section>
   );
 }
