@@ -39,7 +39,7 @@ export function Home({ snapshot, onMember, onProduct, onAdd, ...offerActions }: 
           <h1>Đi chợ tiện.<br /><em>Tích điểm vui.</em></h1>
           <p>Chọn món bạn cần, đặt hàng dễ dàng và tích điểm qua mỗi đơn mua sắm.</p>
           <div className="hero-actions">
-            <a className="button button-lime" href="#cua-hang"><ShoppingBag size={18} /> Mua sắm ngay</a>
+            <a className="button button-accent" href="#cua-hang"><ShoppingBag size={18} /> Mua sắm ngay</a>
             <a className="button button-light-outline hero-points" href="#tich-diem">Xem điểm của tôi</a>
           </div>
         </div>
@@ -183,7 +183,7 @@ export function Rewards({ snapshot, loading, onAccount, onMember }: { snapshot: 
           <div className="rewards-number">{formatNumber(snapshot.points)}<span> điểm</span></div>
           <PointsProgress points={snapshot.points} />
           <div className="rewards-actions">
-            <button type="button" className="button button-lime" onClick={onMember}><QrCode size={18} /> Mở thẻ</button>
+            <button type="button" className="button button-accent" onClick={onMember}><QrCode size={18} /> Mở thẻ</button>
             <a className="button button-light-outline" href="#uu-dai"><Gift size={18} /> Xem ưu đãi</a>
           </div>
         </article>

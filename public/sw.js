@@ -5,7 +5,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.mode !== "navigate" || new URL(request.url).pathname !== "/") return;
   event.respondWith(fetch(request).catch(() => new Response(
-    '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ANZ MARKET</title><main style="font:1rem/1.6 system-ui;color:#204936;padding:24px"><h1>ANZ MARKET</h1><p>Chưa có kết nối. Hãy kết nối mạng để xem đơn và điểm mới nhất.</p><a href="/">Thử lại</a></main></html>',
+    '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ANZ MARKET</title><main style="font:1rem/1.6 system-ui;color:#1854b6;padding:24px"><h1>ANZ MARKET</h1><p>Chưa có kết nối. Hãy kết nối mạng để xem đơn và điểm mới nhất.</p><a href="/">Thử lại</a></main></html>',
     { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
   )));
 });

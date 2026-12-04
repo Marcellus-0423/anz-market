@@ -13,7 +13,7 @@ export function MemberOverview({ snapshot, onCard }: { snapshot: MarketSnapshot;
     <section className="member-overview" aria-label="Thẻ thành viên ANZ">
       <div className="member-overview-header">
         <h2><CreditCard size={19} /> Thẻ thành viên</h2>
-        <button type="button" className="button button-lime" onClick={onCard}><QrCode size={18} /> Mở thẻ</button>
+        <button type="button" className="button button-accent" onClick={onCard}><QrCode size={18} /> Mở thẻ</button>
       </div>
       <div className="member-overview-balance">
         <div><strong>{formatNumber(snapshot.points)}</strong> <span>{sample ? "điểm mẫu" : "điểm"}</span></div>
