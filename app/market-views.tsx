@@ -2,7 +2,7 @@
 
 import {
   BadgeCheck, Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, Croissant, FileText,
-  Gift, LayoutGrid, Leaf, LockKeyhole, LogIn, Milk, Package, Plus, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, X,
+  Gift, LayoutGrid, Leaf, LockKeyhole, LogIn, Milk, Package, Plus, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRoundPlus, X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -18,13 +18,13 @@ type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer)
 export const offerIcons = { leaf: Leaf, truck: Truck, gift: Gift };
 const categoryIcons = { all: LayoutGrid, produce: Leaf, drinks: Milk, bakery: Croissant, pantry: Package };
 
-export function Home({ snapshot, loading, signIn, onMember, onProduct, onAdd, ...offerActions }: {
-  snapshot: MarketSnapshot; loading: boolean; signIn: string; onMember: () => void;
+export function Home({ snapshot, loading, onMember, onProduct, onAdd, ...offerActions }: {
+  snapshot: MarketSnapshot; loading: boolean; onMember: () => void;
 } & ProductActions & OfferActions) {
   return (
     <>
       <div className="home-member-grid">
-        <MemberOverview snapshot={snapshot} loading={loading} signIn={signIn} onCard={onMember} />
+        <MemberOverview snapshot={snapshot} loading={loading} onCard={onMember} />
         <section className="home-coupons" aria-labelledby="home-coupons-title">
           <div className="section-heading">
             <h2 id="home-coupons-title">Phiếu ưu đãi</h2>
@@ -201,8 +201,11 @@ export function Rewards({ snapshot, loading, signIn, onMember }: { snapshot: Mar
             </>
           ) : (
             <>
-              <p className="rewards-message">Đăng nhập để xem số dư và lịch sử tích điểm của bạn.</p>
-              <div className="rewards-actions"><a className="button button-accent" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập</a></div>
+              <p className="rewards-message">Tham gia chương trình để tích điểm. Đăng nhập để xem số dư và lịch sử của bạn.</p>
+              <div className="rewards-actions">
+                <a className="button button-accent" href="#dang-ky"><UserRoundPlus size={18} /> Đăng ký thành viên</a>
+                <a className="button button-light-outline" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập</a>
+              </div>
             </>
           )}
         </article>

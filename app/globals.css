@@ -193,6 +193,28 @@ main:focus { outline: none; }
 .loyalty-terms-links { display: grid; gap: 4px; padding-inline-start: 20px; margin-top: 9px; }
 .loyalty-terms-links a { color: var(--brand); text-decoration: underline; text-underline-offset: .15em; }
 
+.profile-page { max-width: 700px; margin-inline: auto; }
+.profile-page .section-heading > div { min-width: 0; }
+.profile-entry { display: grid; justify-items: start; gap: 12px; }
+.profile-entry .button { min-width: min(230px, 100%); }
+.profile-demo { margin-bottom: 12px; padding: 10px 13px; border-radius: 10px; color: var(--brand-dark); background: var(--soft); }
+.profile-form { display: grid; gap: 14px; }
+.profile-fields, .profile-birthday { min-width: 0; padding: 0; margin: 0; border: 0; }
+.profile-birthday legend { padding: 0; font-size: .875rem; font-weight: 700; }
+.profile-birthday legend span { color: var(--muted); font-weight: 400; }
+.profile-birthday > p, .profile-data-note { font-size: .875rem; }
+.profile-birthday-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.profile-select { position: relative; width: 100%; }
+.profile-select select { appearance: none; width: 100%; min-height: 44px; padding: 8px 33px 8px 10px; border: 1px solid var(--control-line); border-radius: 8px; color: var(--ink); background: var(--white); font-size: 1rem; }
+.profile-select svg { position: absolute; top: 50%; right: 11px; transform: translateY(-50%); pointer-events: none; }
+.profile-data-note a { color: var(--brand); font-weight: 600; }
+.profile-saved { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; color: var(--brand-dark); background: var(--soft); font-size: .875rem; }
+.profile-submit { width: 100%; }
+
+@media (max-width: 560px) {
+  .form-grid.profile-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
 .checkout-layout, .orders-layout { display: grid; align-items: start; grid-template-columns: minmax(0, 1.37fr) minmax(320px, .9fr); gap: 17px; }
 .checkout-details { display: grid; gap: 17px; }
 .checkout-panel { min-width: 0; margin: 0; }

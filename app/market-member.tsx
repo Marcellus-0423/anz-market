@@ -1,14 +1,14 @@
 "use client";
 
-import { CreditCard, LogIn, Printer, QrCode, ReceiptText, Star, Ticket } from "lucide-react";
+import { CreditCard, LogIn, Printer, QrCode, ReceiptText, Star, Ticket, UserRoundPlus } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { useEffect, useState, type FormEvent } from "react";
 import { formatDate, formatMoney, formatNumber, MEMBER_CODE_PATTERN, offers, type CustomerOrder, type MarketSnapshot } from "../lib/market";
 import { marketRequest, requestError } from "../lib/market-client";
 import { PointsProgress, Totals } from "./market-ui";
 
-export function MemberOverview({ snapshot, loading, signIn, onCard }: {
-  snapshot: MarketSnapshot; loading: boolean; signIn: string; onCard: () => void;
+export function MemberOverview({ snapshot, loading, onCard }: {
+  snapshot: MarketSnapshot; loading: boolean; onCard: () => void;
 }) {
   return (
     <section className="member-overview" aria-label="Thẻ thành viên ANZ">
@@ -16,7 +16,7 @@ export function MemberOverview({ snapshot, loading, signIn, onCard }: {
         <h2><CreditCard size={19} /> Thẻ thành viên</h2>
         {!loading && (snapshot.member ? (
           <button type="button" className="button button-accent" onClick={onCard}><QrCode size={18} /> Mở thẻ</button>
-        ) : <a className="button button-accent" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập</a>)}
+        ) : <a className="button button-accent" href="#dang-ky" aria-label="Đăng ký thành viên"><UserRoundPlus size={18} /> Đăng ký</a>)}
       </div>
       {loading ? <p className="member-overview-message" role="status">Đang kiểm tra đăng nhập…</p> : snapshot.member ? (
         <div className="member-overview-balance">
@@ -40,7 +40,8 @@ export function MemberSheet({ snapshot, loading, signIn, onClose }: {
       ) : (
         <div className="member-sheet-guest">
           <p>Đăng nhập để mở mã thẻ thành viên và xem điểm tích lũy của bạn.</p>
-          <a className="button button-primary" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập bằng ChatGPT</a>
+          <a className="button button-primary" href="#dang-ky" onClick={onClose}><UserRoundPlus size={18} /> Đăng ký thành viên</a>
+          <a className="button button-outline" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập bằng ChatGPT</a>
         </div>
       )}
       <div className="member-sheet-links">

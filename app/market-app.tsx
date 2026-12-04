@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, UserRound, X,
+  Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, UserRound, UserRoundPlus, X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -12,6 +12,7 @@ import { MarketRequestError, marketRequest, requestError } from "../lib/market-c
 import { CartContents, Checkout } from "./market-checkout";
 import { LoyaltyTerms } from "./market-loyalty-terms";
 import { MemberLookup, MemberSheet, PurchaseReceipt } from "./market-member";
+import { MemberProfilePage } from "./market-profile";
 import { InstallGuide, NotificationSettings, OfferCampaigns, PhoneAction, useHomeScreen, usePhoneNotifications } from "./market-phone";
 import { Brand, Dialog, EmptyState, ProductArt, ProductMeasurement } from "./market-ui";
 import { Catalog, Home, Offers, Orders, Rewards, offerIcons } from "./market-views";
@@ -24,7 +25,7 @@ const navigation = [
 ] as const;
 const mobileNavigation = [navigation[0], navigation[1], ["member", "Thẻ ANZ", QrCode], navigation[2]] as const;
 
-const routes = [...navigation.map(([id]) => id), "the-le-tich-diem", "don-hang", "thanh-toan", "quan-ly"];
+const routes = [...navigation.map(([id]) => id), "dang-ky", "the-le-tich-diem", "don-hang", "thanh-toan", "quan-ly"];
 const cartKey = "anz-market-cart-v1";
 const offerKey = "anz-market-offer";
 const accountReturnParam = "tai-khoan";
@@ -346,11 +347,12 @@ export default function MarketApp() {
         {loadError && <div className="load-error" role="alert"><span>Đang gặp sự cố khi tải tài khoản.</span><button type="button" className="text-button underlined" onClick={retrySnapshot}>Thử lại</button></div>}
         {page === "trang-chu" && <>
           {(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
-          <Home snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} {...productActions} {...offerActions} />
+          <Home snapshot={snapshot} loading={loading} onMember={openMember} {...productActions} {...offerActions} />
         </>}
         {page === "cua-hang" && <Catalog focusSearch={searchFocus} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} />}
+        {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
         {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}
         {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
         {page === "thanh-toan" && (loading || !cartReady ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : <Checkout snapshot={snapshot} cart={cart} selectedCode={code} onCode={setCode} onCart={() => setModal("cart")} onAccount={account} onOrder={placeOrder} pending={pending === "checkout"} error={formError} />)}
@@ -397,7 +399,7 @@ export default function MarketApp() {
         </Dialog>
       )}
       {modal === "account" && (
-        <Dialog title={member ? "Tài khoản của tôi" : accountLabel} onDismiss={() => setModal(null)}>
+        <Dialog title={member ? "Tài khoản của tôi" : "Tài khoản"} onDismiss={() => setModal(null)}>
           <div className="account-content">
             {loading ? <p className="muted" role="status">Đang kiểm tra đăng nhập…</p> : loadError ? (
               <>
@@ -413,6 +415,7 @@ export default function MarketApp() {
                   </div>
                   <p className="account-balance"><Star size={18} aria-hidden="true" /> <strong>{formatNumber(snapshot.points)}</strong> {snapshot.demo ? "điểm mẫu" : "điểm tích lũy"}</p>
                 </div>
+                <a className="dialog-row" href="#dang-ky" onClick={() => setModal(null)}><UserRound size={20} /><b>{member.registered ? "Thông tin thành viên" : "Hoàn tất đăng ký thành viên"}</b><ChevronRight size={17} /></a>
                 <button type="button" className="dialog-row account-row" onClick={openMember}><QrCode size={20} /><b>Thẻ thành viên</b><ChevronRight size={17} /></button>
                 <a className="dialog-row" href="#tich-diem" onClick={() => setModal(null)}><Star size={20} /><b>Điểm của tôi</b><ChevronRight size={17} /></a>
                 <a className="dialog-row" href="#don-hang" onClick={() => setModal(null)}><ReceiptText size={20} /><b>Đơn hàng & phiếu mua</b><ChevronRight size={17} /></a>
@@ -428,8 +431,9 @@ export default function MarketApp() {
               </>
             ) : (
               <>
-                <p className="muted">Đăng nhập để mở thẻ thành viên, xem điểm tích lũy và theo dõi đơn hàng.</p>
-                <a className="button button-primary account-button" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập bằng ChatGPT</a>
+                <p className="muted">Mở thẻ ANZ, xem điểm tích lũy và theo dõi đơn hàng trong tài khoản của bạn.</p>
+                <a className="button button-primary account-button" href="#dang-ky" onClick={() => setModal(null)}><UserRoundPlus size={18} /> Đăng ký thành viên</a>
+                <a className="button button-outline account-button" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập bằng ChatGPT</a>
                 {showInstall && <button type="button" className="button button-outline account-button" onClick={openInstall}><Download size={17} /> Thêm vào màn hình chính</button>}
               </>
             )}

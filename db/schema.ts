@@ -31,6 +31,16 @@ export const memberCards = sqliteTable("member_cards", {
   code: text("code").notNull(),
 }, (table) => [uniqueIndex("member_card_code").on(table.code)]);
 
+export const memberProfiles = sqliteTable("member_profiles", {
+  customerId: text("customer_id").notNull(),
+  demo: integer("demo", { mode: "boolean" }).notNull(),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  email: text("email").notNull(),
+  birthdayDay: integer("birthday_day"),
+  birthdayMonth: integer("birthday_month"),
+}, (table) => [primaryKey({ columns: [table.customerId, table.demo] })]);
+
 export const pushDevices = sqliteTable("push_devices", {
   endpoint: text("endpoint").primaryKey(),
   customerId: text("customer_id").notNull(),

@@ -1,14 +1,16 @@
 import { waitUntil } from "cloudflare:workers";
 import { and, desc, eq, sum } from "drizzle-orm";
+import { z } from "zod";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
-import { memberCards, offerActivity, orders } from "../../../db/schema";
+import { memberCards, memberProfiles, offerActivity, orders } from "../../../db/schema";
 import { notifyOrderStatus } from "../../../lib/market-push";
 import { storeSettings } from "../../../lib/store-settings";
 import {
   cleanCart, DEMO_POINTS, demoContact, getCheckoutQuote, MEMBER_CODE_PATTERN, nextStatuses, offers, POINTS_GOAL,
   type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type OrderStatus,
 } from "../../../lib/market";
+import { BIRTHDAY_MONTH_LENGTHS, type MemberProfileResponse } from "../../../lib/member-profile";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +29,15 @@ function customerOrders(customerId: string, demo: boolean) {
 function customerOffers(customerId: string, demo: boolean) {
   return and(eq(offerActivity.customerId, customerId), eq(offerActivity.demo, demo));
 }
+
+function customerProfile(customerId: string, demo: boolean) {
+  return and(eq(memberProfiles.customerId, customerId), eq(memberProfiles.demo, demo));
+}
+
+const profileFields = {
+  name: memberProfiles.name, phone: memberProfiles.phone, email: memberProfiles.email,
+  birthdayDay: memberProfiles.birthdayDay, birthdayMonth: memberProfiles.birthdayMonth,
+};
 
 async function activatedOffers(customerId: string, demo: boolean) {
   const rows = await getDb().select({ code: offerActivity.code }).from(offerActivity)
@@ -49,6 +60,16 @@ export async function GET(request: Request) {
   const { demo, canManage } = storeSettings(user?.email);
   const query = new URL(request.url).searchParams;
 
+  if (query.has("profile")) {
+    if (!user) return problem("Đăng nhập để xem thông tin thành viên.", 401);
+    const [existing] = await getDb().select(profileFields).from(memberProfiles).where(customerProfile(user.userId, demo));
+    const profile = existing ?? {
+      name: demo ? "" : user.fullName ?? "", phone: "", email: demo ? "" : user.email,
+      birthdayDay: null, birthdayMonth: null,
+    };
+    return reply({ profile, registered: !!existing, accountId: user.userId, demo } satisfies MemberProfileResponse);
+  }
+
   if (query.has("member-code")) {
     if (!canManage) return problem("Mục này dành cho tài khoản cửa hàng.", 403);
     const code = getText(query.get("member-code"), 40).toUpperCase();
@@ -68,19 +89,22 @@ export async function GET(request: Request) {
   }
 
   const snapshot: MarketSnapshot = {
-    demo, member: user ? { name: user.fullName ?? "Thành viên ANZ" } : null,
+    demo, member: null,
     canManage, points: 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
   };
   if (!user) return reply(snapshot);
 
-  const [recent, activity, points] = await Promise.all([
-    getDb().select().from(orders).where(customerOrders(user.userId, demo)).orderBy(desc(orders.createdAt)).limit(100),
-    getDb().select({ code: offerActivity.code, kind: offerActivity.kind }).from(offerActivity)
+  const db = getDb();
+  const [recent, activity, points, [profile]] = await Promise.all([
+    db.select().from(orders).where(customerOrders(user.userId, demo)).orderBy(desc(orders.createdAt)).limit(100),
+    db.select({ code: offerActivity.code, kind: offerActivity.kind }).from(offerActivity)
       .where(customerOffers(user.userId, demo)),
     pointsBalance(user.userId, demo),
+    db.select({ name: memberProfiles.name }).from(memberProfiles).where(customerProfile(user.userId, demo)),
   ]);
   return reply({
     ...snapshot, points, orders: recent.map(visibleOrder),
+    member: { id: user.userId, name: profile?.name ?? user.fullName ?? "Thành viên ANZ", registered: !!profile },
     savedOffers: activity.filter((row) => row.kind === "saved").map((row) => row.code),
     activatedOffers: activity.filter((row) => row.kind === "activated").map((row) => row.code),
     readOffers: activity.filter((row) => row.kind === "read").map((row) => row.code),
@@ -91,6 +115,32 @@ function getText(value: unknown, maxLength: number) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
 
+function validPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "").length;
+  return /^[+0-9(). -]+$/.test(phone) && digits >= 7 && digits <= 15;
+}
+
+const memberProfileInput = z.object({
+  name: z.string().trim().min(1, "Hãy nhập họ và tên.").max(100, "Họ và tên được tối đa 100 ký tự."),
+  phone: z.string().trim().max(32, "Số điện thoại quá dài.").refine((phone) => !phone || validPhone(phone), "Hãy kiểm tra số điện thoại."),
+  email: z.string().trim().max(254, "Email quá dài.").email("Hãy nhập địa chỉ email hợp lệ."),
+  birthdayDay: z.number().int().min(1).max(31).nullable(),
+  birthdayMonth: z.number().int().min(1).max(12).nullable(),
+}).refine(({ birthdayDay, birthdayMonth }) => (
+  birthdayDay === null && birthdayMonth === null
+  || birthdayDay !== null && birthdayMonth !== null && birthdayDay <= BIRTHDAY_MONTH_LENGTHS[birthdayMonth - 1]
+), "Hãy chọn ngày và tháng sinh nhật hợp lệ, hoặc để trống cả hai.");
+
+async function saveMemberProfile(input: unknown, customerId: string, demo: boolean) {
+  const parsed = memberProfileInput.safeParse(input);
+  if (!parsed.success) return problem(parsed.error.issues[0]?.message ?? "Hãy kiểm tra thông tin thành viên.");
+  const profile = parsed.data;
+  await getDb().insert(memberProfiles).values({ ...profile, customerId, demo }).onConflictDoUpdate({
+    target: [memberProfiles.customerId, memberProfiles.demo], set: profile,
+  });
+  return reply({ profile, registered: true, accountId: customerId, demo } satisfies MemberProfileResponse);
+}
+
 function contactFor(rawContact: unknown, delivery: Delivery, demo: boolean): Contact | null {
   if (demo) return { ...demoContact, address: delivery === "delivery" ? demoContact.address : "" };
   if (!rawContact || typeof rawContact !== "object") return null;
@@ -99,8 +149,7 @@ function contactFor(rawContact: unknown, delivery: Delivery, demo: boolean): Con
   const phone = getText(raw.phone, 32);
   const address = delivery === "delivery" ? getText(raw.address, 250) : "";
   const note = getText(raw.note, 400);
-  const digits = phone.replace(/\D/g, "").length;
-  if (!name || !/^[+0-9(). -]+$/.test(phone) || digits < 7 || digits > 15 || (delivery === "delivery" && !address)) return null;
+  if (!name || !validPhone(phone) || (delivery === "delivery" && !address)) return null;
   return { name, phone, address, note };
 }
 
@@ -198,6 +247,10 @@ export async function POST(request: Request) {
 
   if (input.action === "order") return createOrder(input, user.userId, demo);
   if (input.action === "member-card") return getOrCreateMemberCard(user.userId);
+  if (input.action === "save-profile") {
+    if (input.accountId !== user.userId || input.demo !== demo) return problem("Phiên đã thay đổi. Hãy tải lại trang trước khi lưu.", 409);
+    return saveMemberProfile(input.profile, user.userId, demo);
+  }
   if (input.action === "complete-demo" || input.action === "update-order") {
     return changeOrderStatus(input, { customerId: user.userId, demo, canManage, origin: new URL(request.url).origin });
   }

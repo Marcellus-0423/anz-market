@@ -73,6 +73,7 @@ const terms: Record<Language, {
         heading: "Dữ liệu thành viên",
         paragraphs: [
           "ANZ MARKET dùng thông tin nhận diện tài khoản khi đăng nhập qua ChatGPT, mã thẻ thành viên, dữ liệu đơn hàng và trạng thái ưu đãi để vận hành chương trình, tính điểm và đối chiếu yêu cầu. Thông báo ưu đãi trên điện thoại do bạn bật riêng cho từng thiết bị. Bạn có thể tắt chúng trong phần cài đặt thông báo.",
+          "Khi hoàn tất hồ sơ, tên của bạn được dùng trên tài khoản và thẻ ANZ. Email liên hệ và số điện thoại bạn cung cấp dùng để liên hệ khi cần hỗ trợ hồ sơ. Sinh nhật là tùy chọn và chỉ lưu ngày, tháng. Bạn có thể chỉnh sửa thông tin hoặc bỏ ngày và tháng sinh nhật trong mục Thông tin thành viên.",
           "Bạn có thể gửi yêu cầu về dữ liệu cá nhân đến đơn vị vận hành. Theo các điều kiện của GDPR, bạn có thể yêu cầu truy cập, sửa, xóa, hạn chế xử lý, chuyển dữ liệu, phản đối việc xử lý hoặc khiếu nại tới NAIH, cơ quan bảo vệ dữ liệu của Hungary.",
         ],
         links: [{ href: dataRights, label: "NAIH · Quyền về dữ liệu cá nhân" }],
@@ -139,6 +140,7 @@ const terms: Record<Language, {
         heading: "Tagsági adatok",
         paragraphs: [
           "Az ANZ MARKET a bejelentkezéskor kapott fiókazonosító adatokat, a tagsági kódot, a rendelési adatokat és a kedvezmények állapotát a program működtetéséhez, a pontszámításhoz és a megkeresések egyeztetéséhez használja. Az ajánlatokról szóló értesítéseket eszközönként kapcsolhatja be és ki.",
+          "A tagi profil kitöltése után a megadott név a fiókban és az ANZ-kártyán jelenik meg. A megadott e-mail-címet és telefonszámot a profillal kapcsolatos ügyintézés során használjuk. A születésnap megadása önkéntes, csak a napot és a hónapot tároljuk. Az adatok a tagi profilban módosíthatók, a születésnap napja és hónapja törölhető.",
           "Adatvédelmi kérelmével az üzemeltetőhöz fordulhat. A GDPR alkalmazandó feltételei szerint hozzáférést, helyesbítést, törlést, korlátozást és adathordozhatóságot kérhet, tiltakozhat az adatkezelés ellen, illetve panaszt nyújthat be a NAIH-hoz.",
         ],
         links: [{ href: dataRights, label: "NAIH · Érintetti jogok" }],
