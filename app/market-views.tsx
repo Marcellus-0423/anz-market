@@ -42,7 +42,7 @@ export function Home({ snapshot, loading, onMember, onProduct, onAdd, ...offerAc
           <p>Chọn món bạn cần, đặt hàng dễ dàng và tích điểm qua mỗi đơn mua sắm.</p>
           <div className="hero-actions">
             <a className="button button-accent" href="#cua-hang"><ShoppingBag size={18} /> Mua sắm ngay</a>
-            <a className="button button-light-outline hero-points" href="#tich-diem">{snapshot.member ? "Xem điểm của tôi" : "Xem cách tích điểm"}</a>
+            <a className="button button-outline hero-points" href="#tich-diem">{snapshot.member ? "Xem điểm của tôi" : "Xem cách tích điểm"}</a>
           </div>
         </div>
       </section>
