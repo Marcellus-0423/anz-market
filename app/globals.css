@@ -5,10 +5,11 @@
   --white: #fff;
   --ink: #192b3a;
   --muted: #526370;
-  --brand: #285575;
-  --brand-dark: #172c42;
-  --brand-emphasis: #32648a;
-  --brand-hover: #204760;
+  --brand: #2f6289;
+  --brand-dark: #203a54;
+  --brand-emphasis: #326b96;
+  --brand-hover: #264f73;
+  --hero-blue: #2d608a;
   --accent: #f7c77f;
   --accent-hover: #ffda9d;
   --discount: #783b1d;
@@ -19,7 +20,7 @@
   --soft-hover: #dce8f0;
   --focus: #2e638d;
   --on-brand: #f9fcff;
-  --on-brand-muted: #dce8f0;
+  --on-brand-muted: #e4eef6;
   --member-background: linear-gradient(115deg, var(--brand-dark), var(--brand));
   --danger: #a6342b;
   --radius: 18px;
@@ -75,16 +76,16 @@ main:focus { outline: none; }
 
 .main-content { min-height: calc(100svh - 202px); padding-top: 40px; padding-bottom: 67px; }
 .home-content { padding-top: 24px; }
-.hero { position: relative; isolation: isolate; overflow: hidden; min-height: 365px; display: flex; align-items: center; border-radius: 22px; background: var(--brand-dark); color: var(--on-brand); }
-.hero-photo { position: absolute; z-index: -2; inset: 0 0 0 auto; width: 61%; height: 100%; object-fit: cover; object-position: 55% 61%; }
+.hero { position: relative; isolation: isolate; overflow: hidden; min-height: 365px; display: flex; align-items: center; border-radius: 22px; background: var(--hero-blue); color: var(--on-brand); }
+.hero-photo { position: absolute; z-index: -2; inset: 0 0 0 auto; width: 61%; height: 100%; object-fit: cover; object-position: 55% 61%; filter: brightness(1.08); }
 .hero::after {
   content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg, var(--brand-dark) 36%, color-mix(in srgb, var(--brand-dark) 96%, transparent) 40%, color-mix(in srgb, var(--brand-dark) 52%, transparent) 52%, transparent 68%);
+  background: linear-gradient(90deg, var(--hero-blue) 40%, color-mix(in srgb, var(--hero-blue) 88%, transparent) 52%, transparent 71%);
 }
 .hero-content { width: 55%; padding: 40px 30px 42px clamp(36px, 5vw, 69px); }
 .hero h1 { font-size: clamp(2.55rem, 5vw, 4.12rem); font-weight: 800; letter-spacing: -.069em; line-height: 1; text-wrap: nowrap; }
 .hero h1 em { font: italic 600 1.028em/1.21 "Lora", Georgia, serif; letter-spacing: -.06em; color: var(--accent); }
-.hero-content p { max-width: 390px; margin-top: 14px; color: var(--on-brand-muted); line-height: 1.65; }
+.hero-content p { max-width: 390px; margin-top: 14px; line-height: 1.65; }
 .hero-actions { display: flex; gap: 11px; flex-wrap: wrap; margin-top: 25px; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid transparent; border-radius: 10px; font-size: .875rem; font-weight: 700; line-height: 1.35; text-align: center; transition: background .16s ease, box-shadow .16s ease; }
 .button-primary { color: #fff; background: var(--brand); }
@@ -371,7 +372,6 @@ main:focus { outline: none; }
   .hero-content { width: 63%; padding-left: 29px; }
   .hero { min-height: 326px; }
   .hero-photo { width: 62%; object-position: 56% 61%; }
-  .hero::after { background: linear-gradient(90deg, var(--brand-dark) 37%, color-mix(in srgb, var(--brand-dark) 73%, transparent) 52%, transparent 77%); }
   .hero-content p { max-width: 310px; }
   .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .offer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -413,7 +413,7 @@ main:focus { outline: none; }
   .hero-actions .button { min-height: 44px; padding-inline: 11px; font-size: .86rem; }
   .hero-actions .hero-points { display: none; }
   .hero-photo { width: 87%; height: 100%; object-position: 70% 59%; }
-  .hero::after { background: linear-gradient(90deg, var(--brand-dark) 14%, color-mix(in srgb, var(--brand-dark) 92%, transparent) 36%, color-mix(in srgb, var(--brand-dark) 74%, transparent) 68%, transparent 100%); }
+  .hero::after { background: linear-gradient(90deg, var(--hero-blue) 15%, color-mix(in srgb, var(--hero-blue) 92%, transparent) 43%, color-mix(in srgb, var(--hero-blue) 86%, transparent) 69%, transparent 100%); }
   .feature-title { gap: 7px; }
   .feature-title .feature-icon { width: 29px; height: 29px; border-radius: 8px; }
   .feature-title .feature-icon svg { width: 16px; height: 16px; }
