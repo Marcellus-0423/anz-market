@@ -1,13 +1,16 @@
 "use client";
 
-import { Check, Minus, Plus, Search, ShoppingBag, Sprout, X } from "lucide-react";
+import { Check, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { formatMoney, formatNumber, formatProductSize, formatProductUnitPrice, MAX_QUANTITY, POINTS_GOAL, type Product, type Quote } from "../lib/market";
 
 export function Brand({ footer = false }: { footer?: boolean }) {
   return (
     <a className={"brand" + (footer ? " brand-footer" : "")} href="#trang-chu" aria-label="ANZ MARKET · Trang chủ">
-      <span className="brand-mark" aria-hidden="true"><ShoppingBag size={25} strokeWidth={1.7} /><Sprout size={12} strokeWidth={1.8} /></span>
+      <picture className="brand-mark" aria-hidden="true">
+        <source media="(max-width: 700px)" srcSet="/market/anz-logo-mobile.svg" />
+        <img src="/market/anz-logo-desktop.svg" alt="" width={101} height={70} />
+      </picture>
       <span className="brand-word">ANZ<span> MARKET</span></span>
     </a>
   );
