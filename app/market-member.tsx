@@ -11,19 +11,25 @@ export function MemberOverview({ snapshot, loading, onCard }: {
   snapshot: MarketSnapshot; loading: boolean; onCard: () => void;
 }) {
   return (
-    <section className="member-overview" aria-label="Thẻ thành viên ANZ">
-      <div className="member-overview-header">
-        <h2><CreditCard size={19} /> Thẻ thành viên</h2>
-        {!loading && (snapshot.member ? (
-          <button type="button" className="button button-accent" onClick={onCard}><QrCode size={18} /> Mở thẻ</button>
-        ) : <a className="button button-accent" href="#dang-ky" aria-label="Đăng ký thành viên"><UserRoundPlus size={18} /> Đăng ký</a>)}
-      </div>
+    <section className="member-overview" aria-labelledby="home-member-title">
+      <h2 className="member-overview-title" id="home-member-title"><CreditCard size={19} aria-hidden="true" /> Thẻ ANZ</h2>
       {loading ? <p className="member-overview-message" role="status">Đang kiểm tra đăng nhập…</p> : snapshot.member ? (
         <div className="member-overview-balance">
-          <div><strong>{formatNumber(snapshot.points)}</strong> <span>{snapshot.demo ? "điểm mẫu" : "điểm"}</span></div>
+          <p className="member-overview-points">
+            <strong>{formatNumber(snapshot.points)}</strong> <span>{snapshot.demo ? "điểm mẫu" : "điểm"}</span>
+          </p>
           <PointsProgress points={snapshot.points} compact />
         </div>
-      ) : <p className="member-overview-message">Tích điểm qua mỗi đơn hàng hoàn tất và nhận ưu đãi thành viên.</p>}
+      ) : <p className="member-overview-message">Đăng nhập để xem số điểm và tiến trình tích điểm.</p>}
+      {!loading && (snapshot.member ? (
+        <button type="button" className="button button-accent member-overview-action" aria-haspopup="dialog" onClick={onCard}>
+          <QrCode size={18} aria-hidden="true" /> Mở thẻ
+        </button>
+      ) : (
+        <a className="button button-accent member-overview-action" href="#dang-ky" aria-label="Đăng ký thành viên">
+          <UserRoundPlus size={18} aria-hidden="true" /> Đăng ký
+        </a>
+      ))}
     </section>
   );
 }

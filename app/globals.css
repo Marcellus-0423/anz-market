@@ -491,21 +491,22 @@ main:focus { outline: none; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
 
-.home-member-grid { display: grid; grid-template-columns: minmax(292px, .75fr) minmax(0, 1.6fr); align-items: start; gap: 19px; margin-bottom: 20px; }
 .member-overview {
-  min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "title details action";
+  align-items: center; gap: 8px 22px; min-width: 0; margin-bottom: 15px; padding: 14px 18px;
+  border: 1px solid var(--line); border-radius: var(--radius);
   color: var(--ink); background: var(--member-background);
 }
-.member-overview-header { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
-.member-overview-header h2 { display: flex; align-items: center; gap: 8px; font-size: .94rem; font-weight: 700; text-wrap: initial; }
-.member-overview-header h2 svg { color: var(--brand); }
-.member-overview-header .button { white-space: nowrap; padding-inline: 12px; }
-.member-overview-message { margin-top: 8px; color: var(--muted); }
-.member-overview-balance { display: grid; gap: 7px; margin-top: 7px; }
-.member-overview-balance > div:first-child { line-height: 1.15; }
-.member-overview-balance > div:first-child strong { font-size: 2.7rem; font-weight: 800; letter-spacing: -.075em; font-variant-numeric: tabular-nums; }
-.member-overview-balance > div:first-child span { font-size: .85rem; font-weight: 600; color: var(--muted); }
-.home-coupons { min-width: 0; }
+.member-overview-title { grid-area: title; display: flex; align-items: center; gap: 8px; font-size: 1.05rem; font-weight: 800; }
+.member-overview-title svg { color: var(--brand); }
+.member-overview-action { grid-area: action; justify-self: end; white-space: nowrap; padding-inline: 12px; }
+.member-overview-message, .member-overview-balance { grid-area: details; min-width: 0; }
+.member-overview-message { color: var(--muted); font-size: .875rem; }
+.member-overview-balance { display: grid; grid-template-columns: auto minmax(0, 24rem); align-items: center; gap: 5px 18px; }
+.member-overview-points { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; line-height: 1.15; }
+.member-overview-points strong { color: var(--brand); font-size: 2.45rem; font-weight: 800; letter-spacing: -.065em; font-variant-numeric: tabular-nums; }
+.member-overview-points span { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.home-coupons { min-width: 0; margin-bottom: 20px; }
 .home-coupons .section-heading { margin-bottom: 8px; }
 .home-coupons h2 { font-size: 1.45rem; }
 .coupon-rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(154px, 1fr); gap: 9px; overflow-x: auto; padding: 3px; margin: -3px; scrollbar-width: thin; scroll-snap-type: x proximity; }
@@ -569,17 +570,14 @@ main:focus { outline: none; }
 .receipt-meta dd { text-align: right; overflow-wrap: anywhere; font-weight: 700; }
 .receipt-print { margin-top: 11px; }
 
-@media (max-width: 860px) {
-  .home-member-grid { grid-template-columns: minmax(230px, .68fr) minmax(0, 1fr); gap: 12px; }
-}
-
 @media (max-width: 700px) {
-  .home-member-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; margin-bottom: 13px; }
-  .member-overview { padding: 12px 13px 10px; border-radius: 14px; }
-  .member-overview-header .button { min-height: 44px; }
-  .member-overview-balance { grid-template-columns: auto minmax(0, 1fr); align-items: end; margin-top: 7px; gap: 12px; }
-  .member-overview-balance > div:first-child strong { font-size: 2.08rem; }
-  .member-overview-balance > div:first-child span { font-size: .81rem; }
+  .member-overview {
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title action" "details details";
+    gap: 5px 10px; margin-bottom: 10px; padding: 8px 12px 10px; border-radius: 14px;
+  }
+  .member-overview-balance { grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+  .member-overview-points strong { font-size: 2.08rem; }
+  .member-overview-points span { font-size: .81rem; }
   .home-coupons h2 { font-size: 1.25rem; }
   .coupon-rail { grid-auto-columns: minmax(136px, 45%); gap: 8px; scrollbar-width: none; }
   .coupon-rail::-webkit-scrollbar { display: none; }

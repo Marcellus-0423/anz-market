@@ -23,20 +23,18 @@ export function Home({ snapshot, loading, demoCatalog, phoneAction, onMember, on
 } & ProductActions & OfferActions) {
   return (
     <>
+      <MemberOverview snapshot={snapshot} loading={loading} onCard={onMember} />
       <Catalog featured demo={demoCatalog} onProduct={onProduct} onAdd={onAdd} />
       {phoneAction}
-      <div className="home-member-grid">
-        <MemberOverview snapshot={snapshot} loading={loading} onCard={onMember} />
-        <section className="home-coupons" aria-labelledby="home-coupons-title">
-          <div className="section-heading">
-            <h2 id="home-coupons-title">Phiếu ưu đãi</h2>
-            <a className="text-button underlined" href="#uu-dai">Xem tất cả</a>
-          </div>
-          <div className="coupon-rail">
-            {offers.map((offer) => <CouponCard key={offer.code} offer={offer} snapshot={snapshot} compact {...offerActions} />)}
-          </div>
-        </section>
-      </div>
+      <section className="home-coupons" aria-labelledby="home-coupons-title">
+        <div className="section-heading">
+          <h2 id="home-coupons-title">Phiếu ưu đãi</h2>
+          <a className="text-button underlined" href="#uu-dai">Xem tất cả</a>
+        </div>
+        <div className="coupon-rail">
+          {offers.map((offer) => <CouponCard key={offer.code} offer={offer} snapshot={snapshot} compact {...offerActions} />)}
+        </div>
+      </section>
     </>
   );
 }
