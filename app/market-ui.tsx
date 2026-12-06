@@ -27,7 +27,7 @@ export function ProductArt({ photo, name }: { photo: number; name?: string }) {
     "--catalog-x": ((tile % columns) * 100 / (columns - 1)) + "%",
     "--catalog-y": (tile >= columns ? 100 : 0) + "%",
   } as CSSProperties;
-  return <div className={vegyes ? "product-art vegyes-art" : "product-art"} style={style} role={name ? "img" : undefined} aria-label={name} aria-hidden={name ? undefined : true}><span /></div>;
+  return <span className={vegyes ? "product-art vegyes-art" : "product-art"} style={style} role={name ? "img" : undefined} aria-label={name} aria-hidden={name ? undefined : true}><span /></span>;
 }
 
 export function ProductMeasurement({ product, id }: { product: Product; id?: string }) {
@@ -40,12 +40,25 @@ export function ProductMeasurement({ product, id }: { product: Product; id?: str
   );
 }
 
-export function Quantity({ name, value, onChange }: { name: string; value: number; onChange: (value: number) => void }) {
+export function Quantity({ name, value, onChange, onFirstAdd }: {
+  name: string; value: number; onChange: (value: number) => void; onFirstAdd?: () => void;
+}) {
+  const plus = useRef<HTMLButtonElement>(null);
+  const empty = value === 0;
   return (
-    <div className="quantity" aria-label={"Số lượng " + name}>
-      <button type="button" aria-label={"Giảm số lượng " + name} onClick={() => onChange(value - 1)}><Minus size={16} /></button>
-      <span aria-live="polite">{value}</span>
-      <button type="button" aria-label={"Tăng số lượng " + name} onClick={() => onChange(value + 1)} disabled={value >= MAX_QUANTITY}><Plus size={16} /></button>
+    <div className={empty ? "quantity quantity-empty" : "quantity"} role="group" aria-label={"Số lượng " + name}>
+      {!empty && <>
+        <button type="button" aria-label={"Giảm số lượng " + name} onClick={() => {
+          if (value === 1 && onFirstAdd) plus.current?.focus();
+          onChange(value - 1);
+        }}><Minus size={16} /></button>
+        <span aria-live="polite">{value}</span>
+      </>}
+      <button ref={plus} type="button" className={empty ? "add-button" : undefined}
+        aria-label={empty ? "Thêm " + name + " vào giỏ hàng" : "Tăng số lượng " + name}
+        onClick={empty && onFirstAdd ? onFirstAdd : () => onChange(value + 1)} disabled={value >= MAX_QUANTITY}>
+        <Plus size={empty ? 19 : 16} aria-hidden="true" />
+      </button>
     </div>
   );
 }

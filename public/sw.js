@@ -3,7 +3,7 @@ self.addEventListener("activate", (event) => event.waitUntil(clients.claim()));
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.mode !== "navigate" || new URL(request.url).pathname !== "/") return;
+  if (request.mode !== "navigate" || !["/", "/dien-thoai", "/dien-thoai/"].includes(new URL(request.url).pathname)) return;
   event.respondWith(fetch(request).catch(() => new Response(
     '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ANZ MARKET</title><style>body{margin:0;padding:24px;font:1rem/1.6 system-ui;color:#16284a;background:#f5f8ff}h1,a{color:#245ccc}</style><main><h1>ANZ MARKET</h1><p>Chưa có kết nối. Hãy kết nối mạng để xem đơn và điểm mới nhất.</p><a href="/">Thử lại</a></main></html>',
     { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
@@ -42,7 +42,7 @@ self.addEventListener("notificationclick", (event) => {
     const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
     const windowClient = windows.find((client) => {
       const current = new URL(client.url);
-      return current.origin === target.origin && current.pathname === "/";
+      return current.origin === target.origin && ["/", "/dien-thoai", "/dien-thoai/"].includes(current.pathname);
     });
     if (windowClient) {
       try {

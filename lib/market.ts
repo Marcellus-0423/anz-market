@@ -61,8 +61,10 @@ export const memberOffer = {
   code: "ANZ500", title: "Tặng 500 Ft cho thành viên", label: "Ưu đãi thành viên", description: "Từ 3.500 Ft tiền hàng khi đạt 300 điểm.", value: "−500 Ft", minimum: 3500, discount: 500, color: "sage", icon: "gift", image: "/market/offers/qua-thanh-vien.webp",
 } as const;
 
+export const produceOffer = { code: "TUOI10", title: "Giảm 10% rau củ & trái cây", label: "Rau củ & trái cây", description: "Từ 2.500 Ft rau củ và trái cây.", value: "−10%", minimum: 2500, color: "lime", icon: "leaf", image: "/market/offers/rau-cu.webp" } as const;
+
 export const offers = [
-  { code: "TUOI10", title: "Giảm 10% rau củ & trái cây", label: "Rau củ & trái cây", description: "Từ 2.500 Ft rau củ và trái cây.", value: "−10%", minimum: 2500, color: "lime", icon: "leaf", image: "/market/offers/rau-cu.webp" },
+  produceOffer,
   { code: "FREESHIP", title: "Miễn phí giao hàng", label: "Phí giao tận nơi", description: "Đơn giao tận nơi từ 8.000 Ft tiền hàng.", value: "0 Ft", minimum: 8000, color: "peach", icon: "truck", image: "/market/offers/giao-hang.webp" },
   memberOffer,
 ] as const;

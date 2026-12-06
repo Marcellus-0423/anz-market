@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, UserRound, UserRoundPlus, X,
+  Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRound, UserRoundPlus, X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  cleanCart, formatDate, formatMoney, formatNumber, MAX_QUANTITY, nextStatuses, offers, orderStatus, statusNames,
+  cleanCart, formatDate, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, MAX_QUANTITY, nextStatuses, offers, orderStatus, statusNames,
   type Cart, type CheckoutValues, type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderStatus, type Product,
 } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
@@ -15,7 +15,8 @@ import { MemberLookup, MemberSheet, PurchaseReceipt } from "./market-member";
 import { MemberProfilePage } from "./market-profile";
 import { InstallGuide, NotificationSettings, OfferCampaigns, PhoneAction, useHomeScreen, usePhoneNotifications } from "./market-phone";
 import { Brand, Dialog, EmptyState, ProductArt, ProductMeasurement } from "./market-ui";
-import { Catalog, Home, Offers, Orders, Rewards, offerIcons } from "./market-views";
+import { Catalog } from "./market-catalog";
+import { Home, Offers, Orders, Rewards, offerIcons } from "./market-views";
 
 const navigation = [
   ["trang-chu", "Trang chủ", House],
@@ -26,6 +27,10 @@ const navigation = [
 const mobileNavigation = [
   ["trang-chu", "Quầy hàng", Store], navigation[2], ["member", "Thẻ ANZ", QrCode], ["don-hang", "Đơn hàng", ReceiptText],
 ] as const;
+const pageTitles: Record<string, string> = {
+  "cua-hang": "Cửa hàng", "uu-dai": "Ưu đãi", "tich-diem": "Tích điểm", "dang-ky": "Thông tin thành viên",
+  "the-le-tich-diem": "Thể lệ tích điểm", "don-hang": "Đơn hàng", "thanh-toan": "Đặt hàng", "quan-ly": "Quản lý cửa hàng",
+};
 
 const routes = [...navigation.map(([id]) => id), "dang-ky", "the-le-tich-diem", "don-hang", "thanh-toan", "quan-ly"];
 const cartKey = "anz-market-cart-v1";
@@ -57,8 +62,8 @@ function createOrderKey(cart: Cart, delivery: Delivery, code: string) {
   return requestId;
 }
 
-export default function MarketApp() {
-  const [snapshot, setSnapshot] = useState(initialSnapshot);
+export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
+  const [snapshot, setSnapshot] = useState(() => ({ ...initialSnapshot, demo: initialDemo }));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [storedCart, setCart] = useState<Cart>({});
@@ -66,7 +71,8 @@ export default function MarketApp() {
   const [route, setRoute] = useState({ page: "trang-chu", selected: "" });
   const [modal, setModal] = useState<Modal>(null);
   const [toast, setToast] = useState("");
-  const [searchFocus, setSearchFocus] = useState(0);
+  const [search, setSearch] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
   const [pending, setPending] = useState("");
   const [formError, setFormError] = useState("");
@@ -74,7 +80,7 @@ export default function MarketApp() {
   const push = usePhoneNotifications(app, !!snapshot.member);
   const snapshotRequest = useRef<AbortController | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const demoCatalog = !loading && !loadError && snapshot.demo;
+  const demoCatalog = !loadError && snapshot.demo;
   const cart = demoCatalog ? storedCart : cleanCart(storedCart, false);
   const totalQuantity = Object.values(cart).reduce((total, amount) => total + amount, 0);
   const unread = offers.some((offer) => !snapshot.readOffers.includes(offer.code));
@@ -155,7 +161,9 @@ export default function MarketApp() {
 
   useEffect(() => {
     function updateRoute() {
-      setRoute(readRoute());
+      const current = readRoute();
+      setRoute(current);
+      if (current.page !== "cua-hang") setSearch("");
       setModal(null);
       setFormError("");
       window.scrollTo(0, 0);
@@ -184,6 +192,11 @@ export default function MarketApp() {
   function go(destination: string) {
     setModal(null);
     window.location.hash = destination;
+  }
+
+  function changeSearch(value: string) {
+    setSearch(value);
+    if (value.trim() && (route.page !== "cua-hang" || route.selected)) go("cua-hang");
   }
 
   function retrySnapshot() {
@@ -314,7 +327,7 @@ export default function MarketApp() {
   const accountReturn = `/?${accountReturnParam}=1`;
   const signOut = "/signout-with-chatgpt?return_to=" + encodeURIComponent(accountReturn);
   const signIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent((modal === "account" ? accountReturn : "/") + routeHash);
-  const productActions = { onProduct: setModal, onAdd: addProduct };
+  const productActions = { cart, onProduct: setModal, onAdd: addProduct, onQuantity: updateQuantity, onClearSearch: () => setSearch("") };
   const offerActions = {
     onActivate: (offer: Offer) => void changeOffer(offer, true),
     onSave: (offer: Offer) => void changeOffer(offer, false),
@@ -330,14 +343,30 @@ export default function MarketApp() {
         event.preventDefault();
         document.getElementById("market-content")?.focus();
       }}>Đến nội dung</a>
+      <div className="service-strip"><div className="container">
+        <span><Truck size={15} aria-hidden="true" /> Miễn phí giao hàng từ {formatMoney(FREE_DELIVERY_MINIMUM)}</span>
+        <a href="#don-hang"><ReceiptText size={14} aria-hidden="true" /> Theo dõi đơn hàng</a>
+      </div></div>
       <header className="site-header">
         <div className="container header-inner">
           <Brand />
+          <form className="market-search" role="search" onSubmit={(event) => {
+            event.preventDefault();
+            go("cua-hang");
+            searchInput.current?.blur();
+          }}>
+            <button type="submit" className="search-submit" aria-label="Tìm trong cửa hàng"><Search size={20} aria-hidden="true" /></button>
+            <input ref={searchInput} type="search" aria-label="Tìm sản phẩm" placeholder="Tìm sản phẩm…" value={search}
+              onChange={(event) => changeSearch(event.target.value)} />
+            {search && <button type="button" className="search-clear" aria-label="Xóa tìm kiếm" onClick={() => {
+              setSearch("");
+              searchInput.current?.focus();
+            }}><X size={16} aria-hidden="true" /></button>}
+          </form>
           <nav className="site-nav" aria-label="Điều hướng chính">
-            {navigation.map(([id, label]) => <a key={id} href={"#" + id} aria-current={page === id ? "page" : undefined}>{label}</a>)}
+            {navigation.map(([id, label]) => <a key={id} href={"#" + id} onClick={() => setSearch("")} aria-current={page === id ? "page" : undefined}>{label}</a>)}
           </nav>
           <div className="header-actions">
-            {page !== "trang-chu" && <button type="button" className="icon-button header-search" aria-label="Tìm sản phẩm" onClick={() => { go("cua-hang"); setSearchFocus((current) => current + 1); }}><Search size={22} strokeWidth={1.75} /></button>}
             <button type="button" className="icon-button notification-button" aria-label={unread ? "Thông báo · có ưu đãi mới" : "Thông báo"} onClick={openAlerts}><Bell size={22} strokeWidth={1.75} />{unread && <span />}</button>
             <button type="button" className={"header-account" + (member ? " is-member" : "")} aria-label={accountLabel} aria-haspopup="dialog" onClick={account}>
               <AccountIcon size={20} strokeWidth={1.8} aria-hidden="true" /><span>{accountLabel}</span>
@@ -349,12 +378,15 @@ export default function MarketApp() {
 
       <main className={"container main-content" + (page === "trang-chu" ? " home-content" : "")} id="market-content" tabIndex={-1}>
         {loadError && <div className="load-error" role="alert"><span>Đang gặp sự cố khi tải tài khoản.</span><button type="button" className="text-button underlined" onClick={retrySnapshot}>Thử lại</button></div>}
+        {page !== "trang-chu" && <nav aria-label="Đường dẫn" className="breadcrumbs">
+          <a href="#trang-chu">Trang chủ</a><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{pageTitles[page]}</span>
+        </nav>}
         {page === "trang-chu" && (
           <Home snapshot={snapshot} loading={loading} demoCatalog={demoCatalog}
             phoneAction={(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
             onMember={openMember} {...productActions} {...offerActions} />
         )}
-        {page === "cua-hang" && <Catalog demo={demoCatalog} focusSearch={searchFocus} {...productActions} />}
+        {page === "cua-hang" && <Catalog demo={demoCatalog} search={search} selected={route.selected} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} />}
         {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
@@ -370,9 +402,9 @@ export default function MarketApp() {
 
       <footer className="site-footer">
         <div className="container footer-inner">
-          <Brand footer />
-          <nav aria-label="Liên kết cuối trang"><a href="#cua-hang">Cửa hàng</a><a href="#uu-dai">Ưu đãi</a><a href="#tich-diem">Tích điểm</a><a href="#don-hang">Đơn hàng</a></nav>
-          {snapshot.demo && <span className="preview-label">Bản trải nghiệm · Dữ liệu mẫu</span>}
+          <div className="footer-identity"><Brand footer />{snapshot.demo && <span className="preview-label">Bản trải nghiệm · Dữ liệu mẫu</span>}</div>
+          <nav aria-label="Mua sắm"><strong>Mua sắm</strong><a href="#cua-hang">Cửa hàng</a><a href="#uu-dai">Phiếu ưu đãi</a><a href="#don-hang">Theo dõi đơn hàng</a></nav>
+          <nav aria-label="Thành viên"><strong>Thành viên</strong><button type="button" onClick={openMember}>Thẻ ANZ</button><a href="#tich-diem">Điểm tích lũy</a><a href="#the-le-tich-diem">Thể lệ tích điểm</a></nav>
         </div>
       </footer>
 
