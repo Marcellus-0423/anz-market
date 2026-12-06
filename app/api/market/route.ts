@@ -169,7 +169,7 @@ async function createOrder(raw: Record<string, unknown>, customerId: string, dem
     pointsBalance(customerId, demo),
     raw.autoApply === true && !code ? activatedOffers(customerId, demo) : [],
   ]);
-  const quote = getCheckoutQuote(cleanCart(raw.cart), raw.delivery, code, balance, activated);
+  const quote = getCheckoutQuote(cleanCart(raw.cart, demo), raw.delivery, code, balance, activated);
   if (!quote.lines.length) return problem("Giỏ hàng đang trống.");
   if (quote.offerError) return problem(quote.offerError);
   if ((typeof raw.expectedTotal === "number" && quote.total !== raw.expectedTotal)

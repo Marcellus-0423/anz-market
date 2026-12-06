@@ -11,24 +11,31 @@ export function Brand({ footer = false }: { footer?: boolean }) {
         <source media="(max-width: 700px)" srcSet="/market/anz-logo-mobile.svg" />
         <img src="/market/anz-logo-desktop.svg" alt="" width={101} height={70} />
       </picture>
-      <span className="brand-word">ANZ<span> MARKET</span></span>
+      <span className="brand-label">
+        <span className="brand-word">ANZ<span> MARKET</span></span>
+        {!footer && <small className="brand-kind" lang="hu">Vegyesbolt</small>}
+      </span>
     </a>
   );
 }
 
 export function ProductArt({ photo, name }: { photo: number; name?: string }) {
+  const vegyes = photo >= 8;
+  const columns = vegyes ? 2 : 4;
+  const tile = vegyes ? photo - 8 : photo;
   const style = {
-    "--catalog-x": ((photo % 4) * 100 / 3) + "%",
-    "--catalog-y": (photo >= 4 ? 100 : 0) + "%",
+    "--catalog-x": ((tile % columns) * 100 / (columns - 1)) + "%",
+    "--catalog-y": (tile >= columns ? 100 : 0) + "%",
   } as CSSProperties;
-  return <div className="product-art" style={style} role={name ? "img" : undefined} aria-label={name} aria-hidden={name ? undefined : true}><span /></div>;
+  return <div className={vegyes ? "product-art vegyes-art" : "product-art"} style={style} role={name ? "img" : undefined} aria-label={name} aria-hidden={name ? undefined : true}><span /></div>;
 }
 
 export function ProductMeasurement({ product, id }: { product: Product; id?: string }) {
+  const unitPrice = formatProductUnitPrice(product);
   return (
     <span className="product-measurement" id={id}>
       <span>{formatProductSize(product)}</span>
-      <span>{formatProductUnitPrice(product)}</span>
+      {unitPrice && <span>{unitPrice}</span>}
     </span>
   );
 }

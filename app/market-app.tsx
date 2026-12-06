@@ -23,7 +23,9 @@ const navigation = [
   ["uu-dai", "Ưu đãi", Ticket],
   ["tich-diem", "Tích điểm", Star],
 ] as const;
-const mobileNavigation = [navigation[0], navigation[1], ["member", "Thẻ ANZ", QrCode], navigation[2]] as const;
+const mobileNavigation = [
+  ["trang-chu", "Quầy hàng", Store], navigation[2], ["member", "Thẻ ANZ", QrCode], ["don-hang", "Đơn hàng", ReceiptText],
+] as const;
 
 const routes = [...navigation.map(([id]) => id), "dang-ky", "the-le-tich-diem", "don-hang", "thanh-toan", "quan-ly"];
 const cartKey = "anz-market-cart-v1";
@@ -59,7 +61,7 @@ export default function MarketApp() {
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [cart, setCart] = useState<Cart>({});
+  const [storedCart, setCart] = useState<Cart>({});
   const [cartReady, setCartReady] = useState(false);
   const [route, setRoute] = useState({ page: "trang-chu", selected: "" });
   const [modal, setModal] = useState<Modal>(null);
@@ -72,6 +74,8 @@ export default function MarketApp() {
   const push = usePhoneNotifications(app, !!snapshot.member);
   const snapshotRequest = useRef<AbortController | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const demoCatalog = !loading && !loadError && snapshot.demo;
+  const cart = demoCatalog ? storedCart : cleanCart(storedCart, false);
   const totalQuantity = Object.values(cart).reduce((total, amount) => total + amount, 0);
   const unread = offers.some((offer) => !snapshot.readOffers.includes(offer.code));
 
@@ -138,11 +142,11 @@ export default function MarketApp() {
   useEffect(() => {
     if (!cartReady) return;
     try {
-      localStorage.setItem(cartKey, JSON.stringify(cart));
+      localStorage.setItem(cartKey, JSON.stringify(storedCart));
     } catch {
       // The cart stays available in memory.
     }
-  }, [cart, cartReady]);
+  }, [storedCart, cartReady]);
 
   useEffect(() => {
     if (!cartReady) return;
@@ -333,7 +337,7 @@ export default function MarketApp() {
             {navigation.map(([id, label]) => <a key={id} href={"#" + id} aria-current={page === id ? "page" : undefined}>{label}</a>)}
           </nav>
           <div className="header-actions">
-            <button type="button" className="icon-button header-search" aria-label="Tìm sản phẩm" onClick={() => { go("cua-hang"); setSearchFocus((current) => current + 1); }}><Search size={22} strokeWidth={1.75} /></button>
+            {page !== "trang-chu" && <button type="button" className="icon-button header-search" aria-label="Tìm sản phẩm" onClick={() => { go("cua-hang"); setSearchFocus((current) => current + 1); }}><Search size={22} strokeWidth={1.75} /></button>}
             <button type="button" className="icon-button notification-button" aria-label={unread ? "Thông báo · có ưu đãi mới" : "Thông báo"} onClick={openAlerts}><Bell size={22} strokeWidth={1.75} />{unread && <span />}</button>
             <button type="button" className={"header-account" + (member ? " is-member" : "")} aria-label={accountLabel} aria-haspopup="dialog" onClick={account}>
               <AccountIcon size={20} strokeWidth={1.8} aria-hidden="true" /><span>{accountLabel}</span>
@@ -345,11 +349,12 @@ export default function MarketApp() {
 
       <main className={"container main-content" + (page === "trang-chu" ? " home-content" : "")} id="market-content" tabIndex={-1}>
         {loadError && <div className="load-error" role="alert"><span>Đang gặp sự cố khi tải tài khoản.</span><button type="button" className="text-button underlined" onClick={retrySnapshot}>Thử lại</button></div>}
-        {page === "trang-chu" && <>
-          {(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
-          <Home snapshot={snapshot} loading={loading} onMember={openMember} {...productActions} {...offerActions} />
-        </>}
-        {page === "cua-hang" && <Catalog focusSearch={searchFocus} {...productActions} />}
+        {page === "trang-chu" && (
+          <Home snapshot={snapshot} loading={loading} demoCatalog={demoCatalog}
+            phoneAction={(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
+            onMember={openMember} {...productActions} {...offerActions} />
+        )}
+        {page === "cua-hang" && <Catalog demo={demoCatalog} focusSearch={searchFocus} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} />}
         {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
@@ -377,7 +382,7 @@ export default function MarketApp() {
             <span className="mobile-tab-icon"><Icon size={20} strokeWidth={2} /></span><span>{label}</span>
           </button>
         ) : (
-          <a key={id} href={"#" + id} aria-current={page === id ? "page" : undefined} onClick={() => setModal(null)}>
+          <a key={id} href={"#" + id} aria-current={page === id || (id === "trang-chu" && page === "cua-hang") ? "page" : undefined} onClick={() => setModal(null)}>
             <span className="mobile-tab-icon"><Icon size={20} strokeWidth={1.85} /></span><span>{label}</span>
           </a>
         ))}

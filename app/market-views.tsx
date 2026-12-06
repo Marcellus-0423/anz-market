@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  BadgeCheck, Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, Croissant, FileText,
-  Gift, LayoutGrid, Leaf, LockKeyhole, LogIn, Milk, Package, Plus, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRoundPlus, X,
+  BadgeCheck, Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, Cookie, CupSoda, FileText,
+  Gift, House, Leaf, LockKeyhole, LogIn, NotebookPen, Package, Plus, QrCode, ReceiptText, Search, ShoppingBag, SprayCan, Star, Store, Ticket, Truck, UserRoundPlus, X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  categories, DEMO_POINTS, formatDate, formatMoney, formatNumber, normalizeSearch, offers, orderStatus, POINTS_GOAL,
-  POINTS_SPEND, products, type Category, type CustomerOrder, type MarketSnapshot, type Offer, type Product,
+  categories, DEMO_POINTS, formatDate, formatMoney, formatNumber, marketProducts, normalizeSearch, offers, orderStatus, POINTS_GOAL,
+  POINTS_SPEND, type Category, type CustomerOrder, type MarketSnapshot, type Offer, type Product,
 } from "../lib/market";
 import { MemberOverview } from "./market-member";
 import { EmptyState, PointsProgress, ProductArt, ProductMeasurement, Totals } from "./market-ui";
@@ -16,13 +16,15 @@ type ProductActions = { onProduct: (product: Product) => void; onAdd: (product: 
 type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer) => void; onUse: (offer: Offer) => void; pending: string };
 
 export const offerIcons = { leaf: Leaf, truck: Truck, gift: Gift };
-const categoryIcons = { all: LayoutGrid, produce: Leaf, drinks: Milk, bakery: Croissant, pantry: Package };
+const categoryIcons = { food: Package, snacks: Cookie, drinks: CupSoda, cleaning: SprayCan, home: House, stationery: NotebookPen };
 
-export function Home({ snapshot, loading, onMember, onProduct, onAdd, ...offerActions }: {
-  snapshot: MarketSnapshot; loading: boolean; onMember: () => void;
+export function Home({ snapshot, loading, demoCatalog, phoneAction, onMember, onProduct, onAdd, ...offerActions }: {
+  snapshot: MarketSnapshot; loading: boolean; demoCatalog: boolean; phoneAction: ReactNode; onMember: () => void;
 } & ProductActions & OfferActions) {
   return (
     <>
+      <Catalog featured demo={demoCatalog} onProduct={onProduct} onAdd={onAdd} />
+      {phoneAction}
       <div className="home-member-grid">
         <MemberOverview snapshot={snapshot} loading={loading} onCard={onMember} />
         <section className="home-coupons" aria-labelledby="home-coupons-title">
@@ -35,63 +37,82 @@ export function Home({ snapshot, loading, onMember, onProduct, onAdd, ...offerAc
           </div>
         </section>
       </div>
-      <section className="hero">
-        <img className="hero-photo" src="/market/hero.webp" alt="" fetchPriority="high" width={1536} height={1024} />
-        <div className="hero-content">
-          <h1>Đi chợ tiện.<br /><em>Tích điểm vui.</em></h1>
-          <p>Chọn món bạn cần, đặt hàng dễ dàng và tích điểm qua mỗi đơn mua sắm.</p>
-          <div className="hero-actions">
-            <a className="button button-accent" href="#cua-hang"><ShoppingBag size={18} /> Mua sắm ngay</a>
-            <a className="button button-outline hero-points" href="#tich-diem">{snapshot.member ? "Xem điểm của tôi" : "Xem cách tích điểm"}</a>
-          </div>
-        </div>
-      </section>
-
-      <Catalog featured onProduct={onProduct} onAdd={onAdd} />
     </>
   );
 }
 
-export function Catalog({ onProduct, onAdd, featured = false, focusSearch = 0 }: ProductActions & { featured?: boolean; focusSearch?: number }) {
-  const [category, setCategory] = useState<Category>("all");
+export function Catalog({ onProduct, onAdd, demo, featured = false, focusSearch = 0 }: ProductActions & {
+  demo: boolean; featured?: boolean; focusSearch?: number;
+}) {
+  const [category, setCategory] = useState<Category | "all">("all");
   const [search, setSearch] = useState("");
+  const [showNew, setShowNew] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const inventory = marketProducts(demo);
+  const availableCategories = categories.filter(({ sections }) =>
+    inventory.some((product) => sections.some((section) => section === product.category)));
+  const selected = availableCategories.find(({ id }) => id === category);
   const searchTerm = normalizeSearch(search);
-  const matches = products.filter((product) => (category === "all" || product.category === category)
-    && normalizeSearch(product.name).includes(searchTerm));
-  const shown = featured && category === "all" ? matches.slice(0, 4) : matches;
+  const matches = inventory.filter((product) =>
+    (!selected || selected.sections.some((section) => section === product.category))
+    && normalizeSearch(product.name + " " + (product.searchTerms ?? "")).includes(searchTerm));
+  const discounted = inventory.filter((product) => product.before);
+  const arrivals = inventory.filter((product) => product.newArrival);
+  const showHighlights = featured && !selected && !searchTerm;
+  const showArrivals = showNew && arrivals.length > 0;
+  const highlights = showArrivals ? arrivals : discounted;
+  const shown = showHighlights ? (highlights.length ? highlights : inventory).slice(0, 4) : matches;
+  let title = "Tất cả sản phẩm";
+  if (searchTerm) title = "Kết quả tìm kiếm";
+  else if (selected) title = selected.name;
+  else if (showHighlights) title = showArrivals ? "Hàng mới về" : discounted.length ? "Ưu đãi tuần này" : "Sản phẩm nổi bật";
 
   useEffect(() => {
     if (focusSearch) input.current?.focus();
   }, [focusSearch]);
 
-  const filterBar = (
-    <div className="category-bar" aria-label="Danh mục sản phẩm">
-      {categories.map(({ id, name }) => {
-        const Icon = categoryIcons[id];
-        return <button type="button" className="category-chip" key={id} aria-pressed={category === id} onClick={() => setCategory(id)}><Icon size={17} />{name}</button>;
-      })}
-    </div>
-  );
-
   return (
     <section className={featured ? "catalog featured-catalog" : "catalog page-section"} aria-labelledby="catalog-title">
-      {featured ? (
-        <div className="section-heading">
-          <h2 id="catalog-title">Gợi ý cho giỏ hàng</h2>
-          <a className="text-button underlined" href="#cua-hang">Xem tất cả</a>
+      <div className={featured ? "storefront-search" : "section-heading catalog-heading"}>
+        <h1 id="catalog-title" className={featured ? "visually-hidden" : undefined}>{featured ? "Tạp hóa ANZ MARKET" : "Cửa hàng"}</h1>
+        <div className="search-field">
+          <Search size={20} aria-hidden="true" />
+          <input ref={input} type="search" value={search} onChange={(event) => {
+            setSearch(event.target.value);
+            if (featured) setCategory("all");
+          }} placeholder="Tìm sản phẩm" aria-label="Tìm sản phẩm" />
+          {search && <button className="icon-button" type="button" aria-label="Xóa tìm kiếm" onClick={() => { setSearch(""); input.current?.focus(); }}><X size={17} /></button>}
         </div>
-      ) : (
-        <div className="section-heading catalog-heading">
-          <div><h1 id="catalog-title">Cửa hàng</h1><p>Tìm món bạn cần rồi thêm vào giỏ hàng.</p></div>
-          <div className="search-field">
-            <Search size={20} aria-hidden="true" />
-            <input ref={input} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm sản phẩm" aria-label="Tìm sản phẩm" />
-            {search && <button className="icon-button" type="button" aria-label="Xóa tìm kiếm" onClick={() => { setSearch(""); input.current?.focus(); }}><X size={17} /></button>}
-          </div>
+      </div>
+      <div className="storefront-categories">
+        <div className="section-heading storefront-heading">
+          <h2 id="storefront-categories-title">Danh mục</h2>
+          {featured ? <a className="text-button storefront-control" href="#cua-hang">Tất cả</a>
+            : <button className="text-button storefront-control" type="button" aria-pressed={!selected} onClick={() => setCategory("all")}>Tất cả</button>}
         </div>
-      )}
-      {filterBar}
+        <div className="storefront-shelves" role="group" aria-labelledby="storefront-categories-title">
+          {availableCategories.map(({ id, name }) => {
+            const Icon = categoryIcons[id];
+            return (
+              <button type="button" key={id} data-category={id} className="storefront-shelf" aria-pressed={selected?.id === id} onClick={() => {
+                setCategory(selected?.id === id ? "all" : id);
+                if (featured) setSearch("");
+              }}>
+                <span className="storefront-shelf-icon"><Icon size={20} aria-hidden="true" /></span>
+                <span>{name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="section-heading storefront-heading storefront-product-heading">
+        <h2 aria-live="polite">{title}</h2>
+        {showHighlights && arrivals.length > 0 && (
+          <button type="button" className="button button-outline storefront-control" onClick={() => setShowNew((current) => !current)}>
+            {showArrivals ? "Ưu đãi tuần này" : "Hàng mới về"}
+          </button>
+        )}
+      </div>
       {shown.length ? (
         <div className="product-grid">
           {shown.map((product) => (
@@ -111,7 +132,9 @@ export function Catalog({ onProduct, onAdd, featured = false, focusSearch = 0 }:
             </article>
           ))}
         </div>
-      ) : <EmptyState title="Chưa tìm thấy sản phẩm" detail="Thử tên sản phẩm khác hoặc xem tất cả danh mục." icon="search" action={<button className="button button-outline" onClick={() => { setSearch(""); setCategory("all"); }}>Xem tất cả sản phẩm</button>} />}
+      ) : <EmptyState title="Chưa tìm thấy sản phẩm" detail="Thử tên sản phẩm khác hoặc xem tất cả danh mục." icon="search" action={featured
+        ? <a className="button button-outline" href="#cua-hang">Xem tất cả sản phẩm</a>
+        : <button className="button button-outline" type="button" onClick={() => { setSearch(""); setCategory("all"); }}>Xem tất cả sản phẩm</button>} />}
     </section>
   );
 }
@@ -196,7 +219,7 @@ export function Rewards({ snapshot, loading, signIn, onMember }: { snapshot: Mar
               <PointsProgress points={points} />
               <div className="rewards-actions">
                 <button type="button" className="button button-accent" onClick={onMember}><QrCode size={18} /> Mở thẻ</button>
-                <a className="button button-light-outline" href="#uu-dai"><Gift size={18} /> Xem ưu đãi</a>
+                <a className="button button-outline" href="#uu-dai"><Gift size={18} /> Xem ưu đãi</a>
               </div>
             </>
           ) : (
@@ -204,7 +227,7 @@ export function Rewards({ snapshot, loading, signIn, onMember }: { snapshot: Mar
               <p className="rewards-message">Tham gia chương trình để tích điểm. Đăng nhập để xem số dư và lịch sử của bạn.</p>
               <div className="rewards-actions">
                 <a className="button button-accent" href="#dang-ky"><UserRoundPlus size={18} /> Đăng ký thành viên</a>
-                <a className="button button-light-outline" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập</a>
+                <a className="button button-outline" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập</a>
               </div>
             </>
           )}
