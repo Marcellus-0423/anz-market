@@ -25,7 +25,7 @@ const navigation = [
   ["tich-diem", "Tích điểm", Star],
 ] as const;
 const mobileNavigation = [
-  ["trang-chu", "Quầy hàng", Store], navigation[2], ["member", "Thẻ ANZ", QrCode], ["don-hang", "Đơn hàng", ReceiptText],
+  ["trang-chu", "Quầy hàng", Store], navigation[2], ["member", "Thẻ điểm", QrCode], ["don-hang", "Đơn hàng", ReceiptText],
 ] as const;
 const pageTitles: Record<string, string> = {
   "cua-hang": "Cửa hàng", "uu-dai": "Ưu đãi", "tich-diem": "Tích điểm", "dang-ky": "Thông tin thành viên",
@@ -448,8 +448,8 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
 
       <nav className="mobile-tabs" aria-label="Điều hướng trên điện thoại">
         {mobileNavigation.map(([id, label, Icon]) => id === "member" ? (
-          <button key={id} type="button" className={"mobile-member-tab" + (page === "tich-diem" ? " mobile-current" : "")} onClick={openMember}>
-            <span className="mobile-tab-icon"><Icon size={20} strokeWidth={2} /></span><span>{label}</span>
+          <button key={id} type="button" className={"mobile-member-tab" + (page === "tich-diem" ? " mobile-current" : "")} aria-haspopup="dialog" onClick={openMember}>
+            <span className="mobile-tab-icon"><Icon size={20} strokeWidth={2} aria-hidden="true" /></span><span>{label}</span>
           </button>
         ) : (
           <a key={id} href={"#" + id} aria-current={page === id || (id === "trang-chu" && page === "cua-hang") ? "page" : undefined} onClick={() => setModal(null)}>

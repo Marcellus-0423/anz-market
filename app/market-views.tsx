@@ -23,6 +23,7 @@ export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, 
   return (
     <>
       <div className="storefront-intro">
+        <MemberOverview snapshot={snapshot} loading={loading} onCard={onMember} />
         <section className="market-promo" aria-labelledby="market-promo-title">
           <picture className="promo-picture">
             <source media="(max-width: 700px)" srcSet="/market/hero-small.webp" />
@@ -45,7 +46,6 @@ export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, 
           </div>
         </section>
         <Catalog featured cart={cart} onProduct={onProduct} onAdd={onAdd} onQuantity={onQuantity} onClearSearch={onClearSearch} />
-        <MemberOverview snapshot={snapshot} loading={loading} onCard={onMember} />
       </div>
       <section className="home-coupons" aria-labelledby="home-coupons-title">
         <div className="shelf-heading">

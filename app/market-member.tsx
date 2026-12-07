@@ -3,7 +3,7 @@
 import { CreditCard, LogIn, Printer, QrCode, ReceiptText, Star, Ticket, UserRoundPlus } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { useEffect, useState, type FormEvent } from "react";
-import { formatDate, formatMoney, formatNumber, MEMBER_CODE_PATTERN, offers, POINTS_SPEND, type CustomerOrder, type MarketSnapshot } from "../lib/market";
+import { formatDate, formatMoney, formatNumber, MEMBER_CODE_PATTERN, offers, type CustomerOrder, type MarketSnapshot } from "../lib/market";
 import { marketRequest, requestError } from "../lib/market-client";
 import { PointsProgress, Totals } from "./market-ui";
 
@@ -14,7 +14,7 @@ export function MemberOverview({ snapshot, loading, onCard }: {
     <section className="loyalty-pass" aria-labelledby="home-member-title">
       <div className="pass-art" aria-hidden="true"><div className="printed-pass"><span>ANZ</span><Star size={15} strokeWidth={2.2} /></div></div>
       <div className="pass-copy">
-        <h2 id="home-member-title"><CreditCard aria-hidden="true" size={20} /> Thẻ thành viên ANZ</h2>
+        <h2 id="home-member-title"><CreditCard aria-hidden="true" size={20} /> Thẻ điểm ANZ</h2>
         {loading ? <p className="member-overview-message" role="status">Đang kiểm tra đăng nhập…</p> : snapshot.member ? (
           <div className="member-overview-balance">
             <p className="member-overview-points">
@@ -22,17 +22,11 @@ export function MemberOverview({ snapshot, loading, onCard }: {
             </p>
             <PointsProgress points={snapshot.points} compact />
           </div>
-        ) : <p className="member-overview-message">Tích 1 điểm cho mỗi <strong>{formatMoney(POINTS_SPEND)}</strong> tiền hàng sau giảm giá.</p>}
+        ) : <p className="member-overview-message">Đăng nhập để xem điểm.</p>}
       </div>
-      {!loading && (snapshot.member ? (
-        <button type="button" className="button button-accent member-overview-action" aria-haspopup="dialog" onClick={onCard}>
-          <QrCode size={18} aria-hidden="true" /> Mở thẻ
-        </button>
-      ) : (
-        <a className="button button-accent member-overview-action" href="#dang-ky" aria-label="Đăng ký thành viên">
-          <UserRoundPlus size={17} aria-hidden="true" /> Đăng ký
-        </a>
-      ))}
+      <button type="button" className="button button-accent member-overview-action" aria-haspopup="dialog" onClick={onCard}>
+        <QrCode size={18} aria-hidden="true" /> Mở thẻ
+      </button>
     </section>
   );
 }

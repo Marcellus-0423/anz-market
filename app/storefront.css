@@ -220,9 +220,9 @@
 }
 
 @media (max-width: 900px) {
-  .storefront-intro { grid-template-columns: minmax(0,1fr); grid-template-areas: "promo" "catalog" "pass"; }
+  .storefront-intro { grid-template-columns: minmax(0,1fr); grid-template-areas: "pass" "promo" "catalog"; }
   .market-promo { min-height: 270px; }
-  .loyalty-pass { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 16px; align-items: center; margin-top: 24px; padding: 13px 20px; border-radius: 15px; }
+  .loyalty-pass { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 16px; align-items: center; margin-bottom: 14px; padding: 13px 20px; border-radius: 15px; }
   .loyalty-pass::before { display: none; }
   .pass-art { width: 54px; height: 34px; margin: 0 0 0 4px; }
   .printed-pass, .pass-art::before { border-radius: 5px; }
@@ -275,7 +275,7 @@
   .printed-pass svg { display: none; }
   .pass-copy h2 { font-size: .94rem; line-height: 1.3; }
   .member-overview-message { font-size: .76rem; line-height: 1.4; }
-  .member-overview-action { font-size: .8rem; padding: 6px 10px; }
+  .member-overview-action { padding: 6px 10px; }
   .member-overview-action svg { display: none; }
   .loyalty-pass .points-progress { display: none; }
   .aisles, .product-shelf, .home-coupons { margin-top: 17px; }
