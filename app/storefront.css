@@ -158,7 +158,7 @@
 .product-dialog-bottom .add-button {
   border: 1px solid var(--brand-dark);
   color: var(--on-brand);
-  background-color: var(--brand);
+  background-color: var(--brand-dark);
   background-image: radial-gradient(ellipse at right bottom,
     transparent 23%, rgb(255 255 255 / 18%) 24% 26%,
     transparent 27% 44%, rgb(255 255 255 / 14%) 45% 47%,
@@ -172,7 +172,7 @@
 .product-bottom .quantity .add-button:hover:not(:disabled),
 .product-dialog-bottom .add-button:hover:not(:disabled) { background-color: var(--brand-hover); }
 .product-bottom .quantity .add-button:active:not(:disabled),
-.product-dialog-bottom .add-button:active:not(:disabled) { background-color: var(--brand-dark); }
+.product-dialog-bottom .add-button:active:not(:disabled) { background-color: #10274f; }
 .product-shelf > .empty-state, .orders-page > .empty-state { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
 .coupon-rail { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 15px; }
 .coupon-rail .coupon-compact { display: grid; grid-template-columns: 35% minmax(0, 1fr); overflow: hidden; }
