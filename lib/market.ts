@@ -1,26 +1,49 @@
 import catalog from "./market-products.json";
 
-export const categories = [
-  { id: "food", name: "Thực phẩm", sections: ["produce", "bakery", "dairy", "pantry"] },
-  { id: "snacks", name: "Bánh kẹo & ăn vặt", sections: ["snacks"] },
-  { id: "drinks", name: "Đồ uống", sections: ["drinks"] },
-  { id: "coffee", name: "Trà & cà phê", sections: ["coffee"] },
-  { id: "care", name: "Chăm sóc cá nhân", sections: ["care", "oral"] },
-  { id: "cleaning", name: "Giặt giũ & tẩy rửa", sections: ["cleaning"] },
-  { id: "beauty", name: "Mỹ phẩm & nước hoa", sections: ["beauty"] },
-  { id: "paper", name: "Giấy & khăn", sections: ["paper"] },
-  { id: "home", name: "Gia dụng", sections: ["home", "fragrance"] },
-  { id: "alcohol", name: "Bia & rượu", sections: ["alcohol"] },
-  { id: "baby", name: "Mẹ & bé", sections: ["baby"] },
-  { id: "health", name: "Chăm sóc sức khỏe", sections: ["health"] },
-  { id: "pet", name: "Thú cưng", sections: ["pet"] },
-  { id: "electronics", name: "Đồ điện & pin", sections: ["electronics"] },
-  { id: "stationery", name: "Văn phòng phẩm", sections: ["stationery"] },
-  { id: "toys", name: "Đồ chơi", sections: ["toys"] },
+export const categoryGroups = [
+  {
+    id: "groceries", name: "Thực phẩm & ăn vặt", children: [
+      { id: "food", name: "Thực phẩm", sections: ["produce", "bakery", "dairy", "pantry"] },
+      { id: "snacks", name: "Bánh kẹo & ăn vặt", sections: ["snacks"] },
+    ],
+  },
+  {
+    id: "beverages", name: "Đồ uống", children: [
+      { id: "drinks", name: "Nước giải khát", sections: ["drinks"] },
+      { id: "coffee", name: "Trà & cà phê", sections: ["coffee"] },
+      { id: "alcohol", name: "Bia & rượu", sections: ["alcohol"] },
+    ],
+  },
+  {
+    id: "health-and-beauty", name: "Sức khỏe & làm đẹp", children: [
+      { id: "care", name: "Chăm sóc cá nhân", sections: ["care", "oral"] },
+      { id: "beauty", name: "Mỹ phẩm & nước hoa", sections: ["beauty"] },
+      { id: "health", name: "Chăm sóc sức khỏe", sections: ["health"] },
+    ],
+  },
+  {
+    id: "household", name: "Nhà cửa & đồ dùng", children: [
+      { id: "home", name: "Gia dụng", sections: ["home", "fragrance"] },
+      { id: "cleaning", name: "Giặt giũ & tẩy rửa", sections: ["cleaning"] },
+      { id: "paper", name: "Giấy & khăn", sections: ["paper"] },
+      { id: "electronics", name: "Đồ điện & pin", sections: ["electronics"] },
+      { id: "stationery", name: "Văn phòng phẩm", sections: ["stationery"] },
+    ],
+  },
+  {
+    id: "family", name: "Mẹ, bé & đồ chơi", children: [
+      { id: "baby", name: "Mẹ & bé", sections: ["baby"] },
+      { id: "toys", name: "Đồ chơi", sections: ["toys"] },
+    ],
+  },
+  {
+    id: "pets", name: "Thú cưng", children: [
+      { id: "pet", name: "Thú cưng", sections: ["pet"] },
+    ],
+  },
 ] as const;
 
-export type Category = typeof categories[number]["id"];
-type ProductCategory = typeof categories[number]["sections"][number];
+type ProductCategory = typeof categoryGroups[number]["children"][number]["sections"][number];
 
 const metricUnits = { g: "kg", ml: "L" } as const;
 

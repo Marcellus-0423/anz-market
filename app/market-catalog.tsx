@@ -1,10 +1,10 @@
 "use client";
 
 import { Check, ChevronDown, SlidersHorizontal, Tag } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  categories, formatMoney, formatNumber, normalizeSearch, products,
-  type Cart, type Category, type Product,
+  categoryGroups, formatMoney, formatNumber, normalizeSearch, products,
+  type Cart, type Product,
 } from "../lib/market";
 import { EmptyState, ProductArt, ProductMeasurement, Quantity } from "./market-ui";
 
@@ -15,49 +15,84 @@ export type ProductActions = {
   onQuantity: (id: string, quantity: number) => void;
 };
 
-const coverTiles: Record<Category, number> = {
-  food: 0, snacks: 1, drinks: 2, coffee: 3,
-  care: 4, cleaning: 5, beauty: 6, paper: 7,
-  home: 8, alcohol: 9, baby: 10, health: 11,
-  pet: 12, electronics: 13, stationery: 14, toys: 15,
+const coverTiles: Record<typeof categoryGroups[number]["id"], number> = {
+  groceries: 0, beverages: 2, "health-and-beauty": 6, household: 8, family: 10, pets: 12,
 };
 
-const aisles = categories.flatMap((category) => {
-  const count = products.filter((product) => category.sections.some((section) => section === product.category)).length;
-  return count ? [{ ...category, count }] : [];
-});
 const discounted = products.filter((product) => product.before);
 const arrivals = products.filter((product) => product.newArrival);
+const sectionCounts = new Map<Product["category"], number>();
 const nameCounts = new Map<string, number>();
-for (const { name } of products) {
+for (const { name, category } of products) {
   const key = normalizeSearch(name);
   nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
+  sectionCounts.set(category, (sectionCounts.get(category) ?? 0) + 1);
 }
+
+const groups = categoryGroups.flatMap(({ id, name, children }) => {
+  const subcategories = children.map((child) => ({
+    ...child,
+    count: child.sections.reduce((total, section) => total + (sectionCounts.get(section) ?? 0), 0),
+  })).filter((child) => child.count > 0);
+  return subcategories.length ? [{
+    id,
+    name,
+    subcategories,
+    sections: subcategories.flatMap(({ sections }) => [...sections]),
+    count: subcategories.reduce((total, child) => total + child.count, 0),
+  }] : [];
+});
+type CatalogGroup = typeof groups[number];
+
 const PAGE_SIZE = 24;
 
-function CategoryMenu({ selected, onClearSearch, featured }: {
-  selected: string; onClearSearch?: () => void; featured: boolean;
+function CategoryMenu({ group, subcategory, onClearSearch, featured }: {
+  group?: CatalogGroup; subcategory?: string; onClearSearch: () => void; featured: boolean;
 }) {
+  const rail = useRef<HTMLElement>(null);
+  const groupId = group?.id;
+
+  useEffect(() => {
+    const container = rail.current;
+    const active = container?.querySelector(".aisle[aria-current]");
+    if (!container || !active) return;
+    const card = active.getBoundingClientRect();
+    const bounds = container.getBoundingClientRect();
+    if (card.left < bounds.left || card.right > bounds.right) {
+      container.scrollLeft += card.left - bounds.left - parseFloat(getComputedStyle(container).paddingLeft);
+    }
+  }, [groupId]);
+
   return (
     <section className="aisles" aria-labelledby="aisle-heading">
       <div className="shelf-heading">
         <h2 id="aisle-heading">Danh mục</h2>
         <a className="section-link" href="#cua-hang" onClick={onClearSearch}>{featured ? "Xem cửa hàng" : "Tất cả danh mục"}</a>
       </div>
-      <div className="aisle-grid">
-        {aisles.map(({ id, name, count }) => {
+      <nav className="aisle-grid" ref={rail} aria-label="Danh mục chính">
+        {groups.map(({ id, name, count }) => {
           const tile = coverTiles[id];
           const backgroundPosition = (tile % 4) * 100 / 3 + "% " + Math.floor(tile / 4) * 100 / 3 + "%";
           return (
             <a key={id} className="aisle" data-category={id} href={"#cua-hang/" + id}
-              aria-current={selected === id ? "true" : undefined} onClick={onClearSearch}>
+              aria-current={groupId === id ? "true" : undefined} onClick={onClearSearch}>
               <span className="aisle-image" style={{ backgroundPosition }} aria-hidden="true" />
               <span className="aisle-label"><strong>{name}</strong><small>{formatNumber(count)} sản phẩm</small></span>
-              {selected === id && <span className="aisle-check" aria-hidden="true"><Check size={14} strokeWidth={2.5} /></span>}
+              {groupId === id && <span className="aisle-check" aria-hidden="true"><Check size={14} strokeWidth={2.5} /></span>}
             </a>
           );
         })}
-      </div>
+      </nav>
+      {group && group.subcategories.length > 1 && (
+        <nav className="subcategory-nav" aria-label={"Danh mục con của " + group.name}>
+          <a className="category-chip" href={"#cua-hang/" + group.id}
+            aria-current={subcategory ? undefined : "page"} onClick={onClearSearch}>Tất cả</a>
+          {group.subcategories.map(({ id, name }) => (
+            <a key={id} className="category-chip" href={"#cua-hang/" + id}
+              aria-current={subcategory === id ? "page" : undefined} onClick={onClearSearch}>{name}</a>
+          ))}
+        </nav>
+      )}
     </section>
   );
 }
@@ -121,26 +156,28 @@ export function Catalog({ featured = false, search = "", selected = "", onClearS
 }) {
   const [sort, setSort] = useState("suggested");
   const [showNew, setShowNew] = useState(false);
-  const aisle = aisles.find(({ id }) => id === selected);
+  const group = groups.find(({ id, subcategories }) => id === selected || subcategories.some((child) => child.id === selected));
+  const subcategory = group?.subcategories.find(({ id }) => id === selected);
+  const sections = subcategory?.sections ?? group?.sections;
   const term = normalizeSearch(search);
   const showingNew = showNew && arrivals.length > 0;
   const highlights = showingNew ? arrivals : discounted;
   const items = useMemo(() => {
     if (featured) return (highlights.length ? highlights : products).slice(0, 4);
     const matches = products.filter((product) =>
-      (!aisle || aisle.sections.some((section) => section === product.category)) &&
+      (!sections || sections.some((section) => section === product.category)) &&
       (!term || normalizeSearch([product.name, product.id, product.barcode, product.searchTerms].join(" ")).includes(term)));
     if (sort === "price-up") matches.sort((a, b) => a.price - b.price);
     if (sort === "price-down") matches.sort((a, b) => b.price - a.price);
     return matches;
-  }, [aisle, featured, highlights, sort, term]);
+  }, [sections, featured, highlights, sort, term]);
   const shelfTitle = showingNew ? "Hàng mới về" : discounted.length ? "Ưu đãi tuần này" : "Sản phẩm nổi bật";
-  const resultsTitle = term ? "Kết quả tìm kiếm" : aisle?.name ?? "Tất cả sản phẩm";
+  const resultsTitle = term ? "Kết quả tìm kiếm" : subcategory?.name ?? group?.name ?? "Tất cả sản phẩm";
 
   return (
     <div className={featured ? "catalog featured-catalog" : "catalog page-section"}>
       {!featured && <div className="section-heading catalog-heading"><h1>Cửa hàng</h1></div>}
-      <CategoryMenu selected={selected} featured={featured} onClearSearch={onClearSearch} />
+      <CategoryMenu group={group} subcategory={subcategory?.id} featured={featured} onClearSearch={onClearSearch} />
       <section className="product-shelf" aria-labelledby="product-heading">
         <div className="shelf-heading products-heading">
           <div className="shelf-title">
