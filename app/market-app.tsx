@@ -525,7 +525,15 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
             <ProductArt photo={modal.photo} name={modal.name} />
             <ProductMeasurement product={modal} />
             <p className="muted">Mã hàng {modal.id} · Mã vạch {modal.barcode}</p>
-            <div className="product-dialog-bottom"><span className="product-prices"><strong>{formatMoney(modal.price)}</strong>{modal.before && <del>{formatMoney(modal.before)}</del>}</span><button className="button button-primary" type="button" onClick={() => { addProduct(modal); setModal(null); }}><ShoppingBag size={18} /> Thêm vào giỏ</button></div>
+            <div className="product-dialog-bottom">
+              <span className="product-prices">
+                <strong>{formatMoney(modal.price)}</strong>
+                {modal.before && <del>{formatMoney(modal.before)}</del>}
+              </span>
+              <button className="button add-button" type="button" onClick={() => { addProduct(modal); setModal(null); }}>
+                <ShoppingBag size={18} aria-hidden="true" /> Thêm vào giỏ
+              </button>
+            </div>
           </div>
         </Dialog>
       )}
