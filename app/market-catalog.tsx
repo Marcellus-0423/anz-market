@@ -134,22 +134,27 @@ function ProductCard({ product, quantity, onProduct, onAdd, onQuantity }: {
 } & Omit<ProductActions, "cart">) {
   const discount = product.before ? Math.round((1 - product.price / product.before) * 100) : 0;
   const hasSharedName = (nameCounts.get(normalizeSearch(product.name)) ?? 0) > 1;
+  const hasMeasurement = Boolean(product.size || product.packaging !== "1 đơn vị");
+  const accessibleName = hasSharedName ? product.name + ", mã hàng " + product.id : product.name;
+  const priceId = "product-price-" + product.id;
+  const measurementId = "product-measurement-" + product.id;
   return (
     <article className="product-card">
       <button type="button" className="product-link" onClick={() => onProduct(product)}
-        aria-label={"Xem " + product.name + (hasSharedName ? ", mã hàng " + product.id : "")} aria-describedby={"product-measurement-" + product.id}>
+        aria-label={"Xem " + accessibleName} aria-describedby={hasMeasurement ? priceId + " " + measurementId : priceId}>
         <ProductArt photo={product.photo} />
         {discount > 0 ? <span className="product-sale">−{discount}%</span>
           : product.newArrival && <span className="product-new">Hàng mới</span>}
         <span className="product-info">
           <strong>{product.name}</strong>
-          {hasSharedName && <small className="muted">{product.id}</small>}
-          <ProductMeasurement product={product} id={"product-measurement-" + product.id} />
+          {hasSharedName && <small className="product-sku">{product.id}</small>}
+          {hasMeasurement && <ProductMeasurement product={product} id={measurementId} />}
         </span>
       </button>
       <div className="product-bottom">
-        <div className="product-prices"><strong>{formatMoney(product.price)}</strong>{product.before && <del>{formatMoney(product.before)}</del>}</div>
-        <Quantity name={product.name} value={quantity} onFirstAdd={() => onAdd(product)} onChange={(value) => onQuantity(product.id, value)} />
+        <div className="product-prices" id={priceId}><strong>{formatMoney(product.price)}</strong>{product.before && <del>{formatMoney(product.before)}</del>}</div>
+        <Quantity name={accessibleName} value={quantity} addLabel="Thêm vào giỏ"
+          onFirstAdd={() => onAdd(product)} onChange={(value) => onQuantity(product.id, value)} />
       </div>
     </article>
   );

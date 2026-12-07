@@ -43,11 +43,12 @@ export function ProductMeasurement({ product, id }: { product: Product; id?: str
   );
 }
 
-export function Quantity({ name, value, onChange, onFirstAdd }: {
-  name: string; value: number; onChange: (value: number) => void; onFirstAdd?: () => void;
+export function Quantity({ name, value, onChange, onFirstAdd, addLabel }: {
+  name: string; value: number; onChange: (value: number) => void; onFirstAdd?: () => void; addLabel?: string;
 }) {
   const plus = useRef<HTMLButtonElement>(null);
   const empty = value === 0;
+  const addAccessibleName = addLabel ? addLabel + ", " + name : "Thêm " + name + " vào giỏ hàng";
   return (
     <div className={empty ? "quantity quantity-empty" : "quantity"} role="group" aria-label={"Số lượng " + name}>
       {!empty && <>
@@ -58,9 +59,10 @@ export function Quantity({ name, value, onChange, onFirstAdd }: {
         <span aria-live="polite">{value}</span>
       </>}
       <button ref={plus} type="button" className={empty ? "add-button" : undefined}
-        aria-label={empty ? "Thêm " + name + " vào giỏ hàng" : "Tăng số lượng " + name}
+        aria-label={empty ? addAccessibleName : "Tăng số lượng " + name}
         onClick={empty && onFirstAdd ? onFirstAdd : () => onChange(value + 1)} disabled={value >= MAX_QUANTITY}>
         <Plus size={empty ? 19 : 16} aria-hidden="true" />
+        {empty && addLabel && <span className="add-label">{addLabel}</span>}
       </button>
     </div>
   );
