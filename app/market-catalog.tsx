@@ -4,7 +4,7 @@ import { Check, ChevronDown, SlidersHorizontal, Tag } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import {
   categories, formatMoney, formatNumber, normalizeSearch, products,
-  type Cart, type Product,
+  type Cart, type Category, type Product,
 } from "../lib/market";
 import { EmptyState, ProductArt, ProductMeasurement, Quantity } from "./market-ui";
 
@@ -15,9 +15,16 @@ export type ProductActions = {
   onQuantity: (id: string, quantity: number) => void;
 };
 
+const coverTiles: Record<Category, number> = {
+  food: 0, snacks: 1, drinks: 2, coffee: 3,
+  care: 4, cleaning: 5, beauty: 6, paper: 7,
+  home: 8, alcohol: 9, baby: 10, health: 11,
+  pet: 12, electronics: 13, stationery: 14, toys: 15,
+};
+
 const aisles = categories.flatMap((category) => {
-  const inAisle = products.filter((product) => category.sections.some((section) => section === product.category));
-  return inAisle.length ? [{ ...category, count: inAisle.length, photo: inAisle[0].photo }] : [];
+  const count = products.filter((product) => category.sections.some((section) => section === product.category)).length;
+  return count ? [{ ...category, count }] : [];
 });
 const discounted = products.filter((product) => product.before);
 const arrivals = products.filter((product) => product.newArrival);
@@ -38,14 +45,18 @@ function CategoryMenu({ selected, onClearSearch, featured }: {
         <a className="section-link" href="#cua-hang" onClick={onClearSearch}>{featured ? "Xem cửa hàng" : "Tất cả danh mục"}</a>
       </div>
       <div className="aisle-grid">
-        {aisles.map(({ id, name, photo, count }) => (
-          <a key={id} className="aisle" data-category={id} href={"#cua-hang/" + id}
-            aria-current={selected === id ? "true" : undefined} onClick={onClearSearch}>
-            <span className="aisle-image"><ProductArt photo={photo} /></span>
-            <span className="aisle-label"><strong>{name}</strong><small>{formatNumber(count)} sản phẩm</small></span>
-            {selected === id && <Check className="aisle-check" size={14} aria-hidden="true" />}
-          </a>
-        ))}
+        {aisles.map(({ id, name, count }) => {
+          const tile = coverTiles[id];
+          const backgroundPosition = (tile % 4) * 100 / 3 + "% " + Math.floor(tile / 4) * 100 / 3 + "%";
+          return (
+            <a key={id} className="aisle" data-category={id} href={"#cua-hang/" + id}
+              aria-current={selected === id ? "true" : undefined} onClick={onClearSearch}>
+              <span className="aisle-image" style={{ backgroundPosition }} aria-hidden="true" />
+              <span className="aisle-label"><strong>{name}</strong><small>{formatNumber(count)} sản phẩm</small></span>
+              {selected === id && <span className="aisle-check" aria-hidden="true"><Check size={14} strokeWidth={2.5} /></span>}
+            </a>
+          );
+        })}
       </div>
     </section>
   );
