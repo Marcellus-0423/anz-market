@@ -94,6 +94,7 @@
 .aisle-check { position: absolute; top: 7px; right: 7px; display: grid; place-items: center; width: 25px; aspect-ratio: 1; border: 2px solid #fff; border-radius: 50%; background: var(--brand); color: #fff; }
 .subcategory-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .subcategory-nav .category-chip { min-height: 44px; }
+.subcategory-nav .category-chip svg { flex: none; width: 18px; height: 18px; }
 .subcategory-nav .category-chip[aria-current] { border-color: var(--brand); background: var(--brand); color: #fff; }
 .shelf-title { display: flex; align-items: center; min-width: 0; gap: 10px; }
 .shelf-symbol { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 11px; color: #453b13; background: #ffea81; }

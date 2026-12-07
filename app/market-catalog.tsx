@@ -1,6 +1,10 @@
 "use client";
 
-import { Check, ChevronDown, SlidersHorizontal, Tag } from "lucide-react";
+import {
+  Baby, Check, ChevronDown, Coffee, Cookie, CookingPot, CupSoda, HeartPulse, LayoutGrid, NotebookPen,
+  PawPrint, PlugZap, Scroll, SlidersHorizontal, SoapDispenserDroplet, Sparkles, SprayCan, Tag, ToyBrick, Wheat, Wine,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   categoryGroups, formatMoney, formatNumber, normalizeSearch, products,
@@ -17,6 +21,25 @@ export type ProductActions = {
 
 const coverTiles: Record<typeof categoryGroups[number]["id"], number> = {
   groceries: 0, beverages: 2, "health-and-beauty": 6, household: 8, family: 10, pets: 12,
+};
+
+const subcategoryIcons: Record<typeof categoryGroups[number]["children"][number]["id"], LucideIcon> = {
+  food: Wheat,
+  snacks: Cookie,
+  drinks: CupSoda,
+  coffee: Coffee,
+  alcohol: Wine,
+  care: SoapDispenserDroplet,
+  beauty: Sparkles,
+  health: HeartPulse,
+  home: CookingPot,
+  cleaning: SprayCan,
+  paper: Scroll,
+  electronics: PlugZap,
+  stationery: NotebookPen,
+  baby: Baby,
+  toys: ToyBrick,
+  pet: PawPrint,
 };
 
 const discounted = products.filter((product) => product.before);
@@ -86,11 +109,20 @@ function CategoryMenu({ group, subcategory, onClearSearch, featured }: {
       {group && group.subcategories.length > 1 && (
         <nav className="subcategory-nav" aria-label={"Danh mục con của " + group.name}>
           <a className="category-chip" href={"#cua-hang/" + group.id}
-            aria-current={subcategory ? undefined : "page"} onClick={onClearSearch}>Tất cả</a>
-          {group.subcategories.map(({ id, name }) => (
-            <a key={id} className="category-chip" href={"#cua-hang/" + id}
-              aria-current={subcategory === id ? "page" : undefined} onClick={onClearSearch}>{name}</a>
-          ))}
+            aria-current={subcategory ? undefined : "page"} onClick={onClearSearch}>
+            <LayoutGrid aria-hidden="true" focusable="false" strokeWidth={1.75} />
+            Tất cả
+          </a>
+          {group.subcategories.map(({ id, name }) => {
+            const Icon = subcategoryIcons[id];
+            return (
+              <a key={id} className="category-chip" href={"#cua-hang/" + id}
+                aria-current={subcategory === id ? "page" : undefined} onClick={onClearSearch}>
+                <Icon aria-hidden="true" focusable="false" strokeWidth={1.75} />
+                {name}
+              </a>
+            );
+          })}
         </nav>
       )}
     </section>
