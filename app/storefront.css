@@ -45,12 +45,12 @@
 .market-promo, .loyalty-pass { position: relative; isolation: isolate; overflow: hidden; min-width: 0; border-radius: 21px; }
 .market-promo { display: flex; align-items: center; min-height: 318px; color: #fff; background: #122f22; }
 .promo-picture, .promo-picture::after { position: absolute; inset: 0 0 0 auto; width: 64%; z-index: -1; }
-.promo-picture img { width: 100%; height: 100%; object-fit: cover; object-position: 69% 52%; display: block; }
+.promo-picture { background: url("/market/hero.webp") 69% 52% / cover no-repeat; }
 .promo-picture::after { content: ""; width: 100%; z-index: auto; background: linear-gradient(90deg, #122f22 0%, rgb(18 47 34 / 70%) 13%, rgb(18 47 34 / 8%) 38%, transparent 58%); }
 .promo-copy { padding: clamp(24px, 3vw, 42px); width: 58%; }
 .promo-code { display: inline-flex; align-items: center; gap: 7px; color: #e7f2e5; border: 1px solid rgb(233 247 224 / 42%); border-radius: 6px; padding: 3px 8px; line-height: 1.4; font-size: .76rem; font-weight: 600; }
-.promo-copy h1 { margin: 12px 0 11px; font: 600 clamp(2.7rem, 3.9vw, 3.8rem)/1.08 Lora, Georgia, serif; letter-spacing: -.055em; text-wrap: initial; }
-.promo-copy h1 em { color: #ffe16d; font-style: normal; }
+.promo-copy h2 { margin: 12px 0 11px; font: 600 clamp(2.7rem, 3.9vw, 3.8rem)/1.08 Lora, Georgia, serif; letter-spacing: -.055em; text-wrap: initial; }
+.promo-copy h2 em { color: #ffe16d; font-style: normal; }
 .promo-copy p { color: #f1f5ef; font-size: .91rem; line-height: 1.5; }
 .promo-copy p b { font-weight: 700; white-space: nowrap; }
 .promo-action { min-height: 44px; margin-top: 20px; padding-inline: 18px; border-radius: 9px; background: #ffe16d; color: #24311e; }
@@ -220,9 +220,9 @@
 }
 
 @media (max-width: 900px) {
-  .storefront-intro { grid-template-columns: minmax(0,1fr); grid-template-areas: "pass" "promo" "catalog"; }
+  .storefront-intro { grid-template-columns: minmax(0,1fr); grid-template-areas: "promo" "catalog" "pass"; }
   .market-promo { min-height: 270px; }
-  .loyalty-pass { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 16px; align-items: center; margin-bottom: 14px; padding: 13px 20px; border-radius: 15px; }
+  .loyalty-pass { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 16px; align-items: center; margin-top: 24px; padding: 13px 20px; border-radius: 15px; }
   .loyalty-pass::before { display: none; }
   .pass-art { width: 54px; height: 34px; margin: 0 0 0 4px; }
   .printed-pass, .pass-art::before { border-radius: 5px; }
@@ -260,24 +260,58 @@
   .market-search { grid-row: 2; grid-column: 1 / -1; min-height: 44px; border-radius: 10px; }
   .market-search input { font-size: 1rem; }
   .main-content { padding-block: 14px 32px; }
-  .market-promo { min-height: 208px; border-radius: 16px; }
-  .promo-copy { width: 64%; padding: 14px 17px; }
-  .promo-code { font-size: .72rem; gap: 5px; }
-  .promo-copy h1 { font-size: clamp(1.95rem, 7.3vw, 2.65rem); line-height: 1.06; margin: 7px 0; }
-  .promo-copy p { font-size: .81rem; line-height: 1.45; }
-  .promo-action { min-height: 44px; margin-top: 9px; padding: 8px 13px; font-size: .82rem; }
-  .promo-picture { width: 65%; }
-  .promo-picture img { object-position: 65% center; }
-  .promo-picture::after { background: linear-gradient(90deg, #122f22, rgb(18 47 34 / 72%) 20%, transparent 58%); }
-  .loyalty-pass { grid-template-columns: auto minmax(0,1fr) auto; gap: 11px; padding: 11px 12px; }
-  .pass-art { width: 40px; height: 28px; }
-  .printed-pass { padding: 5px; }
-  .printed-pass svg { display: none; }
-  .pass-copy h2 { font-size: .94rem; line-height: 1.3; }
-  .member-overview-message { font-size: .76rem; line-height: 1.4; }
-  .member-overview-action { padding: 6px 10px; }
-  .member-overview-action svg { display: none; }
-  .loyalty-pass .points-progress { display: none; }
+  .storefront-intro { grid-template-areas: "pass" "catalog"; }
+  .storefront-intro > .market-promo { display: none; }
+  .loyalty-pass {
+    grid-template: "title mark" auto "balance action" 1fr / minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 16px 12px;
+    min-height: 208px;
+    margin: 0;
+    padding: 18px;
+    border-radius: 16px;
+    color: var(--on-brand);
+    background:
+      radial-gradient(circle at 100% 100%,
+        transparent 50px, rgb(255 223 85 / 22%) 51px 52px,
+        transparent 53px 72px, rgb(255 223 85 / 15%) 73px 74px,
+        transparent 75px 94px, rgb(255 223 85 / 10%) 95px 96px,
+        transparent 97px),
+      linear-gradient(125deg, #11294f, #204c91);
+  }
+  .pass-art { grid-area: mark; justify-self: end; width: auto; height: auto; margin: 0; transform: none; }
+  .pass-art::before, .printed-pass::after { display: none; }
+  .printed-pass { position: static; align-items: center; gap: 5px; padding: 0; color: var(--accent); background: none; box-shadow: none; }
+  .printed-pass span { font-size: 1.5rem; }
+  .printed-pass svg { width: 13px; height: 13px; }
+  .pass-copy { display: contents; }
+  .pass-copy h2 { grid-area: title; align-self: center; font-size: 1.12rem; line-height: 1.25; }
+  .member-overview-message, .member-overview-balance { grid-area: balance; align-self: end; margin: 0; }
+  .member-overview-message { color: #e0eafa; font-size: .875rem; line-height: 1.4; }
+  .member-overview-balance { display: grid; gap: 9px; min-width: 0; }
+  .member-overview-points { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+  .member-overview-points strong {
+    color: inherit;
+    font-size: clamp(2rem, 10.4vw, 2.85rem);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .loyalty-pass .points-progress { min-width: 0; max-width: 17rem; }
+  .loyalty-pass .points-progress > span { color: #e0eafa; }
+  .loyalty-pass progress { height: 6px; background: rgb(255 255 255 / 22%); }
+  .loyalty-pass progress::-webkit-progress-bar { background: rgb(255 255 255 / 22%); }
+  .loyalty-pass progress::-webkit-progress-value { background: var(--accent); }
+  .loyalty-pass progress::-moz-progress-bar { background: var(--accent); }
+  .member-overview-action {
+    grid-area: action;
+    align-self: end;
+    padding-inline: 12px;
+    color: var(--brand-dark);
+    background: var(--accent);
+  }
+  .member-overview-action:hover { background: var(--accent-hover); }
+  .member-overview-action:focus-visible { outline-color: var(--white); }
   .aisles, .product-shelf, .home-coupons { margin-top: 17px; }
   .shelf-heading { gap: 8px; margin-bottom: 8px; }
   .shelf-heading :is(h1, h2) { font-size: 1.2rem; }
@@ -324,10 +358,7 @@
   .container { width: calc(100% - 24px); }
   .aisle-grid { --aisle-edge: 12px; }
   .header-account { width: 44px; padding: 0; }
-  .header-account span, .pass-art { display: none; }
-  .loyalty-pass { grid-template-columns: minmax(0,1fr) auto; }
-  .promo-copy { padding: 16px; width: 66%; }
-  .promo-copy h1 { font-size: 1.99rem; }
+  .header-account span { display: none; }
   .products-heading { flex-wrap: wrap; }
   .product-bottom .add-button { gap: 3px; padding-inline: 1px; }
   .product-bottom .add-button svg { width: 15px; height: 15px; }

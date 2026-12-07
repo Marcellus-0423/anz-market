@@ -22,24 +22,22 @@ export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, 
 } & ProductActions & OfferActions) {
   return (
     <>
+      <h1 className="visually-hidden">ANZ MARKET</h1>
       <div className="storefront-intro">
         <MemberOverview snapshot={snapshot} loading={loading} onCard={onMember} />
         <section className="market-promo" aria-labelledby="market-promo-title">
-          <picture className="promo-picture">
-            <source media="(max-width: 700px)" srcSet="/market/hero-small.webp" />
-            <img src="/market/hero.webp" alt="" width={1536} height={1024} fetchPriority="high" />
-          </picture>
+          <div className="promo-picture" aria-hidden="true" />
           <div className="promo-copy">
             {hasFreshProduce ? (
               <>
                 <span className="promo-code"><Ticket size={15} aria-hidden="true" /> Mã {produceOffer.code}</span>
-                <h1 id="market-promo-title">Rau củ tươi,<br /><em>giảm {produceOffer.value.slice(1)}.</em></h1>
+                <h2 id="market-promo-title">Rau củ tươi,<br /><em>giảm {produceOffer.value.slice(1)}.</em></h2>
                 <p>Cho đơn rau củ, trái cây từ <b>{formatMoney(produceOffer.minimum)}</b>.</p>
                 <a className="button promo-action" href="#uu-dai">Xem phiếu ưu đãi</a>
               </>
             ) : (
               <>
-                <h1 id="market-promo-title">Tạp hóa<br /><em>ANZ MARKET</em></h1>
+                <h2 id="market-promo-title">Tạp hóa<br /><em>ANZ MARKET</em></h2>
                 <a className="button promo-action" href="#cua-hang">Xem sản phẩm</a>
               </>
             )}
