@@ -17,8 +17,9 @@
 .market-search input { width: 100%; min-width: 0; height: 40px; outline: 0; border: 0; background: transparent; color: var(--ink); font-size: .91rem; padding: 0 10px 0 0; }
 .market-search input::placeholder { color: #617079; opacity: 1; }
 .market-search input::-webkit-search-cancel-button { display: none; }
-.search-submit, .search-clear { display: grid; place-items: center; flex: 0 0 43px; min-height: 42px; border: 0; border-radius: 10px; padding: 0; background: transparent; color: var(--muted); }
-.search-submit:hover, .search-clear:hover { color: var(--brand); }
+.search-submit, .search-clear { display: grid; place-items: center; flex: 0 0 44px; min-height: 44px; border: 0; border-radius: 10px; padding: 0; background: transparent; color: var(--muted); }
+.search-submit:hover, .search-clear:hover { color: var(--brand); background: var(--soft); }
+.search-submit:focus-visible, .search-clear:focus-visible { outline-offset: -3px; }
 .site-nav { display: flex; align-self: stretch; gap: clamp(13px, 1.45vw, 24px); }
 .site-nav a { position: relative; display: grid; place-items: center; color: var(--muted); font-weight: 600; font-size: .85rem; white-space: nowrap; }
 .site-nav a:hover, .site-nav a[aria-current] { color: var(--brand); }
@@ -75,10 +76,13 @@
 
 /* Departments and product shelves */
 .aisles, .product-shelf, .home-coupons { margin-top: clamp(27px, 3.1vw, 42px); min-width: 0; }
+.catalog-search .product-shelf { margin-top: 0; }
+.catalog-search .products-heading { align-items: flex-start; margin-bottom: 14px; }
+.catalog-search .result-count { font-size: .875rem; }
 .catalog-heading { margin-bottom: 0; }
 .catalog-heading + .aisles { margin-top: 22px; }
 .shelf-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 13px; }
-.shelf-heading h2 { font-size: clamp(1.27rem, 2.1vw, 1.72rem); letter-spacing: -.056em; font-weight: 750; line-height: 1.25; }
+.shelf-heading :is(h1, h2) { font-size: clamp(1.27rem, 2.1vw, 1.72rem); letter-spacing: -.056em; font-weight: 750; line-height: 1.25; }
 .section-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--brand); font-size: .875rem; font-weight: 650; white-space: nowrap; }
 .section-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .aisle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; }
@@ -257,7 +261,7 @@
   .loyalty-pass .points-progress { display: none; }
   .aisles, .product-shelf, .home-coupons { margin-top: 17px; }
   .shelf-heading { gap: 8px; margin-bottom: 8px; }
-  .shelf-heading h2 { font-size: 1.2rem; }
+  .shelf-heading :is(h1, h2) { font-size: 1.2rem; }
   .section-link { font-size: .83rem; }
   .aisle-grid { --aisle-edge: 16px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: clamp(132px, 42%, 174px); overflow-x: auto; gap: 9px; scroll-snap-type: x proximity; scroll-padding-inline: var(--aisle-edge); padding: 2px var(--aisle-edge) 6px; margin-inline: calc(-1 * var(--aisle-edge)); scrollbar-width: thin; }
   .aisle { scroll-snap-align: start; }
@@ -265,6 +269,7 @@
   .shelf-switch { padding: 2px; border-radius: 9px; }
   .shelf-switch button { min-height: 40px; padding: 5px 8px; font-size: .76rem; }
   .product-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .catalog-search .product-grid { scroll-margin-top: 12px; }
   .product-card { border-radius: 15px; }
   .product-link { padding: 6px 6px 0; }
   .product-card .product-art { aspect-ratio: 1.1; border-radius: 10px; }

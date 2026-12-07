@@ -3,9 +3,9 @@
 import {
   Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRound, UserRoundPlus, X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import {
-  cleanCart, formatDate, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, MAX_QUANTITY, nextStatuses, offers, orderStatus, statusNames,
+  cleanCart, formatDate, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, MAX_QUANTITY, nextStatuses, normalizeSearch, offers, orderStatus, statusNames,
   type Cart, type CheckoutValues, type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderStatus, type Product,
 } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
@@ -72,7 +72,10 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const [modal, setModal] = useState<Modal>(null);
   const [toast, setToast] = useState("");
   const [search, setSearch] = useState("");
+  const [searchDraft, setSearchDraft] = useState<string | null>(null);
+  const deferredSearch = useDeferredValue(search);
   const searchInput = useRef<HTMLInputElement>(null);
+  const composingSearch = useRef(false);
   const [code, setCode] = useState("");
   const [pending, setPending] = useState("");
   const [formError, setFormError] = useState("");
@@ -82,6 +85,12 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const totalQuantity = Object.values(cart).reduce((total, amount) => total + amount, 0);
   const unread = offers.some((offer) => !snapshot.readOffers.includes(offer.code));
+
+  const clearSearch = useCallback(() => {
+    composingSearch.current = false;
+    setSearchDraft(null);
+    setSearch("");
+  }, []);
 
   const refresh = useCallback(async () => {
     snapshotRequest.current?.abort();
@@ -161,7 +170,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     function updateRoute() {
       const current = readRoute();
       setRoute(current);
-      if (current.page !== "cua-hang") setSearch("");
+      if (current.page !== "cua-hang" || current.selected) clearSearch();
       setModal(null);
       setFormError("");
       window.scrollTo(0, 0);
@@ -175,17 +184,17 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     }
     window.addEventListener("hashchange", updateRoute);
     return () => window.removeEventListener("hashchange", updateRoute);
-  }, []);
+  }, [clearSearch]);
 
   useEffect(() => () => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
   }, []);
 
-  function tell(message: string) {
+  const tell = useCallback((message: string) => {
     setToast(message);
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 3900);
-  }
+  }, []);
 
   function go(destination: string) {
     setModal(null);
@@ -194,7 +203,17 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
 
   function changeSearch(value: string) {
     setSearch(value);
-    if (value.trim() && (route.page !== "cua-hang" || route.selected)) go("cua-hang");
+    if (route.page === "cua-hang" && !route.selected) {
+      if (window.scrollY > 0) window.scrollTo(0, 0);
+    } else if (normalizeSearch(value)) {
+      go("cua-hang");
+    }
+  }
+
+  function resetSearchInput() {
+    clearSearch();
+    window.scrollTo(0, 0);
+    searchInput.current?.focus({ preventScroll: true });
   }
 
   function retrySnapshot() {
@@ -203,23 +222,23 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     void refresh();
   }
 
-  function updateQuantity(id: string, value: number) {
+  const updateQuantity = useCallback((id: string, value: number) => {
     setCart((current) => {
       const next = { ...current };
       if (value <= 0) delete next[id];
       else next[id] = Math.min(value, MAX_QUANTITY);
       return next;
     });
-  }
+  }, []);
 
-  function addProduct(product: Product) {
+  const addProduct = useCallback((product: Product) => {
     if ((cart[product.id] ?? 0) >= MAX_QUANTITY) {
       tell("Đã thêm số lượng tối đa cho " + product.name + ".");
       return;
     }
     setCart((current) => ({ ...current, [product.id]: Math.min((current[product.id] ?? 0) + 1, MAX_QUANTITY) }));
     tell("Đã thêm " + product.name + " vào giỏ.");
-  }
+  }, [cart, tell]);
 
   async function openAlerts() {
     setModal("alerts");
@@ -325,7 +344,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const accountReturn = `/?${accountReturnParam}=1`;
   const signOut = "/signout-with-chatgpt?return_to=" + encodeURIComponent(accountReturn);
   const signIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent((modal === "account" ? accountReturn : "/") + routeHash);
-  const productActions = { cart, onProduct: setModal, onAdd: addProduct, onQuantity: updateQuantity, onClearSearch: () => setSearch("") };
+  const productActions = { cart, onProduct: setModal, onAdd: addProduct, onQuantity: updateQuantity, onClearSearch: clearSearch };
   const offerActions = {
     onActivate: (offer: Offer) => void changeOffer(offer, true),
     onSave: (offer: Offer) => void changeOffer(offer, false),
@@ -333,6 +352,8 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     pending,
   };
   const page = route.page;
+  const searchValue = searchDraft ?? search;
+  const searching = page === "cua-hang" && Boolean(normalizeSearch(deferredSearch));
   const receipt = modal === "receipt" ? snapshot.orders.find((order) => order.id === route.selected && order.status === "completed") : undefined;
 
   return (
@@ -350,19 +371,37 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
           <Brand />
           <form className="market-search" role="search" onSubmit={(event) => {
             event.preventDefault();
+            if (composingSearch.current) return;
             go("cua-hang");
-            searchInput.current?.blur();
+            window.scrollTo(0, 0);
+            document.getElementById("market-content")?.focus({ preventScroll: true });
           }}>
             <button type="submit" className="search-submit" aria-label="Tìm trong cửa hàng"><Search size={20} aria-hidden="true" /></button>
-            <input ref={searchInput} type="search" aria-label="Tìm sản phẩm" placeholder="Tìm sản phẩm…" value={search}
-              onChange={(event) => changeSearch(event.target.value)} />
-            {search && <button type="button" className="search-clear" aria-label="Xóa tìm kiếm" onClick={() => {
-              setSearch("");
-              searchInput.current?.focus();
-            }}><X size={16} aria-hidden="true" /></button>}
+            <input ref={searchInput} type="search" aria-label="Tìm sản phẩm" placeholder="Tìm sản phẩm…" value={searchValue}
+              enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
+              onCompositionStart={() => { composingSearch.current = true; }}
+              onCompositionEnd={(event) => {
+                composingSearch.current = false;
+                setSearchDraft(null);
+                changeSearch(event.currentTarget.value);
+              }}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (composingSearch.current) setSearchDraft(value);
+                else changeSearch(value);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && searchValue && !composingSearch.current) {
+                  event.preventDefault();
+                  resetSearchInput();
+                }
+              }} />
+            {searchValue && <button type="button" className="search-clear" aria-label="Xóa tìm kiếm" onClick={resetSearchInput}>
+              <X size={16} aria-hidden="true" />
+            </button>}
           </form>
           <nav className="site-nav" aria-label="Điều hướng chính">
-            {navigation.map(([id, label]) => <a key={id} href={"#" + id} onClick={() => setSearch("")} aria-current={page === id ? "page" : undefined}>{label}</a>)}
+            {navigation.map(([id, label]) => <a key={id} href={"#" + id} onClick={clearSearch} aria-current={page === id ? "page" : undefined}>{label}</a>)}
           </nav>
           <div className="header-actions">
             <button type="button" className="icon-button notification-button" aria-label={unread ? "Thông báo · có ưu đãi mới" : "Thông báo"} onClick={openAlerts}><Bell size={22} strokeWidth={1.75} />{unread && <span />}</button>
@@ -374,9 +413,10 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         </div>
       </header>
 
-      <main className={"container main-content" + (page === "trang-chu" ? " home-content" : "")} id="market-content" tabIndex={-1}>
+      <main className={"container main-content" + (page === "trang-chu" ? " home-content" : "")} id="market-content" tabIndex={-1}
+        aria-busy={page === "cua-hang" && search !== deferredSearch}>
         {loadError && <div className="load-error" role="alert"><span>Đang gặp sự cố khi tải tài khoản.</span><button type="button" className="text-button underlined" onClick={retrySnapshot}>Thử lại</button></div>}
-        {page !== "trang-chu" && <nav aria-label="Đường dẫn" className="breadcrumbs">
+        {page !== "trang-chu" && !searching && <nav aria-label="Đường dẫn" className="breadcrumbs">
           <a href="#trang-chu">Trang chủ</a><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{pageTitles[page]}</span>
         </nav>}
         {page === "trang-chu" && (
@@ -384,7 +424,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
             phoneAction={(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
             onMember={openMember} {...productActions} {...offerActions} />
         )}
-        {page === "cua-hang" && <Catalog search={search} selected={route.selected} {...productActions} />}
+        {page === "cua-hang" && <Catalog search={deferredSearch} selected={route.selected} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} />}
         {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
@@ -401,7 +441,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
       <footer className="site-footer">
         <div className="container footer-inner">
           <div className="footer-identity"><Brand footer />{snapshot.demo && <span className="preview-label">Chế độ đặt hàng thử</span>}</div>
-          <nav aria-label="Mua sắm"><strong>Mua sắm</strong><a href="#cua-hang">Cửa hàng</a><a href="#uu-dai">Phiếu ưu đãi</a><a href="#don-hang">Theo dõi đơn hàng</a></nav>
+          <nav aria-label="Mua sắm"><strong>Mua sắm</strong><a href="#cua-hang" onClick={clearSearch}>Cửa hàng</a><a href="#uu-dai">Phiếu ưu đãi</a><a href="#don-hang">Theo dõi đơn hàng</a></nav>
           <nav aria-label="Thành viên"><strong>Thành viên</strong><button type="button" onClick={openMember}>Thẻ ANZ</button><a href="#tich-diem">Điểm tích lũy</a><a href="#the-le-tich-diem">Thể lệ tích điểm</a></nav>
         </div>
       </footer>

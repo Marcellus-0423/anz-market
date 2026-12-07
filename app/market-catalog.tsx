@@ -5,11 +5,12 @@ import {
   PawPrint, PlugZap, Scroll, SlidersHorizontal, SoapDispenserDroplet, Sparkles, SprayCan, Tag, ToyBrick, Wheat, Wine,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   categoryGroups, formatMoney, formatNumber, normalizeSearch, products,
   type Cart, type Product,
 } from "../lib/market";
+import { hasSharedProductName, searchProducts } from "../lib/market-search";
 import { EmptyState, ProductArt, ProductMeasurement, Quantity } from "./market-ui";
 
 export type ProductActions = {
@@ -45,10 +46,7 @@ const subcategoryIcons: Record<typeof categoryGroups[number]["children"][number]
 const discounted = products.filter((product) => product.before);
 const arrivals = products.filter((product) => product.newArrival);
 const sectionCounts = new Map<Product["category"], number>();
-const nameCounts = new Map<string, number>();
-for (const { name, category } of products) {
-  const key = normalizeSearch(name);
-  nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
+for (const { category } of products) {
   sectionCounts.set(category, (sectionCounts.get(category) ?? 0) + 1);
 }
 
@@ -129,11 +127,11 @@ function CategoryMenu({ group, subcategory, onClearSearch, featured }: {
   );
 }
 
-function ProductCard({ product, quantity, onProduct, onAdd, onQuantity }: {
+const ProductCard = memo(function ProductCard({ product, quantity, onProduct, onAdd, onQuantity }: {
   product: Product; quantity: number;
 } & Omit<ProductActions, "cart">) {
   const discount = product.before ? Math.round((1 - product.price / product.before) * 100) : 0;
-  const hasSharedName = (nameCounts.get(normalizeSearch(product.name)) ?? 0) > 1;
+  const hasSharedName = hasSharedProductName(product);
   const hasMeasurement = Boolean(product.size || product.packaging !== "1 đơn vị");
   const accessibleName = hasSharedName ? product.name + ", mã hàng " + product.id : product.name;
   const priceId = "product-price-" + product.id;
@@ -158,16 +156,18 @@ function ProductCard({ product, quantity, onProduct, onAdd, onQuantity }: {
       </div>
     </article>
   );
-}
+});
 
 function ProductResults({ items, cart, ...actions }: ProductActions & { items: readonly Product[] }) {
-  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ items, page: 1 });
+  const page = pagination.items === items ? pagination.page : 1;
+  if (pagination.items !== items) setPagination({ items, page });
   const results = useRef<HTMLDivElement>(null);
   const lastPage = Math.ceil(items.length / PAGE_SIZE);
   const shown = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   function goToPage(next: number) {
-    setPage(next);
+    setPagination({ items, page: next });
     results.current?.focus({ preventScroll: true });
     results.current?.scrollIntoView({ block: "start" });
   }
@@ -188,7 +188,7 @@ function ProductResults({ items, cart, ...actions }: ProductActions & { items: r
   );
 }
 
-export function Catalog({ featured = false, search = "", selected = "", onClearSearch, ...actions }: ProductActions & {
+export const Catalog = memo(function Catalog({ featured = false, search = "", selected = "", onClearSearch, ...actions }: ProductActions & {
   featured?: boolean; search?: string; selected?: string; onClearSearch: () => void;
 }) {
   const [sort, setSort] = useState("suggested");
@@ -201,26 +201,27 @@ export function Catalog({ featured = false, search = "", selected = "", onClearS
   const highlights = showingNew ? arrivals : discounted;
   const items = useMemo(() => {
     if (featured) return (highlights.length ? highlights : products).slice(0, 4);
-    const matches = products.filter((product) =>
-      (!sections || sections.some((section) => section === product.category)) &&
-      (!term || normalizeSearch([product.name, product.id, product.barcode, product.searchTerms].join(" ")).includes(term)));
-    if (sort === "price-up") matches.sort((a, b) => a.price - b.price);
-    if (sort === "price-down") matches.sort((a, b) => b.price - a.price);
-    return matches;
+    const matches = term ? searchProducts(term) : sections
+      ? products.filter((product) => sections.some((section) => section === product.category))
+      : products;
+    if (sort === "suggested") return matches;
+    const direction = sort === "price-up" ? 1 : -1;
+    return [...matches].sort((a, b) => (a.price - b.price) * direction);
   }, [sections, featured, highlights, sort, term]);
   const shelfTitle = showingNew ? "Hàng mới về" : discounted.length ? "Ưu đãi tuần này" : "Sản phẩm nổi bật";
-  const resultsTitle = term ? "Kết quả tìm kiếm" : subcategory?.name ?? group?.name ?? "Tất cả sản phẩm";
+  const catalogClass = featured ? "catalog featured-catalog" : term ? "catalog catalog-search" : "catalog page-section";
 
   return (
-    <div className={featured ? "catalog featured-catalog" : "catalog page-section"}>
-      {!featured && <div className="section-heading catalog-heading"><h1>Cửa hàng</h1></div>}
-      <CategoryMenu group={group} subcategory={subcategory?.id} featured={featured} onClearSearch={onClearSearch} />
+    <div className={catalogClass}>
+      {!featured && !term && <div className="section-heading catalog-heading"><h1>Cửa hàng</h1></div>}
+      {!term && <CategoryMenu group={group} subcategory={subcategory?.id} featured={featured} onClearSearch={onClearSearch} />}
       <section className="product-shelf" aria-labelledby="product-heading">
         <div className="shelf-heading products-heading">
           <div className="shelf-title">
             {featured && <span className="shelf-symbol" aria-hidden="true"><Tag size={20} /></span>}
             <div>
-              <h2 id="product-heading">{featured ? shelfTitle : resultsTitle}</h2>
+              {term ? <h1 id="product-heading">Kết quả tìm kiếm</h1>
+                : <h2 id="product-heading">{featured ? shelfTitle : subcategory?.name ?? group?.name ?? "Tất cả sản phẩm"}</h2>}
               {!featured && <p className="result-count" role="status">{formatNumber(items.length)} sản phẩm{term && <> cho “{search.trim()}”</>}</p>}
             </div>
           </div>
@@ -233,16 +234,16 @@ export function Catalog({ featured = false, search = "", selected = "", onClearS
           {!featured && items.length > 0 && (
             <label className="sort-picker"><SlidersHorizontal size={15} aria-hidden="true" />
               <select aria-label="Sắp xếp sản phẩm" value={sort} onChange={(event) => setSort(event.target.value)}>
-                <option value="suggested">Gợi ý</option><option value="price-up">Giá tăng dần</option><option value="price-down">Giá giảm dần</option>
+                <option value="suggested">{term ? "Liên quan nhất" : "Gợi ý"}</option><option value="price-up">Giá tăng dần</option><option value="price-down">Giá giảm dần</option>
               </select><ChevronDown size={15} aria-hidden="true" />
             </label>
           )}
         </div>
         {items.length ? (
-          <ProductResults key={JSON.stringify([selected, term, sort])} items={items} {...actions} />
-        ) : <EmptyState title="Chưa tìm thấy sản phẩm" detail="Thử tên khác hoặc xem lại tất cả sản phẩm trong cửa hàng." icon="search"
+          <ProductResults items={items} {...actions} />
+        ) : <EmptyState title="Chưa tìm thấy sản phẩm" detail="Thử một phần tên sản phẩm, mã hàng hoặc mã vạch." icon="search"
           action={<a className="button button-outline" href="#cua-hang" onClick={onClearSearch}>Xem tất cả sản phẩm</a>} />}
       </section>
     </div>
   );
-}
+});

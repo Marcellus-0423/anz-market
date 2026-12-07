@@ -185,7 +185,7 @@ export function formatDate(value: string) {
 }
 
 export function normalizeSearch(value: string) {
-  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("đ", "d").replace(/[._\s-]+/g, " ").trim();
+  return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
 export function cleanCart(value: unknown): Cart {
