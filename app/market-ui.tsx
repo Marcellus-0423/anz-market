@@ -19,7 +19,10 @@ export function Brand({ footer = false }: { footer?: boolean }) {
   );
 }
 
-export function ProductArt({ photo, name }: { photo: number; name?: string }) {
+export function ProductArt({ photo, name }: { photo: string | number; name?: string }) {
+  if (typeof photo === "string") {
+    return <span className="product-art product-photo"><img src={photo} alt={name ?? ""} width={96} height={96} loading="lazy" decoding="async" /></span>;
+  }
   const vegyes = photo >= 8;
   const columns = vegyes ? 2 : 4;
   const tile = vegyes ? photo - 8 : photo;

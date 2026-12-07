@@ -1,6 +1,6 @@
 # ANZ MARKET
 
-Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điểm tích lũy và theo dõi đơn. Phiên bản trải nghiệm dùng danh mục và quy tắc giá mẫu bằng Ft. Đơn thử chỉ ghi thông tin mẫu và lưu riêng với đơn thật.
+Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điểm tích lũy và theo dõi đơn. Danh mục hiển thị giá bán của cửa hàng bằng Ft. Đơn thử chỉ ghi thông tin mẫu và lưu riêng với đơn thật.
 
 ## Dùng trên điện thoại
 
@@ -31,7 +31,7 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 
 ## Cấu hình vận hành
 
-- Cập nhật danh mục, giá, ưu đãi, phí giao hàng và cách tính điểm trong [lib/market.ts](lib/market.ts). Hai ảnh minh họa tạo bằng ImageGen nằm trong [public/market](public/market).
+- Dữ liệu sản phẩm nằm trong [lib/market-products.json](lib/market-products.json) và ảnh tương ứng trong [public/market/products](public/market/products). Danh mục, ưu đãi, phí giao hàng và cách tính điểm nằm trong [lib/market.ts](lib/market.ts).
 - Khi sẵn sàng nhận đơn, đặt biến môi trường Sites STORE_MODE=live và STORE_MANAGER_EMAILS gồm các email nhân viên, phân cách bằng dấu phẩy. Nhân viên đăng nhập bằng đúng email đã cấu hình và mở **Tài khoản → Quản lý đơn hàng**.
 - Sau khi khách đặt, nhân viên xác nhận, cập nhật tình trạng và hoàn tất đơn. Hệ thống cộng điểm một lần khi đơn chuyển sang hoàn tất. Phương thức hiện tại là thanh toán khi nhận hàng.
 - Web Push dùng khóa VAPID P-256 lưu dưới dạng JWK trong biến bí mật Sites WEB_PUSH_JWK. Giữ khóa này ổn định để các thiết bị đã đăng ký tiếp tục nhận thông báo.

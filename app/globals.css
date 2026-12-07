@@ -82,6 +82,8 @@ main:focus { outline: none; }
 .category-chip:hover { background: var(--soft); }
 .category-chip[aria-pressed="true"] { color: white; border-color: var(--brand); background: var(--brand); }
 .product-art { display: block; position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 1; background: #f1eee1; }
+.product-art.product-photo { background: #fff; }
+.product-photo > img { display: block; width: 100%; height: 100%; padding: 8%; object-fit: contain; }
 .product-art > span { position: absolute; inset: 50% 0 auto; width: 100%; aspect-ratio: 1; transform: translateY(-50%); background: var(--catalog-image, url("/market/catalog.webp")) var(--catalog-x) var(--catalog-y) / var(--catalog-size, 400% 200%) no-repeat; transition: transform .24s ease; }
 .vegyes-art { --catalog-image: url("/market/vegyes.webp"); --catalog-size: 200% 200%; }
 .product-measurement { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: .84rem; line-height: 1.4; }

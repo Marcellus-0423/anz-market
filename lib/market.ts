@@ -1,10 +1,22 @@
+import catalog from "./market-products.json";
+
 export const categories = [
-  { id: "food", name: "Thực phẩm", sections: ["produce", "bakery", "pantry"] },
-  { id: "snacks", name: "Bánh kẹo", sections: ["snacks"] },
+  { id: "food", name: "Thực phẩm", sections: ["produce", "bakery", "dairy", "pantry"] },
+  { id: "snacks", name: "Bánh kẹo & ăn vặt", sections: ["snacks"] },
   { id: "drinks", name: "Đồ uống", sections: ["drinks"] },
-  { id: "cleaning", name: "Vệ sinh & tẩy rửa", sections: ["cleaning"] },
-  { id: "home", name: "Gia dụng", sections: ["home"] },
+  { id: "coffee", name: "Trà & cà phê", sections: ["coffee"] },
+  { id: "care", name: "Chăm sóc cá nhân", sections: ["care", "oral"] },
+  { id: "cleaning", name: "Giặt giũ & tẩy rửa", sections: ["cleaning"] },
+  { id: "beauty", name: "Mỹ phẩm & nước hoa", sections: ["beauty"] },
+  { id: "paper", name: "Giấy & khăn", sections: ["paper"] },
+  { id: "home", name: "Gia dụng", sections: ["home", "fragrance"] },
+  { id: "alcohol", name: "Bia & rượu", sections: ["alcohol"] },
+  { id: "baby", name: "Mẹ & bé", sections: ["baby"] },
+  { id: "health", name: "Chăm sóc sức khỏe", sections: ["health"] },
+  { id: "pet", name: "Thú cưng", sections: ["pet"] },
+  { id: "electronics", name: "Đồ điện & pin", sections: ["electronics"] },
   { id: "stationery", name: "Văn phòng phẩm", sections: ["stationery"] },
+  { id: "toys", name: "Đồ chơi", sections: ["toys"] },
 ] as const;
 
 export type Category = typeof categories[number]["id"];
@@ -20,34 +32,14 @@ export type Product = {
   size?: { amount: number; unit: keyof typeof metricUnits; approximate?: true };
   price: number;
   before?: number;
-  photo: number;
-  description: string;
+  photo: string;
+  barcode: string;
   searchTerms?: string;
   newArrival?: true;
 };
 
-const products: readonly Product[] = [
-  { id: "bo-hass", name: "Bơ Hass", category: "produce", packaging: "1 quả", size: { amount: 200, unit: "g", approximate: true }, price: 690, before: 790, photo: 0, description: "Bơ Hass có phần thịt vàng béo mịn, hợp với bánh mì nướng, salad và sinh tố." },
-  { id: "dau-tay", name: "Dâu tây", category: "produce", packaging: "Hộp", size: { amount: 250, unit: "g" }, price: 1590, photo: 1, description: "Dâu tây mọng nước, vị ngọt nhẹ. Dùng ngay hoặc ăn kèm sữa chua và ngũ cốc." },
-  { id: "sua-yen-mach", name: "Sữa yến mạch", category: "drinks", packaging: "Hộp", size: { amount: 1000, unit: "ml" }, price: 1190, photo: 2, description: "Sữa yến mạch dịu nhẹ, thích hợp pha cà phê hoặc dùng cùng ngũ cốc buổi sáng." },
-  { id: "banh-mi-sourdough", name: "Bánh mì sourdough", category: "bakery", packaging: "Ổ", size: { amount: 400, unit: "g" }, price: 1490, photo: 3, description: "Bánh mì lên men tự nhiên, vỏ giòn và ruột mềm. Có thể nướng lát trước khi dùng." },
-  { id: "ca-chua-bi", name: "Cà chua bi", category: "produce", packaging: "Hộp", size: { amount: 250, unit: "g" }, price: 890, photo: 4, description: "Cà chua bi có vị chua ngọt, dùng với salad, mì Ý hoặc nướng cùng dầu ô liu." },
-  { id: "hat-dieu", name: "Hạt điều rang", category: "snacks", packaging: "Hũ", size: { amount: 180, unit: "g" }, price: 1890, before: 2190, photo: 5, description: "Hạt điều rang giòn và bùi. Có thể dùng như món ăn nhẹ hoặc rắc vào salad." },
-  { id: "tra-dao", name: "Trà đào", category: "drinks", packaging: "Chai", size: { amount: 330, unit: "ml" }, price: 690, photo: 6, description: "Trà đào thơm nhẹ, ngon hơn khi uống lạnh.", searchTerms: "barackos jegestea" },
-  { id: "mi-ramen", name: "Mì ramen cay", category: "pantry", packaging: "Gói", size: { amount: 120, unit: "g" }, price: 590, photo: 7, description: "Mì ramen với nước dùng vị cay. Thêm rau hoặc trứng tùy khẩu vị.", searchTerms: "instant tészta" },
-];
-
-const demoProducts: readonly Product[] = [
-  { id: "banh-quy-bo", name: "Bánh quy bơ", category: "snacks", packaging: "Hộp", size: { amount: 150, unit: "g" }, price: 699, before: 849, photo: 8, description: "Bánh quy bơ giòn, đóng hộp 150 g.", searchTerms: "vajas keksz" },
-  { id: "nuoc-rua-chen-chanh", name: "Nước rửa chén chanh", category: "cleaning", packaging: "Chai", size: { amount: 500, unit: "ml" }, price: 649, before: 790, photo: 9, description: "Nước rửa chén hương chanh, chai 500 ml.", searchTerms: "citromos mosogatószer nước rửa bát" },
-  { id: "khan-giay-bep", name: "Khăn giấy bếp", category: "home", packaging: "Gói 2 cuộn", price: 790, photo: 10, description: "Khăn giấy dùng trong bếp, đóng gói hai cuộn.", searchTerms: "konyhai papírtörlő", newArrival: true },
-  { id: "so-tay-a5", name: "Sổ tay A5", category: "stationery", packaging: "1 quyển", price: 590, photo: 11, description: "Sổ tay gáy lò xo khổ A5.", searchTerms: "spirálfüzet", newArrival: true },
-  ...products,
-];
-
-export function marketProducts(demo: boolean) {
-  return demo ? demoProducts : products;
-}
+export const products = catalog as readonly Product[];
+const productsById = new Map(products.map((product) => [product.id, product]));
 
 export const POINTS_SPEND = 100;
 export const POINTS_GOAL = 300;
@@ -83,7 +75,7 @@ export type CheckoutValues = {
   expectedTotal: number;
 };
 
-type Line = { id: string; name: string; unit: string; price: number; quantity: number; photo: number };
+type Line = { id: string; name: string; unit: string; price: number; quantity: number; photo: string | number };
 
 export type Quote = {
   lines: Line[];
@@ -170,27 +162,28 @@ export function formatDate(value: string) {
 }
 
 export function normalizeSearch(value: string) {
-  return value.toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("đ", "d").trim();
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("đ", "d").replace(/[._\s-]+/g, " ").trim();
 }
 
-export function cleanCart(value: unknown, demo = true): Cart {
+export function cleanCart(value: unknown): Cart {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const entries = value as Record<string, unknown>;
-  return Object.fromEntries(marketProducts(demo).flatMap(({ id }) => {
-    const quantity = entries[id];
-    return typeof quantity === "number" && Number.isInteger(quantity) && quantity > 0
+  return Object.fromEntries(Object.entries(entries).flatMap(([id, quantity]) => {
+    return productsById.has(id) && typeof quantity === "number" && Number.isInteger(quantity) && quantity > 0
       ? [[id, Math.min(MAX_QUANTITY, quantity)]] : [];
   }));
 }
 
 export function getQuote(cart: Cart, delivery: Delivery, rawCode: string, balance: number): Quote {
-  const lines = demoProducts.flatMap((product) => {
-    const { id, name, price, photo } = product;
-    return cart[id] ? [{ id, name, unit: formatProductSize(product), price, photo, quantity: cart[id] }] : [];
+  let produceSubtotal = 0;
+  const lines = Object.entries(cart).flatMap(([id, quantity]) => {
+    const product = productsById.get(id);
+    if (!product || !quantity) return [];
+    const { name, price, photo, category } = product;
+    if (category === "produce") produceSubtotal += price * quantity;
+    return [{ id, name, unit: formatProductSize(product), price, photo, quantity }];
   });
   const subtotal = lines.reduce((total, line) => total + line.price * line.quantity, 0);
-  const produceSubtotal = products.reduce((total, product) => product.category === "produce"
-    ? total + product.price * (cart[product.id] ?? 0) : total, 0);
   let deliveryFee = delivery === "delivery" && subtotal < FREE_DELIVERY_MINIMUM ? DELIVERY_FEE : 0;
   let discount = 0;
   let offerError = "";

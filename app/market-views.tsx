@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import {
-  DEMO_POINTS, formatDate, formatMoney, formatNumber, offers, orderStatus, POINTS_GOAL, POINTS_SPEND, produceOffer,
+  DEMO_POINTS, formatDate, formatMoney, formatNumber, offers, orderStatus, POINTS_GOAL, POINTS_SPEND, produceOffer, products,
   type CustomerOrder, type MarketSnapshot, type Offer,
 } from "../lib/market";
 import { Catalog, type ProductActions } from "./market-catalog";
@@ -15,9 +15,10 @@ import { EmptyState, PointsProgress, Totals } from "./market-ui";
 
 type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer) => void; onUse: (offer: Offer) => void; pending: string };
 export const offerIcons = { leaf: Leaf, truck: Truck, gift: Gift };
+const hasFreshProduce = products.some((product) => product.category === "produce");
 
-export function Home({ snapshot, loading, demoCatalog, phoneAction, onMember, onClearSearch, cart, onProduct, onAdd, onQuantity, ...offerActions }: {
-  snapshot: MarketSnapshot; loading: boolean; demoCatalog: boolean; phoneAction: ReactNode; onMember: () => void; onClearSearch: () => void;
+export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, cart, onProduct, onAdd, onQuantity, ...offerActions }: {
+  snapshot: MarketSnapshot; loading: boolean; phoneAction: ReactNode; onMember: () => void; onClearSearch: () => void;
 } & ProductActions & OfferActions) {
   return (
     <>
@@ -28,13 +29,22 @@ export function Home({ snapshot, loading, demoCatalog, phoneAction, onMember, on
             <img src="/market/hero.webp" alt="" width={1536} height={1024} fetchPriority="high" />
           </picture>
           <div className="promo-copy">
-            <span className="promo-code"><Ticket size={15} aria-hidden="true" /> Mã {produceOffer.code}</span>
-            <h1 id="market-promo-title">Rau củ tươi,<br /><em>giảm {produceOffer.value.slice(1)}.</em></h1>
-            <p>Cho đơn rau củ, trái cây từ <b>{formatMoney(produceOffer.minimum)}</b>.</p>
-            <a className="button promo-action" href="#uu-dai">Xem phiếu ưu đãi</a>
+            {hasFreshProduce ? (
+              <>
+                <span className="promo-code"><Ticket size={15} aria-hidden="true" /> Mã {produceOffer.code}</span>
+                <h1 id="market-promo-title">Rau củ tươi,<br /><em>giảm {produceOffer.value.slice(1)}.</em></h1>
+                <p>Cho đơn rau củ, trái cây từ <b>{formatMoney(produceOffer.minimum)}</b>.</p>
+                <a className="button promo-action" href="#uu-dai">Xem phiếu ưu đãi</a>
+              </>
+            ) : (
+              <>
+                <h1 id="market-promo-title">Tạp hóa<br /><em>ANZ MARKET</em></h1>
+                <a className="button promo-action" href="#cua-hang">Xem sản phẩm</a>
+              </>
+            )}
           </div>
         </section>
-        <Catalog featured demo={demoCatalog} cart={cart} onProduct={onProduct} onAdd={onAdd} onQuantity={onQuantity} onClearSearch={onClearSearch} />
+        <Catalog featured cart={cart} onProduct={onProduct} onAdd={onAdd} onQuantity={onQuantity} onClearSearch={onClearSearch} />
         <MemberOverview snapshot={snapshot} loading={loading} onCard={onMember} />
       </div>
       <section className="home-coupons" aria-labelledby="home-coupons-title">

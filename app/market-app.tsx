@@ -66,7 +66,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const [snapshot, setSnapshot] = useState(() => ({ ...initialSnapshot, demo: initialDemo }));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [storedCart, setCart] = useState<Cart>({});
+  const [cart, setCart] = useState<Cart>({});
   const [cartReady, setCartReady] = useState(false);
   const [route, setRoute] = useState({ page: "trang-chu", selected: "" });
   const [modal, setModal] = useState<Modal>(null);
@@ -80,8 +80,6 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const push = usePhoneNotifications(app, !!snapshot.member);
   const snapshotRequest = useRef<AbortController | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const demoCatalog = !loadError && snapshot.demo;
-  const cart = demoCatalog ? storedCart : cleanCart(storedCart, false);
   const totalQuantity = Object.values(cart).reduce((total, amount) => total + amount, 0);
   const unread = offers.some((offer) => !snapshot.readOffers.includes(offer.code));
 
@@ -148,11 +146,11 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   useEffect(() => {
     if (!cartReady) return;
     try {
-      localStorage.setItem(cartKey, JSON.stringify(storedCart));
+      localStorage.setItem(cartKey, JSON.stringify(cart));
     } catch {
       // The cart stays available in memory.
     }
-  }, [storedCart, cartReady]);
+  }, [cart, cartReady]);
 
   useEffect(() => {
     if (!cartReady) return;
@@ -382,11 +380,11 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
           <a href="#trang-chu">Trang chủ</a><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{pageTitles[page]}</span>
         </nav>}
         {page === "trang-chu" && (
-          <Home snapshot={snapshot} loading={loading} demoCatalog={demoCatalog}
+          <Home snapshot={snapshot} loading={loading}
             phoneAction={(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
             onMember={openMember} {...productActions} {...offerActions} />
         )}
-        {page === "cua-hang" && <Catalog demo={demoCatalog} search={search} selected={route.selected} {...productActions} />}
+        {page === "cua-hang" && <Catalog search={search} selected={route.selected} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} />}
         {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
@@ -402,7 +400,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
 
       <footer className="site-footer">
         <div className="container footer-inner">
-          <div className="footer-identity"><Brand footer />{snapshot.demo && <span className="preview-label">Bản trải nghiệm · Dữ liệu mẫu</span>}</div>
+          <div className="footer-identity"><Brand footer />{snapshot.demo && <span className="preview-label">Chế độ đặt hàng thử</span>}</div>
           <nav aria-label="Mua sắm"><strong>Mua sắm</strong><a href="#cua-hang">Cửa hàng</a><a href="#uu-dai">Phiếu ưu đãi</a><a href="#don-hang">Theo dõi đơn hàng</a></nav>
           <nav aria-label="Thành viên"><strong>Thành viên</strong><button type="button" onClick={openMember}>Thẻ ANZ</button><a href="#tich-diem">Điểm tích lũy</a><a href="#the-le-tich-diem">Thể lệ tích điểm</a></nav>
         </div>
@@ -486,7 +484,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
           <div className="product-dialog-content">
             <ProductArt photo={modal.photo} name={modal.name} />
             <ProductMeasurement product={modal} />
-            <p>{modal.description}</p>
+            <p className="muted">Mã hàng {modal.id} · Mã vạch {modal.barcode}</p>
             <div className="product-dialog-bottom"><span className="product-prices"><strong>{formatMoney(modal.price)}</strong>{modal.before && <del>{formatMoney(modal.before)}</del>}</span><button className="button button-primary" type="button" onClick={() => { addProduct(modal); setModal(null); }}><ShoppingBag size={18} /> Thêm vào giỏ</button></div>
           </div>
         </Dialog>
