@@ -43,6 +43,7 @@ const subcategoryIcons: Record<typeof categoryGroups[number]["children"][number]
   pet: PawPrint,
 };
 
+const FEATURED_PRODUCT_LIMIT = 12;
 const discounted = products.filter((product) => product.before);
 const arrivals = products.filter((product) => product.newArrival);
 const sectionCounts = new Map<Product["category"], number>();
@@ -200,7 +201,7 @@ export const Catalog = memo(function Catalog({ featured = false, search = "", se
   const showingNew = showNew && arrivals.length > 0;
   const highlights = showingNew ? arrivals : discounted;
   const items = useMemo(() => {
-    if (featured) return (highlights.length ? highlights : products).slice(0, 4);
+    if (featured) return (highlights.length ? highlights : products).slice(0, FEATURED_PRODUCT_LIMIT);
     const matches = term ? searchProducts(term) : sections
       ? products.filter((product) => sections.some((section) => section === product.category))
       : products;
