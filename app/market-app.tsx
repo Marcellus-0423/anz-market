@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRound, UserRoundPlus, Wallet, X,
+  Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRound, UserRoundPlus, X,
 } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import {
@@ -9,7 +9,6 @@ import {
   type Cart, type CheckoutValues, type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderStatus, type Product,
 } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
-import { BuckMePage } from "./market-buckme";
 import { CartContents, Checkout } from "./market-checkout";
 import { LoyaltyTerms } from "./market-loyalty-terms";
 import { MemberLookup, MemberSheet, PurchaseReceipt } from "./market-member";
@@ -19,21 +18,18 @@ import { Brand, Dialog, EmptyState, ProductArt, ProductMeasurement } from "./mar
 import { Catalog } from "./market-catalog";
 import { Home, Offers, Orders, Rewards, offerIcons } from "./market-views";
 
-const buckMeTab = ["buckme", "BuckMe", Wallet] as const;
 const navigation = [
   ["trang-chu", "Trang chủ", House],
   ["cua-hang", "Cửa hàng", Store],
   ["uu-dai", "Ưu đãi", Ticket],
   ["tich-diem", "Tích điểm", Star],
-  buckMeTab,
 ] as const;
 const mobileNavigation = [
-  ["trang-chu", "Quầy hàng", Store, "Quầy"], [...navigation[2], "Ưu đãi"], ["member", "Thẻ điểm", QrCode, "Thẻ ANZ"],
-  ["don-hang", "Đơn hàng", ReceiptText, "Đơn"], [...buckMeTab, "BuckMe"],
+  ["trang-chu", "Quầy hàng", Store], navigation[2], ["member", "Thẻ điểm", QrCode], ["don-hang", "Đơn hàng", ReceiptText],
 ] as const;
 const pageTitles: Record<string, string> = {
   "cua-hang": "Cửa hàng", "uu-dai": "Ưu đãi", "tich-diem": "Tích điểm", "dang-ky": "Thông tin thành viên",
-  "the-le-tich-diem": "Thể lệ tích điểm", "don-hang": "Đơn hàng", "thanh-toan": "Đặt hàng", "quan-ly": "Quản lý cửa hàng", buckme: "BuckMe",
+  "the-le-tich-diem": "Thể lệ tích điểm", "don-hang": "Đơn hàng", "thanh-toan": "Đặt hàng", "quan-ly": "Quản lý cửa hàng",
 };
 
 const routes = [...navigation.map(([id]) => id), "dang-ky", "the-le-tich-diem", "don-hang", "thanh-toan", "quan-ly"];
@@ -431,7 +427,6 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         {page === "cua-hang" && <Catalog search={deferredSearch} selected={route.selected} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} />}
-        {page === "buckme" && <BuckMePage accountId={member?.id} demo={snapshot.demo} loading={loading} loadError={loadError} signIn={signIn} onSaved={tell} />}
         {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
         {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}
         {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
@@ -452,18 +447,15 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
       </footer>
 
       <nav className="mobile-tabs" aria-label="Điều hướng trên điện thoại">
-        {mobileNavigation.map(([id, label, Icon, shortLabel]) => {
-          const caption = <><span className="mobile-tab-label">{label}</span><span className="mobile-tab-label-short">{shortLabel}</span></>;
-          return id === "member" ? (
-            <button key={id} type="button" className={"mobile-member-tab" + (page === "tich-diem" ? " mobile-current" : "")} aria-label={label} aria-haspopup="dialog" onClick={openMember}>
-              <span className="mobile-tab-icon"><Icon size={20} strokeWidth={2} aria-hidden="true" /></span>{caption}
-            </button>
-          ) : (
-            <a key={id} href={"#" + id} aria-label={label} aria-current={page === id || (id === "trang-chu" && page === "cua-hang") ? "page" : undefined} onClick={() => setModal(null)}>
-              <span className="mobile-tab-icon"><Icon size={20} strokeWidth={1.85} aria-hidden="true" /></span>{caption}
-            </a>
-          );
-        })}
+        {mobileNavigation.map(([id, label, Icon]) => id === "member" ? (
+          <button key={id} type="button" className={"mobile-member-tab" + (page === "tich-diem" ? " mobile-current" : "")} aria-haspopup="dialog" onClick={openMember}>
+            <span className="mobile-tab-icon"><Icon size={20} strokeWidth={2} aria-hidden="true" /></span><span>{label}</span>
+          </button>
+        ) : (
+          <a key={id} href={"#" + id} aria-current={page === id || (id === "trang-chu" && page === "cua-hang") ? "page" : undefined} onClick={() => setModal(null)}>
+            <span className="mobile-tab-icon"><Icon size={20} strokeWidth={1.85} /></span><span>{label}</span>
+          </a>
+        ))}
         <button type="button" className={page === "thanh-toan" ? "mobile-current" : undefined} aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} onClick={() => setModal("cart")}>
           <span className="mobile-tab-icon"><ShoppingBag size={20} strokeWidth={1.85} />{totalQuantity > 0 && <span className="mobile-cart-count">{totalQuantity}</span>}</span><span>Giỏ hàng</span>
         </button>
@@ -502,7 +494,6 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
                 <button type="button" className="dialog-row account-row" onClick={openMember}><QrCode size={20} /><b>Thẻ thành viên</b><ChevronRight size={17} /></button>
                 <a className="dialog-row" href="#tich-diem" onClick={() => setModal(null)}><Star size={20} /><b>Điểm của tôi</b><ChevronRight size={17} /></a>
                 <a className="dialog-row" href="#don-hang" onClick={() => setModal(null)}><ReceiptText size={20} /><b>Đơn hàng & phiếu mua</b><ChevronRight size={17} /></a>
-                <a className="dialog-row" href="#buckme" onClick={() => setModal(null)}><Wallet size={20} /><b>BuckMe</b><ChevronRight size={17} /></a>
                 <a className="dialog-row" href="#uu-dai" onClick={() => setModal(null)}><Ticket size={20} /><b>Phiếu ưu đãi</b><ChevronRight size={17} /></a>
                 <button type="button" className="dialog-row account-row" onClick={openNotificationSettings}><Bell size={20} /><b>Thông báo trên điện thoại</b><ChevronRight size={17} /></button>
                 {showInstall && <button type="button" className="dialog-row account-row" onClick={openInstall}><Download size={20} /><b>Thêm vào màn hình chính</b><ChevronRight size={17} /></button>}

@@ -500,7 +500,7 @@ main:focus { outline: none; }
   .checkout-summary { position: static; }
   .mobile-tabs {
     position: fixed; z-index: 5; inset: auto 0 0; min-height: calc(61px + env(safe-area-inset-bottom));
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: start; align-items: stretch;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-content: start; align-items: stretch;
     padding: 3px max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
     background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -3px 18px color-mix(in srgb, var(--brand-dark) 6%, transparent);
   }
@@ -509,7 +509,6 @@ main:focus { outline: none; }
     padding: 3px 1px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: .73rem; font-weight: 600; white-space: nowrap;
   }
   .mobile-tabs > [aria-current], .mobile-tabs .mobile-current { color: var(--brand); font-weight: 800; }
-  .mobile-tab-label-short { display: none; }
   .mobile-tab-icon { position: relative; display: grid; place-items: center; width: 46px; height: 27px; border-radius: 18px; }
   .mobile-tabs > [aria-current] .mobile-tab-icon, .mobile-current .mobile-tab-icon { background: var(--soft-hover); }
   .mobile-cart-count {
@@ -608,12 +607,6 @@ main:focus { outline: none; }
   .mobile-tabs .mobile-member-tab { color: var(--brand); font-weight: 800; }
   .mobile-tabs .mobile-member-tab .mobile-tab-icon { width: 45px; background: var(--accent); color: var(--brand-dark); }
   .mobile-tabs .mobile-member-tab:active .mobile-tab-icon { background: var(--accent-hover); }
-}
-
-@media (max-width: 380px) {
-  .mobile-tabs > a, .mobile-tabs > button { font-size: .67rem; }
-  .mobile-tab-label { display: none; }
-  .mobile-tab-label-short { display: inline; }
 }
 
 @media (max-width: 355px) {

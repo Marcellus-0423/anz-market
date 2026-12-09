@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import "./market-fonts.css";
 import "./globals.css";
 import "./storefront.css";
-import "./market-buckme.css";
 
 export const metadata: Metadata = {
   title: "ANZ MARKET Vegyesbolt | Tạp hóa, ưu đãi và tích điểm",
