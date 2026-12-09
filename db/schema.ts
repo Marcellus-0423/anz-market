@@ -41,6 +41,38 @@ export const memberProfiles = sqliteTable("member_profiles", {
   birthdayMonth: integer("birthday_month"),
 }, (table) => [primaryKey({ columns: [table.customerId, table.demo] })]);
 
+export const buckMeBudgets = sqliteTable("buckme_budgets", {
+  customerId: text("customer_id").notNull(),
+  demo: integer("demo", { mode: "boolean" }).notNull(),
+  month: text("month").notNull(),
+  amount: integer("amount").notNull(),
+}, (table) => [primaryKey({ columns: [table.customerId, table.demo, table.month] })]);
+
+export const buckMeExpenses = sqliteTable("buckme_expenses", {
+  customerId: text("customer_id").notNull(),
+  demo: integer("demo", { mode: "boolean" }).notNull(),
+  id: text("id").notNull(),
+  name: text("name").notNull(),
+  amount: integer("amount").notNull(),
+  spentAt: text("spent_at").notNull(),
+  revision: integer("revision").notNull().default(0),
+}, (table) => [
+  primaryKey({ columns: [table.customerId, table.demo, table.id] }),
+  index("buckme_expenses_by_date").on(table.customerId, table.demo, table.spentAt, table.id),
+]);
+
+export const buckMeGoals = sqliteTable("buckme_goals", {
+  customerId: text("customer_id").notNull(),
+  demo: integer("demo", { mode: "boolean" }).notNull(),
+  id: text("id").notNull(),
+  name: text("name").notNull(),
+  target: integer("target").notNull(),
+  saved: integer("saved").notNull(),
+  targetDate: text("target_date"),
+  revision: integer("revision").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+}, (table) => [primaryKey({ columns: [table.customerId, table.demo, table.id] })]);
+
 export const pushDevices = sqliteTable("push_devices", {
   endpoint: text("endpoint").primaryKey(),
   customerId: text("customer_id").notNull(),

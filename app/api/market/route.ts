@@ -11,16 +11,10 @@ import {
   type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type OrderStatus,
 } from "../../../lib/market";
 import { BIRTHDAY_MONTH_LENGTHS, type MemberProfileResponse } from "../../../lib/member-profile";
+import { changeBuckMe, readBuckMe } from "./buckme";
+import { problem, reply } from "./response";
 
 export const dynamic = "force-dynamic";
-
-function reply(body: unknown, status = 200) {
-  return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
-}
-
-function problem(message: string, status = 400) {
-  return reply({ message }, status);
-}
 
 function customerOrders(customerId: string, demo: boolean) {
   return and(eq(orders.customerId, customerId), eq(orders.demo, demo));
@@ -59,6 +53,11 @@ export async function GET(request: Request) {
   const user = await getChatGPTUser();
   const { demo, canManage } = storeSettings(user?.email);
   const query = new URL(request.url).searchParams;
+
+  if (query.has("buckme")) {
+    if (!user) return problem("Đăng nhập để mở BuckMe.", 401);
+    return readBuckMe(query, user.userId, demo);
+  }
 
   if (query.has("profile")) {
     if (!user) return problem("Đăng nhập để xem thông tin thành viên.", 401);
@@ -247,6 +246,7 @@ export async function POST(request: Request) {
 
   if (input.action === "order") return createOrder(input, user.userId, demo);
   if (input.action === "member-card") return getOrCreateMemberCard(user.userId);
+  if (typeof input.action === "string" && input.action.startsWith("buckme-")) return changeBuckMe(input, user.userId, demo);
   if (input.action === "save-profile") {
     if (input.accountId !== user.userId || input.demo !== demo) return problem("Phiên đã thay đổi. Hãy tải lại trang trước khi lưu.", 409);
     return saveMemberProfile(input.profile, user.userId, demo);
