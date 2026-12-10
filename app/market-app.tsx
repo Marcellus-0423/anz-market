@@ -3,9 +3,9 @@
 import {
   Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRound, UserRoundPlus, X,
 } from "lucide-react";
-import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
-  cleanCart, formatDate, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, MAX_QUANTITY, nextStatuses, normalizeSearch, offers, orderStatus, statusNames,
+  cleanCart, formatDate, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getQuote, MAX_QUANTITY, nextStatuses, normalizeSearch, offers, orderStatus, statusNames,
   type Cart, type CheckoutValues, type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderStatus, type Product,
 } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
@@ -35,6 +35,7 @@ const pageTitles: Record<string, string> = {
 const routes = [...navigation.map(([id]) => id), "dang-ky", "the-le-tich-diem", "don-hang", "thanh-toan", "quan-ly"];
 const cartKey = "anz-market-cart-v1";
 const offerKey = "anz-market-offer";
+const deliveryKey = "anz-market-delivery";
 const accountReturnParam = "tai-khoan";
 const initialSnapshot: MarketSnapshot = {
   demo: true, member: null, canManage: false, points: 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
@@ -77,13 +78,16 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const searchInput = useRef<HTMLInputElement>(null);
   const composingSearch = useRef(false);
   const [code, setCode] = useState("");
+  const [preferredDelivery, setPreferredDelivery] = useState<Delivery | null>(null);
   const [pending, setPending] = useState("");
   const [formError, setFormError] = useState("");
+  const [placedOrderId, setPlacedOrderId] = useState("");
   const { app, install } = useHomeScreen();
   const push = usePhoneNotifications(app, !!snapshot.member);
   const snapshotRequest = useRef<AbortController | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const totalQuantity = Object.values(cart).reduce((total, amount) => total + amount, 0);
+  const cartQuote = useMemo(() => getQuote(cart, "pickup", "", 0), [cart]);
+  const totalQuantity = cartQuote.lines.reduce((total, line) => total + line.quantity, 0);
   const unread = offers.some((offer) => !snapshot.readOffers.includes(offer.code));
 
   const clearSearch = useCallback(() => {
@@ -146,7 +150,11 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
       if (event.key === cartKey) restoreCart();
     }
     restoreCart();
-    try { setCode(sessionStorage.getItem(offerKey) ?? ""); } catch { /* The cart still works without a saved offer. */ }
+    try {
+      setCode(sessionStorage.getItem(offerKey) ?? "");
+      const delivery = sessionStorage.getItem(deliveryKey);
+      if (delivery === "pickup" || delivery === "delivery") setPreferredDelivery(delivery);
+    } catch { /* The cart still works when storage is restricted. */ }
     setCartReady(true);
     window.addEventListener("storage", syncCart);
     return () => window.removeEventListener("storage", syncCart);
@@ -163,14 +171,19 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
 
   useEffect(() => {
     if (!cartReady) return;
-    try { sessionStorage.setItem(offerKey, code); } catch { /* The selected offer stays in memory. */ }
-  }, [cartReady, code]);
+    try {
+      sessionStorage.setItem(offerKey, code);
+      if (preferredDelivery) sessionStorage.setItem(deliveryKey, preferredDelivery);
+      else sessionStorage.removeItem(deliveryKey);
+    } catch { /* Checkout choices stay in memory. */ }
+  }, [cartReady, code, preferredDelivery]);
 
   useEffect(() => {
     function updateRoute() {
       const current = readRoute();
       setRoute(current);
       if (current.page !== "cua-hang" || current.selected) clearSearch();
+      if (current.page === "thanh-toan") setToast("");
       setModal(null);
       setFormError("");
       window.scrollTo(0, 0);
@@ -282,6 +295,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
 
   function useOffer(offer: Offer) {
     setCode(offer.code);
+    if (offer.code === "FREESHIP") setPreferredDelivery("delivery");
     if (totalQuantity) go("thanh-toan");
     else {
       go("cua-hang");
@@ -300,8 +314,9 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
       setSnapshot((current) => ({ ...current, orders: [order, ...current.orders.filter(({ id }) => id !== order.id)] }));
       setCart({});
       setCode("");
+      setPreferredDelivery(null);
+      setPlacedOrderId(order.id);
       go("don-hang/" + order.id);
-      tell(snapshot.demo ? "Đã lưu đơn thử." : "Đặt hàng thành công.");
       void refresh();
     } catch (error) {
       setFormError(requestError(error));
@@ -352,6 +367,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     pending,
   };
   const page = route.page;
+  const checkoutDelivery = preferredDelivery ?? (code === "FREESHIP" ? "delivery" : "pickup");
   const searchValue = searchDraft ?? search;
   const searching = page === "cua-hang" && Boolean(normalizeSearch(deferredSearch));
   const receipt = modal === "receipt" ? snapshot.orders.find((order) => order.id === route.selected && order.status === "completed") : undefined;
@@ -408,7 +424,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
             <button type="button" className={"header-account" + (member ? " is-member" : "")} aria-label={accountLabel} aria-haspopup="dialog" onClick={account}>
               <AccountIcon size={20} strokeWidth={1.8} aria-hidden="true" /><span>{accountLabel}</span>
             </button>
-            <button type="button" className="cart-button" aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} onClick={() => setModal("cart")}><ShoppingBag size={21} strokeWidth={1.8} /><span className="cart-label">Giỏ hàng</span><span className="cart-count">{totalQuantity}</span></button>
+            <button type="button" className="cart-button" aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} onClick={() => setModal("cart")} disabled={pending === "checkout"}><ShoppingBag size={21} strokeWidth={1.8} /><span className="cart-label">Giỏ hàng</span><span className="cart-count">{totalQuantity}</span></button>
           </div>
         </div>
       </header>
@@ -416,7 +432,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
       <main className={"container main-content" + (page === "trang-chu" ? " home-content" : "")} id="market-content" tabIndex={-1}
         aria-busy={page === "cua-hang" && search !== deferredSearch}>
         {loadError && <div className="load-error" role="alert"><span>Đang gặp sự cố khi tải tài khoản.</span><button type="button" className="text-button underlined" onClick={retrySnapshot}>Thử lại</button></div>}
-        {page !== "trang-chu" && !searching && <nav aria-label="Đường dẫn" className="breadcrumbs">
+        {page !== "trang-chu" && page !== "thanh-toan" && !searching && <nav aria-label="Đường dẫn" className="breadcrumbs">
           <a href="#trang-chu">Trang chủ</a><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{pageTitles[page]}</span>
         </nav>}
         {page === "trang-chu" && (
@@ -429,8 +445,13 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} />}
         {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
         {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}
-        {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
-        {page === "thanh-toan" && (loading || !cartReady ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : <Checkout snapshot={snapshot} cart={cart} selectedCode={code} onCode={setCode} onCart={() => setModal("cart")} onAccount={account} onOrder={placeOrder} pending={pending === "checkout"} error={formError} />)}
+        {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} justPlaced={route.selected === placedOrderId} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
+        {page === "thanh-toan" && (loading || !cartReady ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : (
+          <Checkout snapshot={snapshot} cart={cart} selectedCode={code} onCode={setCode}
+            delivery={checkoutDelivery} onDelivery={setPreferredDelivery} details={route.selected === "thong-tin"}
+            onStep={(details) => go(details ? "thanh-toan/thong-tin" : "thanh-toan")}
+            onCart={() => setModal("cart")} signIn={signIn} onOrder={placeOrder} pending={pending === "checkout"} error={formError} />
+        ))}
         {page === "quan-ly" && (loading
           ? <p role="status" className="loading-panel">Đang kiểm tra tài khoản…</p>
           : snapshot.canManage
@@ -456,12 +477,23 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
             <span className="mobile-tab-icon"><Icon size={20} strokeWidth={1.85} /></span><span>{label}</span>
           </a>
         ))}
-        <button type="button" className={page === "thanh-toan" ? "mobile-current" : undefined} aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} onClick={() => setModal("cart")}>
-          <span className="mobile-tab-icon"><ShoppingBag size={20} strokeWidth={1.85} />{totalQuantity > 0 && <span className="mobile-cart-count">{totalQuantity}</span>}</span><span>Giỏ hàng</span>
+        <button type="button" className={"mobile-cart-tab" + (page === "thanh-toan" ? " mobile-current" : "")}
+          data-filled={totalQuantity > 0 ? true : undefined} aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} aria-haspopup="dialog"
+          aria-describedby={totalQuantity > 0 ? "mobile-cart-subtotal" : undefined}
+          onClick={() => setModal("cart")} disabled={pending === "checkout"}>
+          {totalQuantity > 0 ? (
+            <><span className="mobile-cart-items"><ShoppingBag size={15} aria-hidden="true" /> Giỏ · {formatNumber(totalQuantity)}</span>
+              <strong className="mobile-cart-subtotal" id="mobile-cart-subtotal">{formatMoney(cartQuote.subtotal)}</strong></>
+          ) : <><span className="mobile-tab-icon"><ShoppingBag size={20} strokeWidth={1.85} aria-hidden="true" /></span><span>Giỏ hàng</span></>}
         </button>
       </nav>
 
-      {modal === "cart" && <Dialog title="Giỏ hàng" onDismiss={() => setModal(null)} drawer><CartContents cart={cart} onQuantity={updateQuantity} onCheckout={() => go("thanh-toan")} onBrowse={() => go("cua-hang")} /></Dialog>}
+      {modal === "cart" && (
+        <Dialog title="Giỏ hàng" onDismiss={() => setModal(null)} drawer>
+          <CartContents quote={cartQuote} onQuantity={updateQuantity}
+            onCheckout={() => page === "thanh-toan" ? setModal(null) : go("thanh-toan")} onBrowse={() => go("cua-hang")} />
+        </Dialog>
+      )}
       {modal === "alerts" && (
         <Dialog title="Thông báo" onDismiss={() => setModal(null)}>
           <div className="dialog-list">

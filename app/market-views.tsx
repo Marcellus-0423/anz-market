@@ -259,8 +259,8 @@ export function Rewards({ snapshot, loading, signIn, onMember }: { snapshot: Mar
   );
 }
 
-export function Orders({ snapshot, selected, loading, onAccount, onComplete, pending, error, onReceipt, onNotifications, orderNotifications }: {
-  snapshot: MarketSnapshot; selected: string; loading: boolean; onAccount: () => void;
+export function Orders({ snapshot, selected, justPlaced, loading, onAccount, onComplete, pending, error, onReceipt, onNotifications, orderNotifications }: {
+  snapshot: MarketSnapshot; selected: string; justPlaced: boolean; loading: boolean; onAccount: () => void;
   onComplete: (order: CustomerOrder) => void; pending: string; error: string;
   onReceipt: () => void; onNotifications: () => void; orderNotifications: boolean;
 }) {
@@ -269,16 +269,19 @@ export function Orders({ snapshot, selected, loading, onAccount, onComplete, pen
   return (
     <section className="page-section orders-page">
       <div className="section-heading"><div><h1>Đơn hàng của tôi</h1><p>Tra cứu trạng thái, điểm thưởng và phiếu mua hàng.</p></div></div>
+      {justPlaced && order?.status === "new" && (
+        <div className="panel order-confirmation">
+          <span className="feature-icon"><CircleCheck size={23} aria-hidden="true" /></span>
+          <div role="status">
+            <h2>{snapshot.demo ? "Đã lưu đơn thử" : "Đã gửi đơn hàng"}</h2>
+            <p>{order.id} · {formatMoney(order.quote.total)}</p>
+          </div>
+          <a className="button button-outline" href="#cua-hang">Mua tiếp</a>
+        </div>
+      )}
       {loading ? <p role="status" className="loading-panel">Đang tải đơn hàng…</p> : snapshot.orders.length ? (
         <div className="orders-layout">
-          <div className="panel orders-list" aria-label="Các đơn hàng">
-            {snapshot.orders.map((item) => (
-              <a className={"order-entry" + (order?.id === item.id ? " order-current" : "")} href={"#don-hang/" + item.id} key={item.id} aria-current={order?.id === item.id ? "page" : undefined}>
-                <span className="feature-icon"><ShoppingBag size={20} /></span><span><b>{item.id}</b><small>{formatDate(item.createdAt)} · {orderStatus(item)}</small></span><ChevronRight size={17} aria-hidden="true" />
-              </a>
-            ))}
-          </div>
-          {order ? (
+          {order && (
             <article className="panel order-detail">
               <div className="order-detail-heading"><span className="feature-icon"><ClipboardList size={23} /></span><div><h2>{order.id}</h2><p>{formatDate(order.createdAt)}</p></div><span className={"order-status status-" + order.status}>{orderStatus(order)}</span></div>
               {order.status !== "cancelled" && <ol className="order-progress" aria-label="Tiến trình đơn hàng">
@@ -301,7 +304,15 @@ export function Orders({ snapshot, selected, loading, onAccount, onComplete, pen
               {snapshot.demo && order.status === "new" && <button className="button button-outline" type="button" disabled={pending === order.id} onClick={() => onComplete(order)}>{pending === order.id ? "Đang cập nhật…" : "Mô phỏng hoàn tất đơn"}</button>}
               {error && <p className="field-error" role="alert">{error}</p>}
             </article>
-          ) : <div className="panel"><EmptyState title={selected ? "Không tìm thấy đơn hàng" : "Chọn một đơn hàng"} detail="Mở đơn hàng trong danh sách để xem chi tiết." /></div>}
+          )}
+          <div className="panel orders-list" aria-label="Các đơn hàng">
+            {snapshot.orders.map((item) => (
+              <a className={"order-entry" + (order?.id === item.id ? " order-current" : "")} href={"#don-hang/" + item.id} key={item.id} aria-current={order?.id === item.id ? "page" : undefined}>
+                <span className="feature-icon"><ShoppingBag size={20} /></span><span><b>{item.id}</b><small>{formatDate(item.createdAt)} · {orderStatus(item)}</small></span><ChevronRight size={17} aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+          {!order && <div className="panel order-placeholder"><EmptyState title={selected ? "Không tìm thấy đơn hàng" : "Chọn một đơn hàng"} detail="Mở đơn hàng trong danh sách để xem chi tiết." /></div>}
         </div>
       ) : <EmptyState title={snapshot.member ? "Bạn chưa có đơn hàng" : "Đăng nhập để xem đơn hàng"} detail={snapshot.member ? "Đơn hàng của bạn sẽ xuất hiện ở đây sau khi đặt." : "Đơn hàng và điểm thưởng được lưu theo tài khoản."} action={snapshot.member ? <a className="button button-primary" href="#cua-hang">Mua sắm ngay</a> : <button className="button button-primary" onClick={onAccount}>Đăng nhập</button>} />}
     </section>
