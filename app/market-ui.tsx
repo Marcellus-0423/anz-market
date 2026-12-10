@@ -50,21 +50,22 @@ export function Quantity({ name, value, onChange, onFirstAdd }: {
 }) {
   const plus = useRef<HTMLButtonElement>(null);
   const empty = value === 0;
-  const addAccessibleName = "Thêm vào giỏ, " + name;
+  const addLabel = "Thêm vào giỏ";
+  const IncreaseIcon = empty ? ShoppingBag : Plus;
   return (
     <div className={empty ? "quantity quantity-empty" : "quantity"} role="group" aria-label={"Số lượng " + name}>
       {!empty && <>
         <button type="button" aria-label={"Giảm số lượng " + name} onClick={() => {
           if (value === 1 && onFirstAdd) plus.current?.focus();
           onChange(value - 1);
-        }}><Minus size={16} /></button>
+        }}><Minus size={16} aria-hidden="true" /></button>
         <span aria-live="polite">{value}</span>
       </>}
       <button ref={plus} type="button" className={empty ? "add-button" : undefined}
-        aria-label={empty ? addAccessibleName : "Tăng số lượng " + name}
-        title={empty ? "Thêm vào giỏ" : undefined}
+        aria-label={empty ? addLabel + ", " + name : "Tăng số lượng " + name}
         onClick={empty && onFirstAdd ? onFirstAdd : () => onChange(value + 1)} disabled={value >= MAX_QUANTITY}>
-        <Plus size={empty ? 21 : 16} strokeWidth={2.25} aria-hidden="true" />
+        <IncreaseIcon size={empty ? 17 : 16} strokeWidth={2.25} aria-hidden="true" />
+        {empty && addLabel}
       </button>
     </div>
   );

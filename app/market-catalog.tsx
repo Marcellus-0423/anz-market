@@ -153,8 +153,6 @@ const ProductCard = memo(function ProductCard({ product, quantity, onProduct, on
             : product.newArrival && <span className="product-new">Hàng mới</span>}
           {hasSharedName && <span className="product-sku">{product.id}</span>}
         </div>
-        <Quantity name={selectionName} value={quantity}
-          onFirstAdd={() => onAdd(product)} onChange={(value) => onQuantity(product.id, value)} />
       </div>
       <div className="product-bottom" id={priceId}>
         <div className="product-prices">
@@ -163,6 +161,8 @@ const ProductCard = memo(function ProductCard({ product, quantity, onProduct, on
         </div>
         <ProductMeasurement product={product} />
       </div>
+      <Quantity name={selectionName} value={quantity}
+        onFirstAdd={() => onAdd(product)} onChange={(value) => onQuantity(product.id, value)} />
     </article>
   );
 });
