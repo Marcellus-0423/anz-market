@@ -1,8 +1,5 @@
-.member-wallet, .member-wallet-help { margin: 6px auto 0; max-width: 24rem; text-align: center; }
+.member-wallet { margin: 6px auto 0; max-width: 24rem; text-align: center; }
 .member-wallet-badge { display: inline-flex; align-items: center; padding: 5px; border-radius: 6px; }
 .member-wallet-badge img { display: block; width: auto; height: 44px; }
-.member-wallet-help summary { list-style: none; cursor: pointer; min-height: 44px; }
-.member-wallet-help summary::-webkit-details-marker { display: none; }
-.member-wallet-help[open] p { margin: 10px 0; font-size: .94rem; }
-.member-wallet-help .button, .wallet-app-link { min-height: 44px; }
-.wallet-app-link { display: flex; align-items: center; justify-content: center; text-decoration: underline; }
+.member-wallet p { margin: 8px 0; }
+.member-wallet .button { min-height: 44px; }
