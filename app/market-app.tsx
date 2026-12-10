@@ -26,7 +26,7 @@ const navigation = [
   ["tich-diem", "Tích điểm", Star],
 ] as const;
 const mobileNavigation = [
-  ["trang-chu", "Quầy hàng", Store], navigation[2], ["member", "Thẻ điểm", QrCode], ["don-hang", "Đơn hàng", ReceiptText],
+  ["trang-chu", "Quầy hàng", Store], navigation[2], ["member", "Thẻ QR", QrCode], ["don-hang", "Đơn hàng", ReceiptText],
 ] as const;
 const pageTitles: Record<string, string> = {
   "cua-hang": "Cửa hàng", "uu-dai": "Ưu đãi", "tich-diem": "Tích điểm", "dang-ky": "Thông tin thành viên",
@@ -193,7 +193,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     updateRoute();
     const url = new URL(window.location.href);
     if (url.searchParams.has(accountReturnParam)) {
-      setModal("account");
+      setModal(url.searchParams.get(accountReturnParam) === "the-qr" ? "member" : "account");
       url.searchParams.delete(accountReturnParam);
       window.history.replaceState(window.history.state, "", url);
     }
@@ -369,7 +369,8 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const routeHash = "#" + route.page + (route.selected ? "/" + route.selected : "");
   const accountReturn = `/?${accountReturnParam}=1`;
   const signOut = "/signout-with-chatgpt?return_to=" + encodeURIComponent(accountReturn);
-  const signIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent((modal === "account" ? accountReturn : "/") + routeHash);
+  const returnPath = modal === "member" ? `/?${accountReturnParam}=the-qr` : modal === "account" ? accountReturn : "/";
+  const signIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent(returnPath + routeHash);
   const productActions = { cart, onProduct: setModal, onAdd: addProduct, onQuantity: updateQuantity, onClearSearch: clearSearch };
   const offerActions = {
     onActivate: (offer: Offer) => void changeOffer(offer, true),
@@ -477,7 +478,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         <div className="container footer-inner">
           <div className="footer-identity"><Brand footer />{snapshot.demo && <span className="preview-label">Chế độ đặt hàng thử</span>}</div>
           <nav aria-label="Mua sắm"><strong>Mua sắm</strong><a href="#cua-hang" onClick={clearSearch}>Cửa hàng</a><a href="#uu-dai">Phiếu ưu đãi</a><a href="#don-hang">Theo dõi đơn hàng</a></nav>
-          <nav aria-label="Thành viên"><strong>Thành viên</strong><button type="button" onClick={openMember}>Thẻ ANZ</button><a href="#tich-diem">Điểm tích lũy</a><a href="#the-le-tich-diem">Thể lệ tích điểm</a></nav>
+          <nav aria-label="Thành viên"><strong>Thành viên</strong><button type="button" aria-haspopup="dialog" onClick={openMember}>Thẻ QR thành viên</button><a href="#tich-diem">Điểm tích lũy</a><a href="#the-le-tich-diem">Thể lệ tích điểm</a></nav>
         </div>
       </footer>
 
@@ -530,7 +531,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
                   <p className="account-balance"><Star size={18} aria-hidden="true" /> <strong>{formatNumber(snapshot.points)}</strong> {snapshot.demo ? "điểm mẫu" : "điểm tích lũy"}</p>
                 </div>
                 <a className="dialog-row" href="#dang-ky" onClick={() => setModal(null)}><UserRound size={20} /><b>{member.registered ? "Thông tin thành viên" : "Hoàn tất đăng ký thành viên"}</b><ChevronRight size={17} /></a>
-                <button type="button" className="dialog-row account-row" onClick={openMember}><QrCode size={20} /><b>Thẻ thành viên</b><ChevronRight size={17} /></button>
+                <button type="button" className="dialog-row account-row" aria-haspopup="dialog" onClick={openMember}><QrCode size={20} /><b>Mở thẻ QR thành viên</b><ChevronRight size={17} /></button>
                 <a className="dialog-row" href="#tich-diem" onClick={() => setModal(null)}><Star size={20} /><b>Điểm của tôi</b><ChevronRight size={17} /></a>
                 <a className="dialog-row" href="#don-hang" onClick={() => setModal(null)}><ReceiptText size={20} /><b>Đơn hàng & phiếu mua</b><ChevronRight size={17} /></a>
                 <a className="dialog-row" href="#uu-dai" onClick={() => setModal(null)}><Ticket size={20} /><b>Phiếu ưu đãi</b><ChevronRight size={17} /></a>
@@ -557,7 +558,11 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
       )}
       {modal === "install" && <Dialog title="Thêm vào màn hình chính" onDismiss={() => setModal(null)}><InstallGuide app={app} /></Dialog>}
       {modal === "push" && <Dialog title="Thông báo trên điện thoại" onDismiss={() => setModal(null)}><NotificationSettings app={app} push={push} signedIn={!!snapshot.member} onInstall={openInstall} signIn={signIn} /></Dialog>}
-      {modal === "member" && <Dialog title="Thẻ thành viên ANZ" onDismiss={() => setModal(null)}><MemberSheet snapshot={snapshot} loading={loading} signIn={signIn} onClose={() => setModal(null)} /></Dialog>}
+      {modal === "member" && (
+        <Dialog title="Thẻ thành viên" className="member-dialog" onDismiss={() => setModal(null)}>
+          <MemberSheet snapshot={snapshot} loading={loading} loadError={loadError} onRetry={retrySnapshot} signIn={signIn} onClose={() => setModal(null)} />
+        </Dialog>
+      )}
       {receipt && <Dialog title="Phiếu mua hàng" onDismiss={() => setModal(null)} printable><PurchaseReceipt order={receipt} demo={snapshot.demo} /></Dialog>}
       {modal === "checkout-offers" && (
         <Dialog title="Chọn mã ưu đãi" onDismiss={() => setModal(null)}>

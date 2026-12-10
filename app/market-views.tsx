@@ -234,7 +234,7 @@ function RewardsProgressCard({ points, demo, loading, signIn, onMember }: {
               </>
             ) : (
               <>
-                <button type="button" className="button button-primary" aria-haspopup="dialog" onClick={onMember}><QrCode size={18} aria-hidden="true" /> Mở thẻ</button>
+                <button type="button" className="button button-primary" aria-haspopup="dialog" onClick={onMember}><QrCode size={18} aria-hidden="true" /> Mở thẻ QR</button>
                 <a className="button button-outline" href="#uu-dai"><Gift size={18} aria-hidden="true" /> Xem ưu đãi</a>
               </>
             )}

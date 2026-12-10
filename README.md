@@ -7,7 +7,7 @@ Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điể
 - Mở trang bằng Safari hoặc Chrome. Chọn **Thêm vào màn hình chính** ở trang chủ hoặc trong tài khoản. Nếu máy không mở hộp cài tự động, làm theo hướng dẫn của trình duyệt.
 - Trên iPhone và iPad, mở ANZ MARKET từ biểu tượng vừa thêm trước khi bật thông báo.
 - Mở chuông thông báo rồi chọn **Thông báo trên điện thoại**. Bạn có thể chọn trạng thái đơn hàng, ưu đãi hoặc cả hai. Mỗi thiết bị có nút gửi thử và tắt riêng.
-- Mở **Thẻ ANZ** để xem số điểm và mã QR của tài khoản. Nhân viên đã được cấp quyền có thể mở mã hoặc nhập mã trong **Tra cứu thẻ thành viên**.
+- Chạm **Thẻ QR** ở thanh dưới hoặc **Mở thẻ QR** trên trang chủ để đưa thẻ cho nhân viên quét. Có thể chọn **Phóng to mã QR** hoặc đọc mã thẻ bên dưới. Nhân viên có quyền tra cứu có thể mở liên kết từ mã QR, dùng máy quét hoặc nhập mã trong **Tra cứu thẻ thành viên**.
 - Trong thẻ thành viên, chạm **Thêm vào Ví Apple** trên iPhone rồi xác nhận **Thêm**. Thẻ Wallet hiển thị đúng mã quét tại quầy, số điểm tại thời điểm lưu và liên kết xem điểm hiện tại. Khi cửa hàng chưa bật phát hành thẻ, mục **Cách thêm vào Ví Apple** cho phép lưu ảnh QR đầy đủ.
 - Trong **Ưu đãi**, bấm **Dùng mã** để hiện mã QR cho nhân viên quét tại quầy. Mã QR chứa mã phiếu in bên dưới. Để dùng trên web, bấm **Áp vào đơn đặt hàng** hoặc **Chọn mã ưu đãi** khi đặt hàng. Mỗi đơn dùng tối đa một mã đủ điều kiện.
 - Mở một đơn đã hoàn tất trong **Đơn hàng** để xem hoặc in phiếu mua hàng cùng số điểm đã cộng.

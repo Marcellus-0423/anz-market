@@ -563,20 +563,71 @@ main:focus { outline: none; }
 .coupon-compact .loyalty-coupon-details p { font-size: .78rem; }
 .coupon-compact .coupon-activate { font-size: .79rem; }
 
-.member-sheet-content, .purchase-receipt { padding: 16px; }
-.member-sheet-balance, .purchase-receipt-heading { display: flex; align-items: center; gap: 11px; }
-.member-sheet-balance { padding: 11px 12px; border-radius: 13px; background: var(--mint); }
-.member-sheet-balance > div > span, .member-sheet-balance strong { display: block; }
-.member-sheet-balance strong { font-size: 1.24rem; letter-spacing: -.05em; }
-.member-qr { display: grid; justify-items: center; gap: 5px; margin-block: 12px; text-align: center; }
-.member-qr canvas { width: 184px; height: 184px; margin: 0 auto; image-rendering: pixelated; }
-.member-qr code { font-size: .95rem; font-weight: 700; letter-spacing: .04em; }
-.member-qr p { color: var(--muted); font-size: .86rem; }
-.member-card-status { margin-block: 13px; }
-.member-card-status .button { margin-top: 7px; }
-.member-sheet-guest { display: grid; gap: 12px; padding-bottom: 14px; }
-.member-sheet-links { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 12px; border-top: 1px solid var(--line); }
-.member-sheet-links .button { flex: 1; white-space: nowrap; padding-inline: 8px; font-size: .82rem; }
+.member-dialog {
+  --member-gutter: clamp(12px, 4vw, 20px);
+  width: min(28rem, calc(100% - 28px)); background: var(--canvas); overscroll-behavior: contain;
+}
+.member-dialog .dialog-heading { padding: 12px var(--member-gutter) 8px; background: transparent; border: 0; }
+.member-dialog .dialog-heading h2 { font: 600 1.6rem/1.2 var(--font-display); letter-spacing: -.045em; }
+.member-dialog .dialog-heading .icon-button { width: 44px; height: 44px; background: var(--surface); border: 1px solid var(--line); }
+.member-dialog .dialog-heading .icon-button:hover { background: var(--soft); }
+.member-sheet-content { padding: 0 var(--member-gutter) 12px; }
+.member-ticket { overflow: hidden; background: #fff; border: 1px solid #d8cbb8; border-radius: 18px; box-shadow: 0 3px 0 #63451e0c; }
+.member-ticket-cover { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 100px; padding: 16px 21px; }
+.member-ticket-cover .pass-art { --pass-width: clamp(4.4rem, 21vw, 6rem); margin-inline-end: 4px; }
+.member-ticket-owner { min-width: 0; }
+.member-ticket-brand { display: block; font-size: .78rem; font-weight: 800; letter-spacing: .09em; }
+.member-ticket-owner h3 { margin-top: 3px; font: 600 clamp(1.35rem, 5vw, 1.65rem)/1.22 var(--font-display); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.member-ticket-points { display: inline-flex; align-items: center; gap: 6px; margin-top: 7px; line-height: 1.35; font-size: .875rem; }
+.member-ticket-points strong { font-variant-numeric: tabular-nums; }
+.member-ticket-points svg { fill: var(--surface); }
+.member-ticket-body { position: relative; border-top: 1px dashed #c5b28a; }
+.member-ticket-body::before, .member-ticket-body::after {
+  content: ""; position: absolute; top: -8px; width: 15px; height: 15px; pointer-events: none;
+  border: 1px solid #d8cbb8; border-radius: 50%; background: var(--canvas);
+}
+.member-ticket-body::before { left: -9px; }
+.member-ticket-body::after { right: -9px; }
+.member-scan { display: grid; justify-items: center; gap: 6px; padding: 4px 12px 16px; text-align: center; }
+.member-qr { width: 100%; margin: 0; }
+.member-qr svg { display: block; width: min(100%, 16.75rem, max(12rem, 38svh)); height: auto; margin: 0 auto; }
+.member-qr code { color: var(--brand-dark); font: 700 1.09rem/1.4 ui-monospace, monospace; letter-spacing: .045em; overflow-wrap: anywhere; }
+.member-scan-actions { display: grid; justify-items: center; gap: 11px; }
+.member-scan-actions p, .member-sheet-guest p { color: var(--muted); font-size: .9375rem; line-height: 1.5; }
+.member-zoom { border-color: #b6c8df; color: var(--brand-dark); background: var(--soft); }
+.member-zoom:hover { background: var(--soft-hover); }
+.member-card-status, .member-sheet-guest { display: grid; justify-items: center; align-content: center; gap: 12px; min-height: 10rem; padding: 22px 18px; text-align: center; }
+.member-card-status { color: var(--muted); }
+.member-card-status .field-error { margin: 0; }
+.member-sheet-guest { justify-items: stretch; }
+.member-sheet-guest p { margin: 0 auto 2px; max-width: 30ch; }
+.member-sheet-links { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding-top: 9px; }
+.member-sheet-links a { display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 54px; padding: 5px 2px; border-radius: 12px; color: var(--brand-dark); font-size: .875rem; font-weight: 600; line-height: 1.35; text-align: center; }
+.member-sheet-links a:hover { background: var(--accent-hover); }
+.member-dialog:has(.member-scan[data-enlarged]) { width: min(36rem, calc(100% - 28px)); max-height: calc(100dvh - 16px); background: #fff; }
+.member-dialog:has(.member-scan[data-enlarged]) :is(.member-ticket-cover, .member-sheet-links),
+.member-ticket-body:has(.member-scan[data-enlarged])::before, .member-ticket-body:has(.member-scan[data-enlarged])::after { display: none; }
+.member-ticket:has(.member-scan[data-enlarged]), .member-ticket-body:has(.member-scan[data-enlarged]) { border: 0; box-shadow: none; }
+.member-scan[data-enlarged] { padding-inline: 0; }
+.member-scan[data-enlarged] .member-qr svg { width: min(100%, 30rem, max(10rem, calc(100dvh - 235px))); }
+@media (max-width: 700px) {
+  .member-dialog, .member-dialog:has(.member-scan[data-enlarged]) { width: 100%; max-height: calc(100dvh - max(10px, env(safe-area-inset-top))); }
+}
+@media (min-width: 500px) and (max-height: 520px) {
+  .member-dialog { width: min(100%, 48rem); }
+  .member-ticket:has(.member-scan:not([data-enlarged])) { display: grid; grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 3fr); }
+  .member-ticket:has(.member-scan) .member-ticket-cover { flex-direction: column; align-items: flex-start; justify-content: center; padding: 14px; }
+  .member-ticket:has(.member-scan) .pass-art { --pass-width: 3.75rem; align-self: flex-end; }
+  .member-ticket-body:has(.member-scan:not([data-enlarged])) { border-top: 0; border-left: 1px dashed #c5b28a; }
+  .member-ticket-body:has(.member-scan)::before, .member-ticket-body:has(.member-scan)::after { display: none; }
+  .member-scan { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 5px 9px 10px; }
+  .member-qr svg { width: min(100%, 13rem, max(9rem, calc(100dvh - 171px))); }
+  .member-scan[data-enlarged] .member-qr svg { width: min(100%, max(10rem, calc(100dvh - 118px))); }
+  .member-sheet-links a { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; }
+}
+
+.purchase-receipt { padding: 16px; }
+.purchase-receipt-heading { display: flex; align-items: center; gap: 11px; }
 .member-lookup { margin-bottom: 15px; }
 .member-lookup .coupon-field { margin-top: 10px; }
 .member-lookup-result { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--soft); }

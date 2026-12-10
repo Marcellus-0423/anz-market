@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { formatMoney, formatNumber, formatProductSize, formatProductUnitPrice, MAX_QUANTITY, POINTS_GOAL, type Product, type Quote } from "../lib/market";
 
 export function Brand({ footer = false }: { footer?: boolean }) {
@@ -81,10 +81,12 @@ export function PointsProgress({ points, compact = false }: { points: number; co
   );
 }
 
-export function Dialog({ title, children, onDismiss, printable = false }: { title: string; children: ReactNode; onDismiss: () => void; printable?: boolean }) {
+export function Dialog({ title, children, onDismiss, printable = false, className = "" }: {
+  title: string; children: ReactNode; onDismiss: () => void; printable?: boolean; className?: string;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
     const previous = document.body.style.overflow;
@@ -98,7 +100,7 @@ export function Dialog({ title, children, onDismiss, printable = false }: { titl
   return (
     <dialog
       ref={dialog}
-      className={"market-dialog" + (printable ? " printable-receipt" : "")}
+      className={["market-dialog", printable && "printable-receipt", className].filter(Boolean).join(" ")}
       aria-labelledby="market-dialog-title"
       onCancel={(event) => {
         event.preventDefault();
