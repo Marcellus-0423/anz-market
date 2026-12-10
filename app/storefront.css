@@ -199,7 +199,6 @@
 .coupon-rail .loyalty-coupon-details h3 { font-size: .98rem; }
 .coupon-rail .loyalty-coupon-details p { font-size: .84rem; }
 .coupon-rail .coupon-activate { min-height: 44px; }
-.home-content > .phone-action { margin-top: 21px; }
 .site-footer { background: #142b4c; color: #fff; }
 .footer-inner { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 24px; padding-block: 34px 40px; }
 .footer-identity, .footer-inner nav { display: flex; flex-direction: column; align-items: flex-start; }
@@ -277,8 +276,9 @@
   .market-search { grid-row: 2; grid-column: 1 / -1; min-height: 44px; border-radius: 10px; }
   .market-search input { font-size: 1rem; }
   .main-content { padding-block: 14px 32px; }
-  .storefront-intro { grid-template-areas: "pass" "catalog"; }
+  .storefront-intro { grid-template-areas: "pass" "phone" "catalog"; }
   .storefront-intro > .market-promo { display: none; }
+  .storefront-intro > .phone-action { grid-area: phone; margin: 10px 0 0; align-self: start; }
   .loyalty-pass {
     grid-template: "title mark" auto "balance action" 1fr / minmax(0, 1fr) auto;
     align-items: start;
@@ -337,7 +337,7 @@
   .aisle { scroll-snap-align: start; }
   .shelf-symbol { display: none; }
   .shelf-switch { padding: 2px; border-radius: 9px; }
-  .shelf-switch button { min-height: 40px; padding: 5px 8px; font-size: .76rem; }
+  .shelf-switch button { min-height: 44px; padding: 5px 8px; font-size: .76rem; }
   .product-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
   .catalog-search .product-grid { scroll-margin-top: 12px; }
   .product-card { --product-card-inset: 11px; border-radius: 14px; }

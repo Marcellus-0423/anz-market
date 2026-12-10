@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, CircleCheck, CreditCard, LogIn, Star, Store, Ticket, Trash2, Truck } from "lucide-react";
+import { Check, CircleCheck, CreditCard, LockKeyhole, LogIn, Star, Store, Ticket, Trash2, Truck } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  DELIVERY_FEE, demoContact, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getCheckoutQuote, getQuote,
+  DELIVERY_FEE, demoContact, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getQuote, offers,
   type Cart, type CheckoutValues, type Contact, type Delivery, type MarketSnapshot, type Quote,
 } from "../lib/market";
 import { EmptyState, ProductArt, Quantity, Totals } from "./market-ui";
@@ -50,25 +50,69 @@ const deliveryOptions = [
   { value: "delivery", label: "Giao tận nơi", Icon: Truck },
 ] as const;
 
+export function CheckoutOfferPicker({ cart, delivery, points, selectedCode, onSelect }: {
+  cart: Cart; delivery: Delivery; points: number; selectedCode: string; onSelect: (code: string) => void;
+}) {
+  const [entry, setEntry] = useState("");
+  const [error, setError] = useState("");
+  const choices = offers.map(offer => ({
+    offer, reason: getQuote(cart, delivery, offer.code, points).offerError,
+  })).sort((a, b) => Number(Boolean(a.reason)) - Number(Boolean(b.reason)));
+
+  function applyEntry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const candidate = getQuote(cart, delivery, entry, points);
+    if (candidate.offerError) setError(candidate.offerError);
+    else if (candidate.code) onSelect(candidate.code);
+  }
+
+  return (
+    <div className="offer-picker">
+      <ul className="offer-choices">
+        {choices.map(({ offer, reason }) => (
+          <li key={offer.code}>
+            <button type="button" className="offer-choice" disabled={!!reason}
+              onClick={() => onSelect(offer.code)}>
+              <span className="offer-choice-copy">
+                <strong>{offer.title}</strong>
+                <span className="coupon-code">{offer.code}</span>
+                <span>{reason || offer.description}</span>
+              </span>
+              {reason ? <LockKeyhole size={18} aria-hidden="true" />
+                : offer.code === selectedCode ? <span className="offer-choice-action"><Check size={16} aria-hidden="true" /> Đã chọn</span>
+                : <span className="offer-choice-action">Chọn</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form className="offer-entry" onSubmit={applyEntry}>
+        <label className="coupon-label" htmlFor="offer-code">Nhập mã ưu đãi</label>
+        <div className="coupon-field">
+          <input id="offer-code" value={entry} maxLength={30} autoComplete="off" autoCapitalize="characters" spellCheck={false}
+            aria-invalid={error ? true : undefined} aria-describedby={error ? "offer-entry-error" : undefined}
+            onChange={event => { setEntry(event.target.value); setError(""); }} />
+          <button type="submit" className="button button-outline" disabled={!entry.trim()}>Áp dụng</button>
+        </div>
+        {error && <p className="field-error" id="offer-entry-error" role="alert">{error}</p>}
+      </form>
+    </div>
+  );
+}
+
 export function Checkout({
-  snapshot, cart, delivery, onDelivery, details, onStep, selectedCode, onCode, onCart, signIn, onOrder, pending, error,
+  snapshot, cart, delivery, onDelivery, details, onStep, selectedCode, onChooseCode, onRemoveCode, onCart, signIn, onOrder, pending, error,
 }: {
-  snapshot: MarketSnapshot; cart: Cart; selectedCode: string; onCode: (code: string) => void;
+  snapshot: MarketSnapshot; cart: Cart; selectedCode: string; onChooseCode: () => void; onRemoveCode: () => void;
   delivery: Delivery; onDelivery: (value: Delivery) => void; details: boolean; onStep: (details: boolean) => void;
   onCart: () => void; signIn: string; onOrder: (values: CheckoutValues) => void; pending: boolean; error: string;
 }) {
   const [contact, setContact] = useState<Contact>(snapshot.demo ? demoContact : {
     name: snapshot.member?.name === "Thành viên ANZ" ? "" : snapshot.member?.name ?? "", phone: "", address: "", note: "",
   });
-  const [codeEntry, setCodeEntry] = useState(selectedCode);
-  const [codeError, setCodeError] = useState("");
-  const [autoApply, setAutoApply] = useState(true);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(details);
-  const couponInput = useRef<HTMLInputElement>(null);
-  const quote = getCheckoutQuote(cart, delivery, selectedCode, snapshot.points, autoApply ? snapshot.activatedOffers : []);
-  const automatic = !selectedCode && !!quote.code;
-  const couponError = codeError || quote.offerError;
+  const chooseCodeButton = useRef<HTMLButtonElement>(null);
+  const quote = getQuote(cart, delivery, selectedCode, snapshot.points);
   const itemCount = quote.lines.reduce((sum, line) => sum + line.quantity, 0);
   const method = deliveryOptions.find(option => option.value === delivery) ?? deliveryOptions[0];
   const deliveryPrice = quote.subtotal >= FREE_DELIVERY_MINIMUM || (delivery === "delivery" && quote.deliveryFee === 0)
@@ -87,28 +131,19 @@ export function Checkout({
     }
   }, [details]);
 
-  function applyCode() {
-    const candidate = getQuote(cart, delivery, codeEntry, snapshot.points);
-    setCodeError(candidate.offerError);
-    if (!candidate.offerError) {
-      onCode(candidate.code);
-      setCodeEntry(candidate.code);
-    }
-  }
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
+    if (quote.offerError) {
+      chooseCodeButton.current?.focus();
+      return;
+    }
     if (!details) {
       onStep(true);
       return;
     }
     if (!snapshot.member) return;
-    if (quote.offerError) {
-      couponInput.current?.focus();
-      return;
-    }
-    onOrder({ delivery, contact, code: selectedCode, autoApply, expectedCode: quote.code, expectedTotal: quote.total });
+    onOrder({ delivery, contact, code: selectedCode, expectedCode: quote.code, expectedTotal: quote.total });
   }
 
   function changeContact(key: keyof Contact, value: string) {
@@ -133,6 +168,7 @@ export function Checkout({
         </ol>
       </nav>
       <h1 className="checkout-title" ref={stepHeading} tabIndex={-1}>{details ? "Thông tin nhận hàng" : "Nhận hàng và thanh toán"}</h1>
+      {snapshot.demo && !details && <p className="demo-explainer">Bạn đang đặt đơn thử với thông tin nhận hàng mẫu.</p>}
       <form className="checkout-layout" onSubmit={submit}>
         <div className="checkout-details">
           {details ? (
@@ -170,7 +206,7 @@ export function Checkout({
                       <span className="feature-icon"><Icon size={21} aria-hidden="true" /></span>
                       <span><b>{label}</b><small>{value === "pickup" ? "Bạn đến cửa hàng lấy đơn." : "Miễn phí từ " + formatMoney(FREE_DELIVERY_MINIMUM) + "."}</small></span>
                       <strong>{value === "pickup" ? "Miễn phí" : deliveryPrice}</strong>
-                      <input type="radio" name="delivery" value={value} checked={delivery === value} onChange={() => { onDelivery(value); setCodeError(""); }} />
+                      <input type="radio" name="delivery" value={value} checked={delivery === value} onChange={() => onDelivery(value)} />
                     </label>
                   ))}
                 </div>
@@ -191,26 +227,15 @@ export function Checkout({
                 {quote.lines.map((line) => <li key={line.id}><span>{line.quantity} × {line.name}</span><b>{formatMoney(line.price * line.quantity)}</b></li>)}
               </ul>
             </details>
-            <label className="coupon-label" htmlFor="offer-code"><Ticket size={17} aria-hidden="true" /> Mã ưu đãi</label>
-            <div className="coupon-field">
-              <input ref={couponInput} id="offer-code" value={codeEntry} maxLength={30} disabled={pending}
-                aria-invalid={couponError ? true : undefined} aria-describedby={couponError ? "checkout-coupon-error" : undefined}
-                onChange={(event) => { setCodeEntry(event.target.value); setCodeError(""); }}
-                onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyCode(); } }} placeholder="Nhập mã" />
-              <button type="button" className="button button-outline" disabled={pending} onClick={applyCode}>Áp dụng</button>
-            </div>
-            {(quote.code || selectedCode) && <div className="coupon-status">
-              <span>{quote.code ? <CircleCheck size={16} aria-hidden="true" /> : <Ticket size={16} aria-hidden="true" />}{automatic ? "Tự áp dụng " + quote.code : quote.code ? "Đã áp dụng " + quote.code : selectedCode}</span>
-              <button type="button" className="text-button underlined" disabled={pending} onClick={() => {
-                onCode("");
-                setCodeEntry("");
-                setCodeError("");
-                setAutoApply(false);
-              }}>Bỏ mã</button>
+            <button ref={chooseCodeButton} type="button" className="button button-outline checkout-choose-code" disabled={pending}
+              aria-haspopup="dialog" aria-describedby={quote.offerError ? "checkout-coupon-error" : undefined} onClick={onChooseCode}>
+              <Ticket size={18} aria-hidden="true" /> {selectedCode ? "Đổi mã ưu đãi" : "Chọn mã ưu đãi"}
+            </button>
+            {selectedCode && <div className="coupon-status">
+              <span role="status">{quote.code ? <><CircleCheck size={16} aria-hidden="true" /> Đã áp dụng {quote.code}</> : <>Đã chọn {selectedCode}</>}</span>
+              <button type="button" className="text-button underlined" disabled={pending} onClick={() => { onRemoveCode(); chooseCodeButton.current?.focus(); }}>Bỏ mã</button>
             </div>}
-            {!autoApply && !selectedCode && snapshot.activatedOffers.length > 0 && <button type="button" className="text-button underlined auto-coupon-toggle" disabled={pending} onClick={() => { setCodeError(""); setAutoApply(true); }}>Dùng phiếu đã kích hoạt</button>}
-            {autoApply && !quote.code && !selectedCode && snapshot.activatedOffers.length > 0 && <p className="coupon-hint">Phiếu đã kích hoạt sẽ áp dụng khi đơn đủ điều kiện.</p>}
-            {couponError && <p className="field-error" id="checkout-coupon-error" role="status">{couponError}</p>}
+            {quote.offerError && <p className="field-error" id="checkout-coupon-error" role="status">{quote.offerError}</p>}
             <Totals quote={quote} showDelivery={delivery === "delivery"} />
             {snapshot.member && <div className="points-note"><Star size={18} aria-hidden="true" /> +{formatNumber(quote.points)} điểm khi đơn hoàn tất</div>}
           </div>

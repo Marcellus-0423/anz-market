@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellOff, ChevronRight, Download, Share2, Smartphone } from "lucide-react";
+import { Bell, BellOff, Download, Share2, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CampaignSummary, PushPreferences } from "../lib/notification-types";
 import { offers } from "../lib/market";
@@ -82,15 +82,20 @@ function requestError(error: unknown) {
   return error instanceof Error ? error.message : "Chưa kết nối được với dịch vụ thông báo.";
 }
 
-type Prepared = { worker: ServiceWorkerRegistration; key: Uint8Array<ArrayBuffer>; subscription: PushSubscription | null };
+type Prepared = {
+  accountId: string;
+  worker: ServiceWorkerRegistration;
+  key: Uint8Array<ArrayBuffer>;
+  subscription: PushSubscription | null;
+  preferences: PushPreferences | null;
+};
 
-export function usePhoneNotifications(app: BrowserApp, signedIn: boolean) {
+export function usePhoneNotifications(app: BrowserApp, accountId: string | null) {
   const [supported, setSupported] = useState<boolean | null>(null);
   const [worker, setWorker] = useState<ServiceWorkerRegistration | null>(null);
   const [workerError, setWorkerError] = useState(false);
-  const [prepared, setPrepared] = useState<Prepared | null>(null);
+  const [device, setDevice] = useState<Prepared | null>(null);
   const [permission, setPermission] = useState<NotificationPermission>("default");
-  const [preferences, setPreferences] = useState<PushPreferences | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unavailable" | "error">("loading");
   const [pending, setPending] = useState("");
   const [message, setMessage] = useState("");
@@ -112,12 +117,13 @@ export function usePhoneNotifications(app: BrowserApp, signedIn: boolean) {
   }, [attempt]);
 
   useEffect(() => {
-    if (!worker || !signedIn || !supported || app.embedded || (app.ios && !app.standalone)) return;
+    if (!worker || !accountId || !supported || app.embedded || (app.ios && !app.standalone)) return;
     const controller = new AbortController();
     const updatePermission = () => setPermission(Notification.permission);
     updatePermission();
     setState("loading");
     setError("");
+    setMessage("");
     Promise.all([
       pushRequest<{ publicKey: string | null }>(undefined, "", controller.signal),
       worker.pushManager.getSubscription(),
@@ -132,8 +138,7 @@ export function usePhoneNotifications(app: BrowserApp, signedIn: boolean) {
         ? await pushRequest<{ preferences: PushPreferences | null }>({ action: "check", endpoint: subscription.endpoint }, "", controller.signal)
         : { preferences: null };
       if (controller.signal.aborted) return;
-      setPrepared({ worker, key, subscription });
-      setPreferences(response.preferences);
+      setDevice({ accountId, worker, key, subscription, preferences: response.preferences });
       setState("ready");
     }).catch((cause) => {
       if (controller.signal.aborted) return;
@@ -147,8 +152,10 @@ export function usePhoneNotifications(app: BrowserApp, signedIn: boolean) {
       window.removeEventListener("focus", updatePermission);
       document.removeEventListener("visibilitychange", updatePermission);
     };
-  }, [app.embedded, app.ios, app.standalone, attempt, signedIn, supported, worker]);
+  }, [accountId, app.embedded, app.ios, app.standalone, attempt, supported, worker]);
 
+  const prepared = device?.accountId === accountId ? device : null;
+  const preferences = prepared?.preferences ?? null;
   const enabled = !!preferences && permission === "granted";
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
@@ -177,11 +184,11 @@ export function usePhoneNotifications(app: BrowserApp, signedIn: boolean) {
         userVisibleOnly: true,
         applicationServerKey: prepared.key,
       });
-      setPrepared((current) => current ? { ...current, subscription } : current);
+      setDevice((current) => current?.accountId === prepared.accountId ? { ...current, subscription } : current);
       const result = await pushRequest<{ preferences: PushPreferences }>({
         action: "register", device: subscription.toJSON(), ...chosen,
       });
-      setPreferences(result.preferences);
+      setDevice((current) => current?.accountId === prepared.accountId ? { ...current, preferences: result.preferences } : current);
       setMessage("Đã lưu cài đặt thông báo trên thiết bị này.");
     });
   }
@@ -194,8 +201,7 @@ export function usePhoneNotifications(app: BrowserApp, signedIn: boolean) {
       subscription.unsubscribe(),
     ]);
     if (remote.status !== "fulfilled" && local.status !== "fulfilled") throw remote.reason;
-    setPrepared((current) => current ? { ...current, subscription: null } : current);
-    setPreferences(null);
+    setDevice((current) => current?.accountId === accountId ? { ...current, subscription: null, preferences: null } : current);
   }
 
   function disable() {
@@ -215,7 +221,7 @@ export function usePhoneNotifications(app: BrowserApp, signedIn: boolean) {
   }
 
   return {
-    supported, workerError, permission, preferences, enabled, state, pending, message, error,
+    supported, workerError, permission, preferences, enabled, state: state === "ready" && !prepared ? "loading" : state, pending, message, error,
     save, disable, test, retry, revoke,
   };
 }
@@ -224,12 +230,11 @@ export function PhoneAction({ showInstall, onInstall, onNotify }: { showInstall:
   const Icon = showInstall ? Download : Bell;
   return (
     <button className="phone-action" type="button" onClick={showInstall ? onInstall : onNotify}>
-      <span className="feature-icon"><Icon size={20} /></span>
+      <span className="feature-icon"><Icon size={20} aria-hidden="true" /></span>
       <span>
         <strong>{showInstall ? "Thêm vào màn hình chính" : "Bật thông báo trên điện thoại"}</strong>
         <small>{showInstall ? "Mở nhanh ANZ MARKET như một ứng dụng" : "Theo dõi đơn hàng và ưu đãi"}</small>
       </span>
-      <ChevronRight className="phone-chevron" size={18} />
     </button>
   );
 }

@@ -8,7 +8,7 @@ Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điể
 - Trên iPhone và iPad, mở ANZ MARKET từ biểu tượng vừa thêm trước khi bật thông báo.
 - Mở chuông thông báo rồi chọn **Thông báo trên điện thoại**. Bạn có thể chọn trạng thái đơn hàng, ưu đãi hoặc cả hai. Mỗi thiết bị có nút gửi thử và tắt riêng.
 - Mở **Thẻ ANZ** để xem số điểm và mã QR của tài khoản. Nhân viên đã được cấp quyền có thể mở mã hoặc nhập mã trong **Tra cứu thẻ thành viên**.
-- Kích hoạt phiếu trong **Ưu đãi**. Khi đặt hàng, hệ thống chọn một phiếu đã kích hoạt giúp giảm tổng tiền nhiều nhất nếu đơn đủ điều kiện. Bạn có thể bỏ phiếu tự động hoặc nhập mã khác.
+- Trong **Ưu đãi**, bấm **Dùng mã** để hiện mã QR cho nhân viên quét tại quầy. Mã QR chứa mã phiếu in bên dưới. Để dùng trên web, bấm **Áp vào đơn đặt hàng** hoặc **Chọn mã ưu đãi** khi đặt hàng. Mỗi đơn dùng tối đa một mã đủ điều kiện.
 - Mở một đơn đã hoàn tất trong **Đơn hàng** để xem hoặc in phiếu mua hàng cùng số điểm đã cộng.
 
 ## Chạy trên máy

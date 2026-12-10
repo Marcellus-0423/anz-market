@@ -33,7 +33,7 @@ const terms: Record<Language, {
   vi: {
     title: "Thể lệ chương trình tích điểm",
     back: "Về trang Tích điểm",
-    updated: "Cập nhật ngày 04/12/2026",
+    updated: "Cập nhật ngày 10/12/2026",
     trial: `Website đang ở chế độ trải nghiệm. Khi đăng nhập, tài khoản có ${DEMO_POINTS} điểm mẫu ban đầu. Đơn thử, điểm mẫu và ưu đãi thử chỉ dùng trong bản trải nghiệm. Khi website chuyển sang bán thật, số dư được tính riêng từ các đơn thật đủ điều kiện.`,
     operator: "Đơn vị vận hành",
     address: "Trụ sở tại Hungary",
@@ -57,7 +57,7 @@ const terms: Record<Language, {
         heading: "Điều kiện dùng ưu đãi thành viên",
         paragraphs: [
           `Khi có ít nhất ${POINTS_GOAL} điểm, bạn có thể dùng mã ${memberOffer.code} để giảm ${formatMoney(memberOffer.discount)} cho đơn có tiền hàng từ ${formatMoney(memberOffer.minimum)} trước khi áp dụng mã, tính riêng tiền hàng và phí giao hàng. Mốc điểm là điều kiện mở khóa. Hệ thống giữ nguyên số điểm đã tích khi bạn dùng mã.`,
-          "Mỗi đơn dùng tối đa một mã. Bạn có thể nhập mã tại bước đặt hàng. Nếu bạn đã kích hoạt phiếu, chưa nhập mã riêng và để chế độ tự áp dụng, hệ thống chọn phiếu đủ điều kiện giúp giảm tổng phải trả nhiều nhất. Mức giảm và tổng tiền được hiển thị trước khi bạn xác nhận đơn.",
+          "Mỗi đơn dùng tối đa một mã. Trong mục Ưu đãi, chọn “Dùng mã” để mở mã QR cho nhân viên quét tại quầy. Để dùng phiếu trên web, bấm “Áp vào đơn đặt hàng” hoặc chọn hay nhập mã ở bước đặt hàng. Mức giảm và tổng tiền được hiển thị trước khi bạn xác nhận đơn.",
           "Hãy kiểm tra điều kiện riêng, thời hạn nếu có và phạm vi của từng phiếu trong mục Ưu đãi.",
         ],
         links: [{ href: "#uu-dai", label: "Xem các phiếu ưu đãi" }],
@@ -100,7 +100,7 @@ const terms: Record<Language, {
   hu: {
     title: "A pontgyűjtő program szabályzata",
     back: "Vissza a pontgyűjtéshez",
-    updated: "Frissítve 2026. december 4-én",
+    updated: "Frissítve 2026. december 10-én",
     trial: `A weboldal bemutató üzemmódban működik. Bejelentkezés után a fiókban ${DEMO_POINTS} mintapont áll rendelkezésre. A próbarendelések, a mintapontok és a próbakupont érintő kedvezmények kizárólag a bemutató felületen használhatók. Éles értékesítés esetén a jogosító valódi rendelések pontjait külön számítjuk.`,
     operator: "A program üzemeltetője",
     address: "Székhely",
@@ -124,7 +124,7 @@ const terms: Record<Language, {
         heading: "A tagi kedvezmény igénybevétele",
         paragraphs: [
           `Legalább ${POINTS_GOAL} ponttal a ${memberOffer.code} kód ${forintsInHungarian.format(memberOffer.discount)} Ft kedvezményt ad, ha a kód alkalmazása előtti áruérték eléri a ${forintsInHungarian.format(memberOffer.minimum)} Ft-ot. A szállítási díj az értékhatárba nem számít bele. A pontküszöb a kedvezmény feltétele, a kód alkalmazásakor a pontszám nem csökken.`,
-          "Rendelésenként legfeljebb egy kód alkalmazható. A kód a rendelés véglegesítése előtt kézzel is megadható. Ha az automatikus alkalmazás be van kapcsolva, és nincs megadott kód, a rendszer az aktivált, érvényes kuponok közül a legalacsonyabb fizetendő végösszeget biztosító kupont választja. A kedvezmény és a végösszeg a jóváhagyás előtt látható.",
+          "Rendelésenként legfeljebb egy kód használható fel. A Kedvezmények menüpontban a „Dùng mã” gomb megjeleníti a pénztárnál beolvasható QR-kódot. Online rendeléshez nyomja meg az „Áp vào đơn đặt hàng” gombot, vagy rendeléskor válasszon kupont a listából, illetve írja be a kódot. A kedvezmény és a végösszeg a jóváhagyás előtt látható.",
           "A kuponok egyedi feltételei, esetleges lejárata és felhasználási köre a Kedvezmények menüpontban található.",
         ],
         links: [{ href: "#uu-dai", label: "Kuponok megtekintése" }],

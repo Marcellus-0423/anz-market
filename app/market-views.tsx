@@ -4,9 +4,10 @@ import {
   BadgeCheck, Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, FileText,
   Gift, Leaf, LockKeyhole, LogIn, Package, QrCode, ReceiptText, ShoppingBag, Star, Store, Ticket, Trophy, Truck, UserRoundPlus,
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { useState, type ReactNode } from "react";
 import {
-  DEMO_POINTS, formatDate, formatMoney, formatNumber, memberOffer, offers, orderStatus, POINTS_GOAL, POINTS_SPEND, produceOffer, products,
+  DEMO_POINTS, formatDate, formatMoney, formatNumber, hasFreshProduce, memberOffer, offers, orderStatus, POINTS_GOAL, POINTS_SPEND, produceOffer,
   type CustomerOrder, type MarketSnapshot, type Offer,
 } from "../lib/market";
 import { Catalog, type ProductActions } from "./market-catalog";
@@ -15,7 +16,6 @@ import { EmptyState, Totals } from "./market-ui";
 
 type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer) => void; onUse: (offer: Offer) => void; pending: string };
 export const offerIcons = { leaf: Leaf, truck: Truck, gift: Gift };
-const hasFreshProduce = products.some((product) => product.category === "produce");
 
 export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, cart, onProduct, onAdd, onQuantity, ...offerActions }: {
   snapshot: MarketSnapshot; loading: boolean; phoneAction: ReactNode; onMember: () => void; onClearSearch: () => void;
@@ -25,6 +25,7 @@ export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, 
       <h1 className="visually-hidden">ANZ MARKET</h1>
       <div className="storefront-intro">
         <MemberOverview snapshot={snapshot} loading={loading} onCard={onMember} />
+        {phoneAction}
         <section className="market-promo" aria-labelledby="market-promo-title">
           <div className="promo-picture" aria-hidden="true" />
           <div className="promo-copy">
@@ -54,7 +55,6 @@ export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, 
           {offers.map(offer => <CouponCard key={offer.code} offer={offer} snapshot={snapshot} compact {...offerActions} />)}
         </div>
       </section>
-      {phoneAction}
     </>
   );
 }
@@ -77,33 +77,53 @@ function CouponCard({ offer, snapshot, onActivate, onSave, onUse, pending, compa
           <span className="coupon-code"><Ticket size={14} />{offer.code}</span>
           <button type="button" className="icon-button coupon-save" aria-label={(saved ? "Bỏ lưu " : "Lưu ") + offer.code} aria-pressed={saved} disabled={pending === offer.code} onClick={() => onSave(offer)}><Bookmark size={18} fill={saved ? "currentColor" : "none"} /></button>
         </div>}
-        {locked ? <a className="button button-outline coupon-activate" href="#tich-diem"><LockKeyhole size={15} /> Mở khóa bằng điểm</a> : <button
-          className={"button coupon-activate " + (active ? "coupon-activated" : "button-primary")}
-          type="button"
-          aria-pressed={active}
-          aria-label={(active ? "Tắt phiếu " : "Kích hoạt ") + offer.code}
-          disabled={pending === offer.code}
-          onClick={() => onActivate(offer)}
-        >{active ? <><Check size={16} /> Đã kích hoạt</> : "Kích hoạt"}</button>}
-        {!compact && !locked && <button className="text-button underlined coupon-use" type="button" onClick={() => onUse(offer)}>Dùng mã</button>}
+        {locked ? <a className="button button-outline coupon-activate" href="#tich-diem"><LockKeyhole size={15} /> Mở khóa bằng điểm</a> : (
+          <>
+            <button type="button" className="button button-primary coupon-use" aria-haspopup="dialog" onClick={() => onUse(offer)}>
+              <QrCode size={18} aria-hidden="true" /> Dùng mã
+            </button>
+            <button type="button" className="text-button underlined coupon-activate" aria-pressed={active}
+              aria-label={(active ? "Tắt phiếu " : "Kích hoạt ") + offer.code}
+              disabled={pending === offer.code} onClick={() => onActivate(offer)}>
+              {active ? <><Check size={16} aria-hidden="true" /> Đã kích hoạt</> : "Kích hoạt"}
+            </button>
+          </>
+        )}
       </div>
     </article>
   );
 }
 
+export function OfferPass({ offer, onApply }: { offer: Offer; onApply: (offer: Offer) => void }) {
+  return (
+    <div className="offer-pass">
+      <p>{offer.description}</p>
+      <figure className="offer-qr">
+        <QRCodeSVG value={offer.code} size={203} marginSize={4} level="M" role="img" title={"Mã QR ưu đãi " + offer.code} />
+        <figcaption>{offer.code}</figcaption>
+      </figure>
+      <p>{offer.code === "FREESHIP" ? "Đưa mã cho nhân viên nếu bạn đặt giao tận nơi tại quầy." : "Đưa mã cho nhân viên quét khi thanh toán tại quầy."}</p>
+      <button type="button" className="button button-primary" onClick={() => onApply(offer)}>
+        <ShoppingBag size={18} aria-hidden="true" /> Áp vào đơn đặt hàng
+      </button>
+    </div>
+  );
+}
+
 export function Offers({ snapshot, ...actions }: { snapshot: MarketSnapshot } & OfferActions) {
   const [filter, setFilter] = useState<"all" | "active" | "saved">("all");
+  const active = offers.filter(({ code }) => snapshot.activatedOffers.includes(code));
+  const saved = offers.filter(({ code }) => snapshot.savedOffers.includes(code));
   const filters = [
     { id: "all", label: "Tất cả", icon: Ticket },
-    { id: "active", label: "Đã kích hoạt (" + snapshot.activatedOffers.length + ")", icon: Check },
-    { id: "saved", label: "Đã lưu (" + snapshot.savedOffers.length + ")", icon: Bookmark },
+    { id: "active", label: "Đã kích hoạt (" + active.length + ")", icon: Check },
+    { id: "saved", label: "Đã lưu (" + saved.length + ")", icon: Bookmark },
   ] as const;
-  const shown = filter === "all" ? offers : offers.filter(({ code }) =>
-    (filter === "active" ? snapshot.activatedOffers : snapshot.savedOffers).includes(code));
+  const shown = filter === "all" ? offers : filter === "active" ? active : saved;
 
   return (
     <section className="page-section">
-      <div className="section-heading"><div><h1>Phiếu ưu đãi</h1><p>Kích hoạt phiếu bạn muốn dùng. Khi đặt hàng, ANZ chọn phiếu đã kích hoạt giúp bạn tiết kiệm nhất.</p></div></div>
+      <div className="section-heading"><div><h1>Phiếu ưu đãi</h1><p>Chọn “Dùng mã” để mở mã quét tại quầy. Khi mua trên web, bạn có thể chọn một mã cho đơn hàng.</p></div></div>
       <div className="category-bar" aria-label="Lọc ưu đãi">
         {filters.map(({ id, label, icon: Icon }) => (
           <button key={id} type="button" className="category-chip" aria-pressed={filter === id} onClick={() => setFilter(id)}><Icon size={17} /> {label}</button>

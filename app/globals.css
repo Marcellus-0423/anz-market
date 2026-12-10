@@ -376,11 +376,26 @@ button.checkout-step:hover:not(:disabled), .checkout-steps [aria-current] .check
 .receipt-lines { list-style: none; padding-block: 10px; border-bottom: 1px solid var(--line); }
 .receipt-lines li { display: flex; align-items: start; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: .91rem; }
 .receipt-lines li b { white-space: nowrap; }
-.coupon-label { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; font-weight: 700; margin-top: 14px; }
+.checkout-choose-code { width: 100%; margin-top: 14px; }
+.coupon-label { font-size: .9rem; font-weight: 700; }
 .coupon-field { margin-top: 5px; display: flex; gap: 7px; }
 .coupon-field .button { white-space: nowrap; }
 .coupon-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; margin-top: 7px; color: var(--brand-emphasis); font-size: .84rem; }
 .coupon-status span { display: inline-flex; align-items: center; gap: 5px; }
+.coupon-status button { min-height: 44px; padding-inline: 8px; }
+.offer-picker { padding: 16px; }
+.offer-choices { display: grid; gap: 8px; list-style: none; }
+.offer-choice {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px;
+  border: 1px solid var(--control-line); border-radius: 12px; color: var(--brand-dark); background: var(--surface); text-align: start;
+}
+.offer-choice:hover:not(:disabled) { background: var(--soft); border-color: var(--brand); }
+.offer-choice:disabled { opacity: 1; border-color: var(--line); background: var(--canvas); color: var(--muted); }
+.offer-choice:disabled .coupon-code { color: var(--muted); background: var(--surface); }
+.offer-choice-copy { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.offer-choice-copy > :last-child { color: var(--muted); font-size: .875rem; }
+.offer-choice-action { display: inline-flex; align-items: center; gap: 4px; color: var(--brand); font-size: .875rem; font-weight: 700; white-space: nowrap; }
+.offer-entry { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .totals { margin-top: 12px; display: grid; gap: 5px; }
 .totals > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); font-size: .91rem; }
 .totals dd { font-weight: 700; color: var(--ink); }
@@ -513,7 +528,6 @@ button.checkout-step:hover:not(:disabled), .checkout-steps [aria-current] .check
   .phone-action strong, .phone-action small { display: block; line-height: 1.4; }
   .phone-action strong { color: var(--brand); font-size: .9rem; font-weight: 800; }
   .phone-action small { color: var(--muted); font-size: .81rem; }
-  .phone-chevron { margin-left: auto; color: var(--brand-emphasis); }
   .feature-title { gap: 7px; }
   .feature-title .feature-icon { width: 29px; height: 29px; border-radius: 8px; }
   .feature-title .feature-icon svg { width: 16px; height: 16px; }
@@ -524,7 +538,7 @@ button.checkout-step:hover:not(:disabled), .checkout-steps [aria-current] .check
   .section-heading p { font-size: .93rem; }
   .category-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px -3px 9px; gap: 6px; }
   .category-bar::-webkit-scrollbar { display: none; }
-  .category-chip { min-height: 43px; padding: 6px 9px; font-size: .81rem; gap: 5px; }
+  .category-chip { min-height: 44px; padding: 6px 9px; font-size: .81rem; gap: 5px; }
   .category-chip svg { width: 15px; height: 15px; }
   .quantity button { width: 44px; height: 44px; }
   .checkout-layout, .orders-layout { grid-template-columns: 1fr; gap: 12px; }
@@ -604,18 +618,18 @@ button.checkout-step:hover:not(:disabled), .checkout-steps [aria-current] .check
 .loyalty-coupon-details p { flex: 1; margin-bottom: 8px; font-size: .87rem; color: var(--muted); line-height: 1.45; }
 .loyalty-coupon-meta { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 7px; gap: 3px; }
 .coupon-save { width: 42px; height: 42px; color: var(--brand); }
-.coupon-activate { width: 100%; min-height: 44px; padding-inline: 7px; }
-.coupon-activated { border-color: var(--control-line); color: var(--brand); background: var(--soft); }
-.coupon-activated:hover:not(:disabled) { background: var(--soft-hover); }
-.coupon-use { align-self: center; margin-top: 8px; }
+.coupon-use, .coupon-activate { width: 100%; min-height: 44px; justify-content: center; padding-inline: 7px; }
+.offer-pass { display: grid; gap: 12px; padding: 16px; text-align: center; }
+.offer-pass p { color: var(--muted); }
+.offer-qr { max-width: 100%; margin: 0 auto; padding: 4px 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.offer-qr svg { display: block; max-width: 100%; height: auto; }
+.offer-qr figcaption { color: var(--ink); font-size: 1.15rem; font-weight: 800; letter-spacing: .08em; }
 .coupon-compact .loyalty-coupon-value { height: 101px; padding: 7px; }
 .coupon-compact .loyalty-coupon-value strong { font-size: 1.25rem; padding: 4px 6px; border-radius: 7px; }
 .coupon-compact .loyalty-coupon-details { padding: 8px 9px 9px; }
 .coupon-compact .loyalty-coupon-details h3 { font-size: .875rem; }
 .coupon-compact .loyalty-coupon-details p { font-size: .78rem; }
 .coupon-compact .coupon-activate { font-size: .79rem; }
-.coupon-hint { margin-top: 7px; color: var(--muted); font-size: .86rem; }
-.auto-coupon-toggle { margin-top: 7px; }
 
 .member-sheet-content, .purchase-receipt { padding: 16px; }
 .member-sheet-balance, .purchase-receipt-heading { display: flex; align-items: center; gap: 11px; }

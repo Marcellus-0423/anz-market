@@ -7,7 +7,7 @@ import { memberCards, memberProfiles, offerActivity, orders } from "../../../db/
 import { notifyOrderStatus } from "../../../lib/market-push";
 import { storeSettings } from "../../../lib/store-settings";
 import {
-  cleanCart, DEMO_POINTS, demoContact, getCheckoutQuote, MEMBER_CODE_PATTERN, nextStatuses, offers, POINTS_GOAL,
+  cleanCart, DEMO_POINTS, demoContact, getQuote, MEMBER_CODE_PATTERN, nextStatuses, offers, POINTS_GOAL,
   type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type OrderStatus,
 } from "../../../lib/market";
 import { BIRTHDAY_MONTH_LENGTHS, type MemberProfileResponse } from "../../../lib/member-profile";
@@ -165,11 +165,8 @@ async function createOrder(raw: Record<string, unknown>, customerId: string, dem
   const contact = contactFor(raw.contact, raw.delivery, demo);
   if (!contact) return problem("Hãy kiểm tra tên, số điện thoại và địa chỉ nhận hàng.");
   const code = getText(raw.code, 30);
-  const [balance, activated] = await Promise.all([
-    pointsBalance(customerId, demo),
-    raw.autoApply === true && !code ? activatedOffers(customerId, demo) : [],
-  ]);
-  const quote = getCheckoutQuote(cleanCart(raw.cart), raw.delivery, code, balance, activated);
+  const balance = await pointsBalance(customerId, demo);
+  const quote = getQuote(cleanCart(raw.cart), raw.delivery, code, balance);
   if (!quote.lines.length) return problem("Giỏ hàng đang trống.");
   if (quote.offerError) return problem(quote.offerError);
   if ((typeof raw.expectedTotal === "number" && quote.total !== raw.expectedTotal)

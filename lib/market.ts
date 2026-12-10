@@ -62,6 +62,7 @@ export type Product = {
 };
 
 export const products = catalog as readonly Product[];
+export const hasFreshProduce = products.some((product) => product.category === "produce");
 const productsById = new Map(products.map((product) => [product.id, product]));
 
 export const POINTS_SPEND = 100;
@@ -78,13 +79,14 @@ export const memberOffer = {
 
 export const produceOffer = { code: "TUOI10", title: "Giảm 10% rau củ & trái cây", label: "Rau củ & trái cây", description: "Từ 2.500 Ft rau củ và trái cây.", value: "−10%", minimum: 2500, color: "lime", icon: "leaf", image: "/market/offers/rau-cu.webp" } as const;
 
-export const offers = [
+const configuredOffers = [
   produceOffer,
   { code: "FREESHIP", title: "Miễn phí giao hàng", label: "Phí giao tận nơi", description: "Đơn giao tận nơi từ 8.000 Ft tiền hàng.", value: "0 Ft", minimum: 8000, color: "peach", icon: "truck", image: "/market/offers/giao-hang.webp" },
   memberOffer,
 ] as const;
 
-export type Offer = typeof offers[number];
+export type Offer = typeof configuredOffers[number];
+export const offers: readonly Offer[] = configuredOffers.filter((offer) => offer.code !== produceOffer.code || hasFreshProduce);
 export type Cart = Record<string, number>;
 export type Delivery = "pickup" | "delivery";
 export type OrderStatus = "new" | "confirmed" | "ready" | "completed" | "cancelled";
@@ -93,7 +95,6 @@ export type CheckoutValues = {
   delivery: Delivery;
   contact: Contact;
   code: string;
-  autoApply: boolean;
   expectedCode: string;
   expectedTotal: number;
 };
@@ -232,17 +233,4 @@ export function getQuote(cart: Cart, delivery: Delivery, rawCode: string, balanc
     lines, subtotal, discount, deliveryFee, total: subtotal - discount + deliveryFee,
     points: Math.floor((subtotal - discount) / POINTS_SPEND), code: offerError ? "" : code, offerError,
   };
-}
-
-export function getCheckoutQuote(cart: Cart, delivery: Delivery, code: string, balance: number, activated: readonly string[]): Quote {
-  const base = getQuote(cart, delivery, code, balance);
-  if (code.trim() || !base.lines.length) return base;
-
-  let best = base;
-  for (const offer of offers) {
-    if (!activated.includes(offer.code)) continue;
-    const candidate = getQuote(cart, delivery, offer.code, balance);
-    if (!candidate.offerError && candidate.total < best.total) best = candidate;
-  }
-  return best;
 }

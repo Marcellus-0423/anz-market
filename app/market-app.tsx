@@ -9,14 +9,14 @@ import {
   type Cart, type CheckoutValues, type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderStatus, type Product,
 } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
-import { CartContents, Checkout } from "./market-checkout";
+import { CartContents, Checkout, CheckoutOfferPicker } from "./market-checkout";
 import { LoyaltyTerms } from "./market-loyalty-terms";
 import { MemberLookup, MemberSheet, PurchaseReceipt } from "./market-member";
 import { MemberProfilePage } from "./market-profile";
 import { InstallGuide, NotificationSettings, OfferCampaigns, PhoneAction, useHomeScreen, usePhoneNotifications } from "./market-phone";
 import { Brand, Dialog, EmptyState, ProductArt, ProductMeasurement } from "./market-ui";
 import { Catalog } from "./market-catalog";
-import { Home, Offers, Orders, Rewards, offerIcons } from "./market-views";
+import { Home, OfferPass, Offers, Orders, Rewards, offerIcons } from "./market-views";
 
 const navigation = [
   ["trang-chu", "Trang chủ", House],
@@ -41,7 +41,7 @@ const initialSnapshot: MarketSnapshot = {
   demo: true, member: null, canManage: false, points: 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
 };
 
-type Modal = "cart" | "alerts" | "account" | "install" | "push" | "member" | "receipt" | Product | null;
+type Modal = "cart" | "alerts" | "account" | "install" | "push" | "member" | "receipt" | "checkout-offers" | Offer | Product | null;
 type StaffOrder = CustomerOrder & { contact: Contact };
 
 function readRoute() {
@@ -83,7 +83,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const [formError, setFormError] = useState("");
   const [placedOrderId, setPlacedOrderId] = useState("");
   const { app, install } = useHomeScreen();
-  const push = usePhoneNotifications(app, !!snapshot.member);
+  const push = usePhoneNotifications(app, snapshot.member?.id ?? null);
   const snapshotRequest = useRef<AbortController | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cartQuote = useMemo(() => getQuote(cart, "pickup", "", 0), [cart]);
@@ -151,7 +151,8 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     }
     restoreCart();
     try {
-      setCode(sessionStorage.getItem(offerKey) ?? "");
+      const savedCode = sessionStorage.getItem(offerKey)?.trim().toUpperCase() ?? "";
+      setCode(offers.some((offer) => offer.code === savedCode) ? savedCode : "");
       const delivery = sessionStorage.getItem(deliveryKey);
       if (delivery === "pickup" || delivery === "delivery") setPreferredDelivery(delivery);
     } catch { /* The cart still works when storage is restricted. */ }
@@ -293,7 +294,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     }
   }
 
-  function useOffer(offer: Offer) {
+  function applyOfferToOrder(offer: Offer) {
     setCode(offer.code);
     if (offer.code === "FREESHIP") setPreferredDelivery("delivery");
     if (totalQuantity) go("thanh-toan");
@@ -301,6 +302,12 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
       go("cua-hang");
       tell("Đã chọn mã " + offer.code + ". Thêm sản phẩm để sử dụng.");
     }
+  }
+
+  function selectCheckoutCode(value: string) {
+    setCode(value);
+    setFormError("");
+    setModal(null);
   }
 
   async function placeOrder(values: CheckoutValues) {
@@ -363,7 +370,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const offerActions = {
     onActivate: (offer: Offer) => void changeOffer(offer, true),
     onSave: (offer: Offer) => void changeOffer(offer, false),
-    onUse: useOffer,
+    onUse: setModal,
     pending,
   };
   const page = route.page;
@@ -447,7 +454,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}
         {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} justPlaced={route.selected === placedOrderId} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
         {page === "thanh-toan" && (loading || !cartReady ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : (
-          <Checkout snapshot={snapshot} cart={cart} selectedCode={code} onCode={setCode}
+          <Checkout snapshot={snapshot} cart={cart} selectedCode={code} onChooseCode={() => setModal("checkout-offers")} onRemoveCode={() => selectCheckoutCode("")}
             delivery={checkoutDelivery} onDelivery={setPreferredDelivery} details={route.selected === "thong-tin"}
             onStep={(details) => go(details ? "thanh-toan/thong-tin" : "thanh-toan")}
             onCart={() => setModal("cart")} signIn={signIn} onOrder={placeOrder} pending={pending === "checkout"} error={formError} />
@@ -551,7 +558,17 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
       {modal === "push" && <Dialog title="Thông báo trên điện thoại" onDismiss={() => setModal(null)}><NotificationSettings app={app} push={push} signedIn={!!snapshot.member} onInstall={openInstall} signIn={signIn} /></Dialog>}
       {modal === "member" && <Dialog title="Thẻ thành viên ANZ" onDismiss={() => setModal(null)}><MemberSheet snapshot={snapshot} loading={loading} signIn={signIn} onClose={() => setModal(null)} /></Dialog>}
       {receipt && <Dialog title="Phiếu mua hàng" onDismiss={() => setModal(null)} printable><PurchaseReceipt order={receipt} demo={snapshot.demo} /></Dialog>}
-      {modal && typeof modal === "object" && (
+      {modal === "checkout-offers" && (
+        <Dialog title="Chọn mã ưu đãi" onDismiss={() => setModal(null)}>
+          <CheckoutOfferPicker cart={cart} delivery={checkoutDelivery} points={snapshot.points} selectedCode={code} onSelect={selectCheckoutCode} />
+        </Dialog>
+      )}
+      {modal && typeof modal === "object" && "code" in modal && (
+        <Dialog title={modal.title} onDismiss={() => setModal(null)}>
+          <OfferPass offer={modal} onApply={applyOfferToOrder} />
+        </Dialog>
+      )}
+      {modal && typeof modal === "object" && "id" in modal && (
         <Dialog title={modal.name} onDismiss={() => setModal(null)}>
           <div className="product-dialog-content">
             <ProductArt photo={modal.photo} name={modal.name} />
