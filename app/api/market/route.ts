@@ -15,6 +15,7 @@ import {
   type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type OrderStatus,
 } from "../../../lib/market";
 import { BIRTHDAY_MONTH_LENGTHS, validPhone, type MemberProfileResponse } from "../../../lib/member-profile";
+import { contactErrors } from "../../../lib/checkout-contact";
 
 export const dynamic = "force-dynamic";
 
@@ -93,11 +94,14 @@ export async function GET(request: Request) {
     db.select({ code: offerActivity.code, kind: offerActivity.kind }).from(offerActivity)
       .where(customerOffers(user.userId, demo)),
     pointsBalance(user.userId, demo),
-    db.select({ name: memberProfiles.name, phone: memberProfiles.phone }).from(memberProfiles).where(customerProfile(user.userId, demo)),
+    db.select({ name: memberProfiles.name, phone: memberProfiles.phone, email: memberProfiles.email }).from(memberProfiles).where(customerProfile(user.userId, demo)),
   ]);
   return reply({
     ...snapshot, points, orders: recent.map(visibleOrder),
-    member: { id: user.userId, name: profile?.name ?? user.fullName ?? "Thành viên ANZ", phone: profile?.phone, registered: !!profile },
+    member: {
+      id: user.userId, name: profile?.name ?? user.fullName ?? "Thành viên ANZ", phone: profile?.phone,
+      email: profile?.email ?? (demo ? undefined : user.email), registered: !!profile,
+    },
     savedOffers: activity.filter((row) => row.kind === "saved").map((row) => row.code),
     activatedOffers: activity.filter((row) => row.kind === "activated").map((row) => row.code),
     readOffers: activity.filter((row) => row.kind === "read").map((row) => row.code),
@@ -129,15 +133,18 @@ async function saveMemberProfile(input: unknown, customerId: string, demo: boole
   return reply({ profile, registered: true, accountId: customerId, demo } satisfies MemberProfileResponse);
 }
 
-function contactFor(rawContact: unknown, delivery: Delivery): Contact | null {
-  if (!rawContact || typeof rawContact !== "object") return null;
-  const raw = rawContact as Record<string, unknown>;
-  const name = getText(raw.name, 100);
-  const phone = getText(raw.phone, 32);
-  const address = delivery === "delivery" ? getText(raw.address, 250) : "";
-  const note = getText(raw.note, 400);
-  if (!name || !validPhone(phone) || (delivery === "delivery" && !address)) return null;
-  return { name, phone, address, note };
+function contactFor(rawContact: unknown, delivery: Delivery): Contact {
+  const raw = (rawContact && typeof rawContact === "object" ? rawContact : {}) as Record<string, unknown>;
+  function field(key: keyof Contact) {
+    const value = raw[key];
+    return typeof value === "string" ? value.trim() : "";
+  }
+  return {
+    name: field("name"), phone: field("phone"), email: field("email"), note: field("note"),
+    postalCode: delivery === "delivery" ? field("postalCode") : "",
+    city: delivery === "delivery" ? field("city") : "",
+    address: delivery === "delivery" ? field("address") : "",
+  };
 }
 
 async function createOrder(raw: Record<string, unknown>, customerId: string, demo: boolean) {
@@ -150,7 +157,8 @@ async function createOrder(raw: Record<string, unknown>, customerId: string, dem
 
   if (raw.delivery !== "pickup" && raw.delivery !== "delivery") return problem("Hãy chọn cách nhận hàng.");
   const contact = contactFor(raw.contact, raw.delivery);
-  if (!contact) return problem("Hãy kiểm tra tên, số điện thoại và địa chỉ nhận hàng.");
+  const [contactError] = Object.values(contactErrors(contact, raw.delivery));
+  if (contactError) return problem(contactError);
   const code = getText(raw.code, 30);
   const balance = await pointsBalance(customerId, demo);
   const quote = getQuote(cleanCart(raw.cart), raw.delivery, code, balance);

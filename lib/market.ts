@@ -93,7 +93,17 @@ export const offers: readonly Offer[] = configuredOffers.filter((offer) => offer
 export type Cart = Record<string, number>;
 export type Delivery = "pickup" | "delivery";
 export type OrderStatus = "new" | "confirmed" | "ready" | "completed" | "cancelled";
-export type Contact = { name: string; phone: string; address: string; note: string };
+export type OrderContact = {
+  name: string;
+  phone: string;
+  address: string;
+  note: string;
+  // Orders placed before the checkout form was split only have the four fields above.
+  email?: string;
+  postalCode?: string;
+  city?: string;
+};
+export type Contact = Required<OrderContact>;
 export type CheckoutValues = {
   delivery: Delivery;
   contact: Contact;
@@ -127,7 +137,7 @@ export type CustomerOrder = {
 
 export type MarketSnapshot = {
   demo: boolean;
-  member: { id: string; name: string; phone?: string; registered: boolean } | null;
+  member: { id: string; name: string; phone?: string; email?: string; registered: boolean } | null;
   canManage: boolean;
   points: number;
   orders: CustomerOrder[];

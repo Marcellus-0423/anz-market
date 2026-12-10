@@ -123,8 +123,9 @@
 .recipient-card [aria-invalid="true"] { border-color: var(--danger); }
 .recipient-card .field-error { margin-top: 4px; }
 .recipient-copy { margin-top: 12px; overflow-wrap: anywhere; }
+.recipient-copy h3 { margin-bottom: 4px; font-size: 1rem; }
 .recipient-copy p, .checkout-signin p { color: var(--muted); }
-.review-note { margin-top: 6px; white-space: pre-line; }
+.review-note { margin-top: 6px; white-space: pre-line; overflow-wrap: anywhere; }
 .review-payment { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #c5ceda; color: var(--brand-dark); }
 .review-products { margin-top: 4px; }
 .review-products li { display: grid; align-items: center; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 12px; padding-block: 12px; border-top: 1px solid var(--line); }

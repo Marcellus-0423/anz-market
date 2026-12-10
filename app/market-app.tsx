@@ -6,8 +6,9 @@ import {
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   cleanCart, formatDate, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getQuote, MAX_QUANTITY, nextStatuses, normalizeSearch, offers, orderStatus, statusNames,
-  type Cart, type CheckoutValues, type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderStatus, type Product,
+  type Cart, type CheckoutValues, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderContact, type OrderStatus, type Product,
 } from "../lib/market";
+import { formatDeliveryAddress } from "../lib/checkout-contact";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
 import { Checkout, checkoutContactKey } from "./market-checkout";
 import { CheckoutOfferPicker } from "./market-checkout-offers";
@@ -47,7 +48,7 @@ const initialSnapshot: MarketSnapshot = {
 };
 
 type Modal = "alerts" | "account" | "install" | "push" | "member" | "receipt" | "checkout-offers" | Offer | Product | null;
-type StaffOrder = CustomerOrder & { contact: Contact };
+type StaffOrder = CustomerOrder & { contact: OrderContact };
 
 function readRoute() {
   const [page, selected = ""] = window.location.hash.slice(1).split("/");
@@ -654,7 +655,8 @@ function ManageOrders({ memberCode }: { memberCode: string }) {
           <summary><b>{order.id}</b><span>{formatDate(order.createdAt)}</span><span>{formatMoney(order.quote.total)}</span><span className={"order-status status-" + order.status}>{orderStatus(order)}</span></summary>
           <div className="staff-order-content">
             <p><b>{order.contact.name}</b> · <a href={"tel:" + order.contact.phone}>{order.contact.phone}</a></p>
-            <p>{order.delivery === "pickup" ? "Nhận tại cửa hàng" : order.contact.address}</p>
+            {order.contact.email && <p><a href={"mailto:" + encodeURIComponent(order.contact.email).replace("%40", "@")}>{order.contact.email}</a></p>}
+            <p>{order.delivery === "pickup" ? "Nhận tại cửa hàng" : formatDeliveryAddress(order.contact)}</p>
             {order.contact.note && <p>{order.contact.note}</p>}
             <ul className="receipt-lines">{order.quote.lines.map((line) => <li key={line.id}><span>{line.quantity} × {line.name}</span><b>{formatMoney(line.price * line.quantity)}</b></li>)}</ul>
             <div className="offer-actions">{nextStatuses[order.status].map((status) => <button type="button" key={status} className={"button " + (status === "cancelled" ? "button-outline" : "button-primary")} disabled={pending === order.id} onClick={() => update(order, status)}>{status === "cancelled" ? "Hủy đơn" : statusNames[status]}</button>)}</div>

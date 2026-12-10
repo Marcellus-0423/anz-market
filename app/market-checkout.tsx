@@ -1,12 +1,12 @@
 "use client";
 
-import { Check, CircleCheck, CreditCard, FlaskConical, LogIn, Pencil, ReceiptText, ShoppingBasket, Star, Store, Ticket, Trash2, Truck, UserRound } from "lucide-react";
+import { Check, CircleCheck, CreditCard, FlaskConical, LogIn, MapPin, Pencil, ReceiptText, ShoppingBasket, Star, Store, Ticket, Trash2, Truck, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getQuote,
   type Cart, type CheckoutValues, type Contact, type Delivery, type MarketSnapshot, type Quote,
 } from "../lib/market";
-import { validPhone } from "../lib/member-profile";
+import { contactErrors, contactFields, contactLimits, formatDeliveryAddress, type ContactErrors } from "../lib/checkout-contact";
 import { hasSharedProductName } from "../lib/market-search";
 import { EmptyState, ProductArt, Quantity, Totals } from "./market-ui";
 
@@ -29,7 +29,7 @@ function readContactDraft(memberId: string | null, demo: boolean): Partial<Conta
     const saved = JSON.parse(sessionStorage.getItem(checkoutContactKey) ?? "null");
     // Older drafts belonged to signed-in customers in live mode.
     if (saved && (saved.demo ?? false) === demo && (saved.memberId === memberId || saved.memberId === null)) {
-      for (const field of ["name", "phone", "address", "note"] as const) {
+      for (const field of contactFields) {
         if (typeof saved.contact?.[field] === "string") draft[field] = saved.contact[field];
       }
     }
@@ -132,43 +132,48 @@ function DeliveryChoices({ delivery, fee, onChange, pending }: {
   );
 }
 
-type ContactField = "name" | "phone" | "address";
-
-function contactErrors(contact: Contact, delivery: Delivery): Partial<Record<ContactField, string>> {
-  const errors: Partial<Record<ContactField, string>> = {};
-  if (!contact.name.trim()) errors.name = "Nhập họ tên người nhận.";
-  if (!validPhone(contact.phone.trim())) errors.phone = "Nhập số điện thoại có từ 7 đến 15 chữ số.";
-  if (delivery === "delivery" && !contact.address.trim()) errors.address = "Nhập địa chỉ để cửa hàng giao đơn.";
-  return errors;
-}
-
 function Recipient({ contact, delivery, errors, onChange }: {
-  contact: Contact; delivery: Delivery; errors: Partial<Record<ContactField, string>>;
+  contact: Contact; delivery: Delivery; errors: ContactErrors;
   onChange: (field: keyof Contact, value: string) => void;
 }) {
-  const fields = [
-    { id: "name", label: "Họ tên người nhận", autoComplete: "shipping name", maxLength: 100 },
-    { id: "phone", label: "Số điện thoại", autoComplete: "shipping tel", maxLength: 32 },
-    { id: "address", label: "Địa chỉ giao hàng", autoComplete: "shipping street-address", maxLength: 250 },
-  ] as const;
-  return <section className="checkout-card recipient-card">
-    <h2><UserRound size={20} aria-hidden="true" /> Người nhận</h2>
-    <div className="form-grid">
-      {fields.filter(field => field.id !== "address" || delivery === "delivery").map(({ id, label, autoComplete, maxLength }) => (
-        <div key={id} className={id === "address" ? "full-field" : undefined}>
-          <label htmlFor={"checkout-" + id}>{label}</label>
-          <input id={"checkout-" + id} name={id} autoComplete={autoComplete} maxLength={maxLength} type={id === "phone" ? "tel" : "text"}
-            required value={contact[id]} onChange={event => onChange(id, event.target.value)}
-            aria-invalid={errors[id] ? true : undefined} aria-describedby={errors[id] ? "error-" + id : undefined} />
-          {errors[id] && <p id={"error-" + id} className="field-error">{errors[id]}</p>}
-        </div>
-      ))}
+  function input(field: Exclude<keyof Contact, "note">, label: string, autoComplete: string, type = "text") {
+    const error = errors[field];
+    return <div className={field === "email" || field === "address" ? "full-field" : undefined}>
+      <label htmlFor={"checkout-" + field}>{label}</label>
+      <input id={"checkout-" + field} name={field} type={type} autoComplete={autoComplete}
+        inputMode={field === "postalCode" ? "numeric" : undefined} autoCapitalize={type === "email" ? "none" : undefined}
+        spellCheck={type === "email" ? false : undefined} maxLength={contactLimits[field]} required
+        value={contact[field]} onChange={event => onChange(field, event.target.value)}
+        aria-invalid={error ? true : undefined} aria-describedby={error ? "error-" + field : undefined} />
+      {error && <p id={"error-" + field} className="field-error">{error}</p>}
+    </div>;
+  }
+  return <>
+    <section className="checkout-card recipient-card" aria-labelledby="checkout-personal-title">
+      <h2 id="checkout-personal-title"><UserRound size={20} aria-hidden="true" /> Thông tin cá nhân</h2>
+      <div className="form-grid">
+        {input("name", "Họ tên người nhận", "shipping name")}
+        {input("phone", "Số điện thoại", "shipping tel", "tel")}
+        {input("email", "Email liên hệ", "shipping email", "email")}
+      </div>
+    </section>
+    {delivery === "delivery" && <section className="checkout-card recipient-card" aria-labelledby="checkout-address-title">
+      <h2 id="checkout-address-title"><MapPin size={20} aria-hidden="true" /> Địa chỉ giao hàng</h2>
+      <div className="form-grid">
+        {input("postalCode", "Mã vùng (mã bưu chính)", "shipping postal-code")}
+        {input("city", "Thành phố", "shipping address-level2")}
+        {input("address", "Tên đường và số nhà", "shipping address-line1")}
+      </div>
+    </section>}
+    <div className="checkout-card recipient-card form-grid">
       <div className="full-field">
-        <label htmlFor="checkout-note">Ghi chú <span>(không bắt buộc)</span></label>
-        <textarea id="checkout-note" name="note" rows={2} maxLength={400} value={contact.note} onChange={event => onChange("note", event.target.value)} />
+        <label htmlFor="checkout-note">Ghi chú đơn hàng <span>(không bắt buộc)</span></label>
+        <textarea id="checkout-note" name="note" rows={2} maxLength={contactLimits.note} value={contact.note} onChange={event => onChange("note", event.target.value)}
+          aria-invalid={errors.note ? true : undefined} aria-describedby={errors.note ? "error-note" : undefined} />
+        {errors.note && <p id="error-note" className="field-error">{errors.note}</p>}
       </div>
     </div>
-  </section>;
+  </>;
 }
 
 export function Checkout({
@@ -185,6 +190,9 @@ export function Checkout({
   const contact: Contact = {
     name: draft.name ?? profileName ?? "",
     phone: draft.phone ?? member?.phone ?? "",
+    email: draft.email ?? member?.email ?? "",
+    postalCode: delivery === "delivery" ? draft.postalCode ?? "" : "",
+    city: delivery === "delivery" ? draft.city ?? "" : "",
     address: delivery === "delivery" ? draft.address ?? "" : "",
     note: draft.note ?? "",
   };
@@ -195,7 +203,7 @@ export function Checkout({
   const count = quote.lines.reduce((sum, line) => sum + line.quantity, 0);
   const { label: methodLabel, Icon: MethodIcon } = methods[delivery];
   const errors = contactErrors(contact, delivery);
-  const missing = Object.keys(errors)[0] as ContactField | undefined;
+  const missing = contactFields.find(field => errors[field]);
   const needsDetails = path === steps[2].href && count > 0 && (!snapshot.member || !!missing);
   const step = !count ? 0 : needsDetails ? 1 : Math.max(0, steps.findIndex(item => item.href === path));
   const isCart = step === 0;
@@ -228,7 +236,7 @@ export function Checkout({
     if (missing) {
       setTried(true);
       const input = event.currentTarget.elements.namedItem(missing);
-      if (input instanceof HTMLInputElement) input.focus();
+      if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) input.focus();
       return;
     }
     if (quote.offerError) {
@@ -278,9 +286,14 @@ export function Checkout({
                 <h2><MethodIcon size={21} aria-hidden="true" /> {methodLabel}</h2>
                 <a className="checkout-edit" href={pending ? undefined : steps[1].href} aria-disabled={pending || undefined} aria-label="Sửa thông tin nhận hàng"><Pencil size={15} aria-hidden="true" /> Sửa</a>
               </div>
-              <div className="recipient-copy"><strong>{contact.name}</strong><p>{contact.phone}</p>
-                {delivery === "delivery" && <p>{contact.address}</p>}{contact.note.trim() && <p className="review-note">Ghi chú · {contact.note}</p>}
+              <div className="recipient-copy">
+                <h3>Thông tin cá nhân</h3>
+                <p><strong>{contact.name}</strong></p><p>{contact.phone}</p><p>{contact.email}</p>
               </div>
+              {delivery === "delivery" && <div className="recipient-copy">
+                <h3>Địa chỉ giao hàng</h3><p>{formatDeliveryAddress(contact)}</p>
+              </div>}
+              {contact.note.trim() && <p className="review-note">Ghi chú · {contact.note}</p>}
               <div className="review-payment"><CreditCard size={19} aria-hidden="true" /> {delivery === "pickup" ? "Thanh toán tại cửa hàng khi lấy đơn" : "Thanh toán khi nhận hàng"}</div>
             </section>
             <ReviewProducts quote={quote} count={count} pending={pending} />

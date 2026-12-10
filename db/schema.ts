@@ -1,6 +1,6 @@
 import { isNull } from "drizzle-orm";
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import type { Contact, Delivery, OrderStatus, Quote } from "../lib/market";
+import type { Delivery, OrderContact, OrderStatus, Quote } from "../lib/market";
 
 export const orders = sqliteTable("orders", {
   id: text("id").primaryKey(),
@@ -9,7 +9,7 @@ export const orders = sqliteTable("orders", {
   demo: integer("demo", { mode: "boolean" }).notNull(),
   status: text("status").$type<OrderStatus>().notNull(),
   delivery: text("delivery").$type<Delivery>().notNull(),
-  contact: text("contact", { mode: "json" }).$type<Contact>().notNull(),
+  contact: text("contact", { mode: "json" }).$type<OrderContact>().notNull(),
   quote: text("quote", { mode: "json" }).$type<Quote>().notNull(),
   pointsEarned: integer("points_earned").notNull(),
   createdAt: text("created_at").notNull(),
