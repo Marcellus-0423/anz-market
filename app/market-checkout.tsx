@@ -3,7 +3,7 @@
 import { Check, CircleCheck, CreditCard, FlaskConical, LogIn, Pencil, ReceiptText, ShoppingBasket, Star, Store, Ticket, Trash2, Truck, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  demoContact, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getQuote,
+  formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getQuote,
   type Cart, type CheckoutValues, type Contact, type Delivery, type MarketSnapshot, type Quote,
 } from "../lib/market";
 import { validPhone } from "../lib/member-profile";
@@ -23,22 +23,18 @@ const methods = {
 
 export const checkoutContactKey = "anz-market-contact-draft";
 
-function initialContact({ demo, member }: MarketSnapshot): Contact {
-  if (demo) return demoContact;
-  const contact: Contact = {
-    name: member?.name === "Thành viên ANZ" ? "" : member?.name ?? "",
-    phone: member?.phone ?? "", address: "", note: "",
-  };
-  if (!member) return contact;
+function readContactDraft(memberId: string | null, demo: boolean): Partial<Contact> {
+  const draft: Partial<Contact> = {};
   try {
     const saved = JSON.parse(sessionStorage.getItem(checkoutContactKey) ?? "null");
-    if (saved?.memberId === member.id) {
+    // Older drafts belonged to signed-in customers in live mode.
+    if (saved && (saved.demo ?? false) === demo && (saved.memberId === memberId || saved.memberId === null)) {
       for (const field of ["name", "phone", "address", "note"] as const) {
-        if (typeof saved.contact?.[field] === "string") contact[field] = saved.contact[field];
+        if (typeof saved.contact?.[field] === "string") draft[field] = saved.contact[field];
       }
     }
   } catch { /* The form also works without session storage. */ }
-  return contact;
+  return draft;
 }
 
 function CartProducts({ quote, count, onQuantity }: {
@@ -146,19 +142,14 @@ function contactErrors(contact: Contact, delivery: Delivery): Partial<Record<Con
   return errors;
 }
 
-function Recipient({ contact, demo, delivery, errors, onChange }: {
-  contact: Contact; demo: boolean; delivery: Delivery; errors: Partial<Record<ContactField, string>>;
+function Recipient({ contact, delivery, errors, onChange }: {
+  contact: Contact; delivery: Delivery; errors: Partial<Record<ContactField, string>>;
   onChange: (field: keyof Contact, value: string) => void;
 }) {
-  if (demo) return <section className="checkout-card recipient-card">
-    <h2><UserRound size={20} aria-hidden="true" /> Người nhận mẫu</h2>
-    <div className="recipient-copy"><strong>{contact.name}</strong><p>{contact.phone}</p>{delivery === "delivery" && <p>{contact.address}</p>}</div>
-  </section>;
-
   const fields = [
-    { id: "name", label: "Họ và tên", autoComplete: "name", maxLength: 100 },
-    { id: "phone", label: "Số điện thoại", autoComplete: "tel", maxLength: 32 },
-    { id: "address", label: "Địa chỉ giao hàng", autoComplete: "street-address", maxLength: 250 },
+    { id: "name", label: "Họ tên người nhận", autoComplete: "shipping name", maxLength: 100 },
+    { id: "phone", label: "Số điện thoại", autoComplete: "shipping tel", maxLength: 32 },
+    { id: "address", label: "Địa chỉ giao hàng", autoComplete: "shipping street-address", maxLength: 250 },
   ] as const;
   return <section className="checkout-card recipient-card">
     <h2><UserRound size={20} aria-hidden="true" /> Người nhận</h2>
@@ -187,7 +178,16 @@ export function Checkout({
   delivery: Delivery; onDelivery: (value: Delivery) => void; onQuantity: (id: string, value: number) => void;
   signIn: string; onOrder: (values: CheckoutValues) => void; pending: boolean; error: string;
 }) {
-  const [contact, setContact] = useState(() => initialContact(snapshot));
+  const { member, demo } = snapshot;
+  const memberId = member?.id ?? null;
+  const [draft, setDraft] = useState(() => readContactDraft(memberId, demo));
+  const profileName = (!demo || member?.registered) && member?.name !== "Thành viên ANZ" ? member?.name : "";
+  const contact: Contact = {
+    name: draft.name ?? profileName ?? "",
+    phone: draft.phone ?? member?.phone ?? "",
+    address: delivery === "delivery" ? draft.address ?? "" : "",
+    note: draft.note ?? "",
+  };
   const [tried, setTried] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const couponButton = useRef<HTMLButtonElement>(null);
@@ -207,13 +207,14 @@ export function Checkout({
   }, [needsDetails]);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [step]);
 
+  useEffect(() => {
+    if (!Object.keys(draft).length) return;
+    try { sessionStorage.setItem(checkoutContactKey, JSON.stringify({ memberId, demo, contact: draft })); }
+    catch { /* Keep the draft in memory if storage is unavailable. */ }
+  }, [memberId, demo, draft]);
+
   function changeContact(field: keyof Contact, value: string) {
-    const next = { ...contact, [field]: value };
-    setContact(next);
-    if (snapshot.member && !snapshot.demo) {
-      try { sessionStorage.setItem(checkoutContactKey, JSON.stringify({ memberId: snapshot.member.id, contact: next })); }
-      catch { /* Keep the draft in memory if storage is unavailable. */ }
-    }
+    setDraft(current => ({ ...current, [field]: value }));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -266,12 +267,10 @@ export function Checkout({
           {isDelivery && <>
             <DeliveryChoices delivery={delivery} onChange={onDelivery} pending={pending}
               fee={delivery === "delivery" ? quote.deliveryFee : getQuote(cart, "delivery", selectedCode, snapshot.points).deliveryFee} />
-            {snapshot.member
-              ? <Recipient contact={contact} demo={snapshot.demo} delivery={delivery} errors={tried ? errors : {}}
-                  onChange={changeContact} />
-              : <section className="checkout-card checkout-signin"><LogIn size={23} aria-hidden="true" /><div>
-                  <h2>Đăng nhập để tiếp tục</h2><p>Bạn có thể theo dõi đơn và nhận điểm trong tài khoản ANZ.</p>
-                </div></section>}
+            <Recipient contact={contact} delivery={delivery} errors={tried ? errors : {}} onChange={changeContact} />
+            {!snapshot.member && <section className="checkout-card checkout-signin"><LogIn size={23} aria-hidden="true" /><div>
+              <h2>Đăng nhập để tiếp tục</h2><p>Bạn có thể theo dõi đơn và nhận điểm trong tài khoản ANZ.</p>
+            </div></section>}
           </>}
           {isReview && <>
             <section className="checkout-card">

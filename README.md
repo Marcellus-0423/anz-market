@@ -1,6 +1,6 @@
 # ANZ MARKET
 
-Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điểm tích lũy và theo dõi đơn. Danh mục hiển thị giá bán của cửa hàng bằng Ft. Đơn thử chỉ ghi thông tin mẫu và lưu riêng với đơn thật.
+Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điểm tích lũy và theo dõi đơn. Danh mục hiển thị giá bán của cửa hàng bằng Ft. Khách có thể điền và sửa thông tin người nhận trước khi xác nhận đơn. Hệ thống lưu đơn thử riêng với đơn thật.
 
 ## Dùng trên điện thoại
 

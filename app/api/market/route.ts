@@ -9,7 +9,7 @@ import { storeSettings } from "../../../lib/store-settings";
 import { getOrCreateMemberCard, memberCardQr, pointsBalance } from "../../../lib/member-card";
 import { walletIssuer } from "../../../lib/wallet/issuer";
 import {
-  cleanCart, demoContact, getQuote, MEMBER_CODE_PATTERN, nextStatuses, offers, POINTS_GOAL,
+  cleanCart, getQuote, MEMBER_CODE_PATTERN, nextStatuses, offers, POINTS_GOAL,
   type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type OrderStatus,
 } from "../../../lib/market";
 import { BIRTHDAY_MONTH_LENGTHS, validPhone, type MemberProfileResponse } from "../../../lib/member-profile";
@@ -101,7 +101,7 @@ export async function GET(request: Request) {
   ]);
   return reply({
     ...snapshot, points, orders: recent.map(visibleOrder),
-    member: { id: user.userId, name: profile?.name ?? user.fullName ?? "Thành viên ANZ", phone: demo ? undefined : profile?.phone, registered: !!profile },
+    member: { id: user.userId, name: profile?.name ?? user.fullName ?? "Thành viên ANZ", phone: profile?.phone, registered: !!profile },
     savedOffers: activity.filter((row) => row.kind === "saved").map((row) => row.code),
     activatedOffers: activity.filter((row) => row.kind === "activated").map((row) => row.code),
     readOffers: activity.filter((row) => row.kind === "read").map((row) => row.code),
@@ -133,8 +133,7 @@ async function saveMemberProfile(input: unknown, customerId: string, demo: boole
   return reply({ profile, registered: true, accountId: customerId, demo } satisfies MemberProfileResponse);
 }
 
-function contactFor(rawContact: unknown, delivery: Delivery, demo: boolean): Contact | null {
-  if (demo) return { ...demoContact, address: delivery === "delivery" ? demoContact.address : "" };
+function contactFor(rawContact: unknown, delivery: Delivery): Contact | null {
   if (!rawContact || typeof rawContact !== "object") return null;
   const raw = rawContact as Record<string, unknown>;
   const name = getText(raw.name, 100);
@@ -154,7 +153,7 @@ async function createOrder(raw: Record<string, unknown>, customerId: string, dem
   if (existing) return reply({ order: visibleOrder(existing) });
 
   if (raw.delivery !== "pickup" && raw.delivery !== "delivery") return problem("Hãy chọn cách nhận hàng.");
-  const contact = contactFor(raw.contact, raw.delivery, demo);
+  const contact = contactFor(raw.contact, raw.delivery);
   if (!contact) return problem("Hãy kiểm tra tên, số điện thoại và địa chỉ nhận hàng.");
   const code = getText(raw.code, 30);
   const balance = await pointsBalance(customerId, demo);

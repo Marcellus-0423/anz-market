@@ -136,13 +136,6 @@ export type MarketSnapshot = {
   readOffers: string[];
 };
 
-export const demoContact: Contact = {
-  name: "Khách hàng mẫu",
-  phone: "+36 20 000 0000",
-  address: "Địa chỉ mẫu, Hungary",
-  note: "",
-};
-
 export const statusNames: Record<OrderStatus, string> = {
   new: "Chờ xác nhận",
   confirmed: "Đang chuẩn bị",
