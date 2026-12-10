@@ -27,7 +27,7 @@ export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, 
         <MemberOverview snapshot={snapshot} loading={loading} onCard={onMember} />
         {phoneAction}
         <section className="market-promo" aria-labelledby="market-promo-title">
-          <div className="promo-picture" aria-hidden="true" />
+          <div className={hasFreshProduce ? "promo-picture produce-picture" : "promo-picture"} aria-hidden="true" />
           <div className="promo-copy">
             {hasFreshProduce ? (
               <>
@@ -123,7 +123,10 @@ export function Offers({ snapshot, ...actions }: { snapshot: MarketSnapshot } & 
 
   return (
     <section className="page-section">
-      <div className="section-heading"><div><h1>Phiếu ưu đãi</h1><p>Chọn “Dùng mã” để mở mã quét tại quầy. Khi mua trên web, bạn có thể chọn một mã cho đơn hàng.</p></div></div>
+      <div className="section-heading offers-heading">
+        <div className="market-banner"><h1>Phiếu ưu đãi</h1></div>
+        <p>Chọn “Dùng mã” để mở mã quét tại quầy. Khi mua trên web, bạn có thể chọn một mã cho đơn hàng.</p>
+      </div>
       <div className="category-bar" aria-label="Lọc ưu đãi">
         {filters.map(({ id, label, icon: Icon }) => (
           <button key={id} type="button" className="category-chip" aria-pressed={filter === id} onClick={() => setFilter(id)}><Icon size={17} /> {label}</button>

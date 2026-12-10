@@ -222,7 +222,7 @@ export const Catalog = memo(function Catalog({ featured = false, search = "", se
 
   return (
     <div className={catalogClass}>
-      {!featured && !term && <div className="section-heading catalog-heading"><h1>Cửa hàng</h1></div>}
+      {!featured && !term && <div className="section-heading catalog-heading market-banner"><h1>Cửa hàng</h1></div>}
       {!term && <CategoryMenu group={group} subcategory={subcategory?.id} featured={featured} onClearSearch={onClearSearch} />}
       <section className="product-shelf" aria-labelledby="product-heading">
         <div className="shelf-heading products-heading">
