@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRound, UserRoundPlus, X,
+  Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRound, UserRoundPlus, Wallet, X,
 } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -17,6 +17,8 @@ import { MemberProfilePage } from "./market-profile";
 import { InstallGuide, NotificationSettings, OfferCampaigns, PhoneAction, useHomeScreen, usePhoneNotifications } from "./market-phone";
 import { Brand, Dialog, EmptyState, ProductArt, ProductMeasurement } from "./market-ui";
 import { Catalog } from "./market-catalog";
+import { GiftCounter } from "./gift-counter";
+import { GiftWalletPage } from "./gift-wallet";
 import { Home, OfferPass, Offers, Orders, Rewards, offerIcons } from "./market-views";
 
 const navigation = [
@@ -24,16 +26,18 @@ const navigation = [
   ["cua-hang", "Cửa hàng", Store],
   ["uu-dai", "Ưu đãi", Ticket],
   ["tich-diem", "Tích điểm", Star],
+  ["vi", "Ví", Wallet],
 ] as const;
 const mobileNavigation = [
-  ["trang-chu", "Quầy hàng", Store], navigation[2], ["member", "Thẻ QR", QrCode], ["don-hang", "Đơn hàng", ReceiptText],
+  ["trang-chu", "Quầy hàng", Store], navigation[2], ["member", "Thẻ QR", QrCode], ["vi", "Ví", Wallet], ["don-hang", "Đơn hàng", ReceiptText],
 ] as const;
 const pageTitles: Record<string, string> = {
+  "vi": "Ví", "quay-the": "Quầy thẻ quà tặng",
   "cua-hang": "Cửa hàng", "uu-dai": "Ưu đãi", "tich-diem": "Tích điểm", "dang-ky": "Thông tin thành viên",
   "the-le-tich-diem": "Thể lệ tích điểm", "don-hang": "Đơn hàng", "thanh-toan": "Đặt hàng", "quan-ly": "Quản lý cửa hàng",
 };
 
-const routes = [...navigation.map(([id]) => id), "dang-ky", "the-le-tich-diem", "don-hang", "thanh-toan", "quan-ly"];
+const routes = [...navigation.map(([id]) => id), "dang-ky", "the-le-tich-diem", "don-hang", "thanh-toan", "quan-ly", "quay-the"];
 const cartKey = "anz-market-cart-v1";
 const offerKey = "anz-market-offer";
 const deliveryKey = "anz-market-delivery";
@@ -457,6 +461,14 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         )}
         {page === "cua-hang" && <Catalog search={deferredSearch} selected={route.selected} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
+        {(page === "vi" || page === "quay-the") && (loading
+          ? <p className="loading-panel" role="status">Đang mở Ví…</p>
+          : !loadError && (page === "vi"
+            ? <GiftWalletPage key={JSON.stringify([member?.id, snapshot.demo])} accountId={member?.id ?? null} demo={snapshot.demo} canManage={snapshot.canManage} signIn={signIn} />
+            : member && (snapshot.canManage || snapshot.demo)
+              ? <GiftCounter key={JSON.stringify([member.id, snapshot.demo, route.selected])} accountId={member.id} demo={snapshot.demo} initialCode={route.selected} />
+              : <section className="page-section"><EmptyState title="Quầy thẻ quà tặng" detail="Đăng nhập bằng tài khoản thu ngân để quét mã của khách."
+                  action={<a className="button button-outline" href={member ? "#vi" : signIn} target={member ? undefined : "_top"}>{member ? "Về Ví" : "Đăng nhập"}</a>} /></section>))}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} />}
         {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
         {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}
@@ -478,7 +490,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         <div className="container footer-inner">
           <div className="footer-identity"><Brand footer />{snapshot.demo && <span className="preview-label">Chế độ đặt hàng thử</span>}</div>
           <nav aria-label="Mua sắm"><strong>Mua sắm</strong><a href="#cua-hang" onClick={clearSearch}>Cửa hàng</a><a href="#uu-dai">Phiếu ưu đãi</a><a href="#don-hang">Theo dõi đơn hàng</a></nav>
-          <nav aria-label="Thành viên"><strong>Thành viên</strong><button type="button" aria-haspopup="dialog" onClick={openMember}>Thẻ QR thành viên</button><a href="#tich-diem">Điểm tích lũy</a><a href="#the-le-tich-diem">Thể lệ tích điểm</a></nav>
+          <nav aria-label="Thành viên"><strong>Thành viên</strong><button type="button" aria-haspopup="dialog" onClick={openMember}>Thẻ QR thành viên</button><a href="#vi">Ví thẻ quà tặng</a><a href="#tich-diem">Điểm tích lũy</a><a href="#the-le-tich-diem">Thể lệ tích điểm</a></nav>
         </div>
       </footer>
 
@@ -533,6 +545,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
                 <a className="dialog-row" href="#dang-ky" onClick={() => setModal(null)}><UserRound size={20} /><b>{member.registered ? "Thông tin thành viên" : "Hoàn tất đăng ký thành viên"}</b><ChevronRight size={17} /></a>
                 <button type="button" className="dialog-row account-row" aria-haspopup="dialog" onClick={openMember}><QrCode size={20} /><b>Mở thẻ QR thành viên</b><ChevronRight size={17} /></button>
                 <a className="dialog-row" href="#tich-diem" onClick={() => setModal(null)}><Star size={20} /><b>Điểm của tôi</b><ChevronRight size={17} /></a>
+                <a className="dialog-row" href="#vi" onClick={() => setModal(null)}><Wallet size={20} /><b>Ví thẻ quà tặng</b><ChevronRight size={17} /></a>
                 <a className="dialog-row" href="#don-hang" onClick={() => setModal(null)}><ReceiptText size={20} /><b>Đơn hàng & phiếu mua</b><ChevronRight size={17} /></a>
                 <a className="dialog-row" href="#uu-dai" onClick={() => setModal(null)}><Ticket size={20} /><b>Phiếu ưu đãi</b><ChevronRight size={17} /></a>
                 <button type="button" className="dialog-row account-row" onClick={openNotificationSettings}><Bell size={20} /><b>Thông báo trên điện thoại</b><ChevronRight size={17} /></button>
@@ -631,7 +644,7 @@ function ManageOrders({ memberCode }: { memberCode: string }) {
 
   return (
     <section className="page-section">
-      <div className="section-heading"><h1>Quản lý đơn hàng</h1></div>
+      <div className="section-heading"><h1>Quản lý đơn hàng</h1><a className="button button-outline" href="#quay-the"><QrCode size={18} /> Quầy thẻ quà tặng</a></div>
       <MemberLookup key={memberCode} initialCode={memberCode} />
       {error && <p className="field-error" role="alert">{error}</p>}
       {loading && <p role="status">Đang tải đơn hàng…</p>}

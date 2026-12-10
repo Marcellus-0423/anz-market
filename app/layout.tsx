@@ -3,6 +3,7 @@ import "./market-fonts.css";
 import "./globals.css";
 import "./storefront.css";
 import "./market-checkout.css";
+import "./gift-wallet.css";
 
 export const metadata: Metadata = {
   title: "ANZ MARKET Vegyesbolt | Tạp hóa, ưu đãi và tích điểm",

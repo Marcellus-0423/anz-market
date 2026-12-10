@@ -11,6 +11,7 @@ Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điể
 - Trong thẻ thành viên, chạm **Thêm vào Ví Apple** trên iPhone rồi xác nhận **Thêm**. Thẻ Wallet hiển thị đúng mã quét tại quầy, số điểm tại thời điểm lưu và liên kết xem điểm hiện tại. Khi cửa hàng chưa bật phát hành thẻ, khách có thể quét thẻ trên web hoặc chạm **Lưu ảnh QR** để dùng tại quầy.
 - Trong **Ưu đãi**, bấm **Dùng mã** để hiện mã QR cho nhân viên quét tại quầy. Mã QR chứa mã phiếu in bên dưới. Để dùng trên web, bấm **Áp vào đơn đặt hàng** hoặc **Chọn mã ưu đãi** khi đặt hàng. Mỗi đơn dùng tối đa một mã đủ điều kiện.
 - Mở một đơn đã hoàn tất trong **Đơn hàng** để xem hoặc in phiếu mua hàng cùng số điểm đã cộng.
+- Trong **Ví**, chọn **Mua thẻ** và đưa mã cho thu ngân. Khi thu ngân xác nhận đã thu tiền, thẻ xuất hiện trong tài khoản cùng mệnh giá và số dư. Để trả tiền hàng, chọn **Thanh toán** trên thẻ rồi đưa mã QR cho nhân viên quét.
 
 ## Chạy trên máy
 
@@ -26,6 +27,7 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0002_remarkable_alex_power.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0003_quiet_lily_hollister.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0004_buckme.sql
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0005_gift_wallet.sql
 ~~~
 
 4. Chạy npm run dev. Dùng nút đăng nhập để thử tài khoản cục bộ.
@@ -36,6 +38,8 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 - Dữ liệu sản phẩm nằm trong [lib/market-products.json](lib/market-products.json) và ảnh tương ứng trong [public/market/products](public/market/products). Danh mục, ưu đãi, phí giao hàng và cách tính điểm nằm trong [lib/market.ts](lib/market.ts).
 - Khi sẵn sàng nhận đơn, đặt biến môi trường Sites STORE_MODE=live và STORE_MANAGER_EMAILS gồm các email nhân viên, phân cách bằng dấu phẩy. Nhân viên đăng nhập bằng đúng email đã cấu hình và mở **Tài khoản → Quản lý đơn hàng**.
 - Sau khi khách đặt, nhân viên xác nhận, cập nhật tình trạng và hoàn tất đơn. Hệ thống cộng điểm một lần khi đơn chuyển sang hoàn tất. Phương thức hiện tại là thanh toán khi nhận hàng.
+- **Quầy thẻ quà tặng** nằm trong **Quản lý đơn hàng** và **Ví** của tài khoản nhân viên. Dùng camera điện thoại để mở liên kết QR hoặc dùng máy quét trên ô **Quét mã của khách**. Với mã mua thẻ, xác nhận sau khi đã thu tiền. Với mã thanh toán, nhập tổng hóa đơn rồi xác nhận. Màn hình hiện số đã trả từ thẻ, số còn phải thu và số dư sau giao dịch. Mã thanh toán có hiệu lực năm phút và dùng một lần.
+- Bộ thẻ ANZ MARKET gồm 3.000, 5.000, 10.000 và 20.000 Ft. Có thể đặt `GIFT_CARD_DENOMINATIONS` thành danh sách mệnh giá nguyên theo Ft, phân cách bằng dấu phẩy. Chế độ thử cho phép mô phỏng quét thẻ của chính tài khoản đó.
 - Web Push dùng khóa VAPID P-256 lưu dưới dạng JWK trong biến bí mật Sites WEB_PUSH_JWK. Giữ khóa này ổn định để các thiết bị đã đăng ký tiếp tục nhận thông báo.
 - Trong **Quản lý đơn hàng**, mục **Gửi thông báo ưu đãi** gửi từng mã một lần đến các thiết bị đã chọn nhận ưu đãi. Có thể tiếp tục một đợt gửi đang dở.
 - Tài khoản, ưu đãi đã lưu và đơn hàng được tách theo người dùng. Quyền xem website do cài đặt chia sẻ của Sites quản lý.

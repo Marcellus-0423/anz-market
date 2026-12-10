@@ -1,0 +1,68 @@
+.gift-wallet-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(270px, .75fr); gap: clamp(16px, 3vw, 40px); align-items: start; }
+.gift-owned, .gift-owned-list, .gift-counter-form, .gift-store-body { display: grid; gap: 14px; min-width: 0; }
+.gift-owned { gap: 22px; }
+.gift-demo { margin: 0 0 15px; color: var(--muted); font-size: .9rem; }
+.gift-summary { display: flex; align-items: center; gap: 15px; padding: 21px; border: 1px solid #c9dcca; border-radius: var(--radius); background: var(--member-background); }
+.gift-summary strong { display: block; color: var(--brand-dark); font-size: clamp(1.75rem, 3vw, 2.4rem); line-height: 1.25; }
+.gift-summary span, .gift-card-values dt { color: var(--muted); font-size: .9rem; }
+.gift-summary h2, .gift-owned-list h2 { font-size: 1.32rem; color: var(--brand-dark); }
+.gift-summary p, .gift-owned-list > p, .gift-store-body > p, .gift-counter-form p { color: var(--muted); }
+.gift-sign-in { margin-top: 10px; min-height: 44px; }
+.gift-summary .gift-wallet-icon { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 15px; background: var(--surface); color: var(--fern); }
+.gift-card { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
+.gift-card-head, .gift-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gift-card-head { justify-content: start; padding: 10px 17px; color: var(--brand-dark); background: #f5f2e9; font-weight: 700; }
+.gift-thumbnail { flex: none; width: 76px; height: auto; border-radius: 5px; box-shadow: 0 1px 3px #162c4826; }
+.gift-card-head small { margin-left: auto; font-variant-numeric: tabular-nums; }
+.gift-card-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 15px 17px 12px; }
+.gift-card-values dd { margin: 0; font-size: 1.2rem; font-weight: 700; color: var(--brand-dark); }
+.gift-card-values > :last-child dd { color: var(--fern); }
+.gift-card-foot { flex-wrap: wrap; padding: 8px 17px 15px; }
+.gift-card-foot small, .gift-code small, .gift-result small { color: var(--muted); }
+.gift-card-foot .button, .gift-store .button, .gift-counter .button, .gift-code .button { min-height: 44px; }
+.gift-spent summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
+.gift-spent .gift-card { margin-bottom: 12px; }
+.gift-spent .gift-card-head { background: var(--soft); color: var(--muted); }
+.gift-store.panel { padding: 0; overflow: hidden; }
+.gift-cover { display: block; width: 100%; height: auto; aspect-ratio: 856 / 540; }
+.gift-display { position: relative; display: grid; align-content: space-between; gap: 21px; padding: 22px; overflow: hidden; color: white; background: var(--brand-dark); }
+.gift-display::after { content: ""; height: 6px; position: absolute; inset: auto 0 0; background: var(--awning); }
+.gift-display span { font-size: .875rem; font-weight: 800; letter-spacing: .07em; }
+.gift-display strong { display: block; font-size: clamp(1.75rem, 3vw, 2.45rem); line-height: 1.25; }
+.gift-display svg { position: absolute; top: 17px; right: 18px; color: var(--butter); }
+.gift-store-body { padding: 18px; }
+.gift-store .gift-store-body h2 { color: var(--brand-dark); }
+.gift-denominations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; min-width: 0; border: 0; }
+.gift-denominations legend { padding: 0 0 6px; font-size: .9rem; font-weight: 600; }
+.gift-denominations label { position: relative; }
+.gift-denominations input { position: absolute; opacity: 0; }
+.gift-denominations span { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--control-line); border-radius: 9px; font-weight: 600; cursor: pointer; }
+.gift-denominations input:checked + span { border: 2px solid var(--brand); color: var(--brand); background: var(--soft); }
+.gift-denominations input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.gift-field { display: grid; gap: 6px; font-size: 1rem; font-weight: 600; }
+.gift-field input { width: 100%; min-height: 46px; padding: 9px 12px; border: 1px solid var(--control-line); border-radius: 9px; color: var(--ink); background: white; font: inherit; }
+.gift-code { display: grid; justify-items: center; gap: 12px; padding: 20px; text-align: center; }
+.gift-code-amount span, .gift-code-amount strong { display: block; }
+.gift-code-amount strong { color: var(--brand-dark); font-size: 1.6rem; }
+.gift-code figure { display: grid; justify-items: center; margin: 0; }
+.gift-code figure svg { display: block; width: min(248px, 100%); height: auto; }
+.gift-code figcaption { max-width: 100%; overflow-wrap: anywhere; font: 600 .85rem/1.5 ui-monospace, monospace; }
+.gift-result { width: 100%; display: grid; gap: 8px; text-align: start; }
+.gift-result > svg { color: var(--fern); }
+.gift-result h3 { font-size: 1.22rem; }
+.gift-counter { max-width: 620px; margin-inline: auto; }
+.gift-counter-panel { margin-bottom: 16px; display: grid; gap: 15px; }
+.gift-counter-panel h2 { display: flex; align-items: center; gap: 8px; }
+.gift-counter-panel .coupon-field { margin: 0; }
+.gift-counter .field-error { margin-bottom: 12px; }
+@media (min-width: 701px) {
+  .gift-wallet-layout[data-empty] { max-width: 960px; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .gift-wallet-layout[data-empty] .gift-store { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  .gift-wallet-layout[data-empty] .gift-cover { padding: clamp(10px, 2vw, 22px); }
+}
+@media (max-width: 700px) {
+  .gift-wallet-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .gift-summary { padding: 15px; }
+  .gift-code { padding: 15px 18px; }
+  .gift-display { gap: 15px; }
+}

@@ -1,3 +1,4 @@
+import { isNull } from "drizzle-orm";
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { Contact, Delivery, OrderStatus, Quote } from "../lib/market";
 
@@ -30,6 +31,36 @@ export const memberCards = sqliteTable("member_cards", {
   customerId: text("customer_id").primaryKey(),
   code: text("code").notNull(),
 }, (table) => [uniqueIndex("member_card_code").on(table.code)]);
+
+export const giftCards = sqliteTable("gift_cards", {
+  id: text("id").primaryKey(),
+  customerId: text("customer_id").notNull(),
+  demo: integer("demo", { mode: "boolean" }).notNull(),
+  requestId: text("request_id").notNull(),
+  faceValue: integer("face_value").notNull(),
+  issuedAt: integer("issued_at"),
+  issuedBy: text("issued_by"),
+  issueRequest: text("issue_request"),
+}, (table) => [
+  uniqueIndex("gift_purchase_request").on(table.customerId, table.demo, table.requestId),
+  uniqueIndex("gift_pending_purchase").on(table.customerId, table.demo, table.faceValue).where(isNull(table.issuedAt)),
+  index("gift_cards_by_owner").on(table.customerId, table.demo, table.issuedAt),
+]);
+
+export const giftPayments = sqliteTable("gift_card_payments", {
+  code: text("code").primaryKey(),
+  cardId: text("card_id").notNull().references(() => giftCards.id),
+  expiresAt: integer("expires_at").notNull(),
+  paidAt: integer("paid_at"),
+  paidBy: text("paid_by"),
+  paymentRequest: text("payment_request"),
+  billTotal: integer("bill_total"),
+  amount: integer("amount"),
+  balanceAfter: integer("balance_after"),
+}, (table) => [
+  index("gift_payments_by_card").on(table.cardId),
+  uniqueIndex("gift_open_payment").on(table.cardId).where(isNull(table.paidAt)),
+]);
 
 export const memberProfiles = sqliteTable("member_profiles", {
   customerId: text("customer_id").notNull(),

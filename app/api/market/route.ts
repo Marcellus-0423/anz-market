@@ -6,6 +6,8 @@ import { getDb } from "../../../db";
 import { memberCards, memberProfiles, offerActivity, orders } from "../../../db/schema";
 import { notifyOrderStatus } from "../../../lib/market-push";
 import { storeSettings } from "../../../lib/store-settings";
+import { getGiftWallet, giftWalletAction } from "../../../lib/gift-wallet-server";
+import { problem, reply } from "../../../lib/market-response";
 import { getOrCreateMemberCard, memberCardQr, pointsBalance } from "../../../lib/member-card";
 import { walletIssuer } from "../../../lib/wallet/issuer";
 import {
@@ -15,14 +17,6 @@ import {
 import { BIRTHDAY_MONTH_LENGTHS, validPhone, type MemberProfileResponse } from "../../../lib/member-profile";
 
 export const dynamic = "force-dynamic";
-
-function reply(body: unknown, status = 200) {
-  return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
-}
-
-function problem(message: string, status = 400) {
-  return reply({ message }, status);
-}
 
 function customerOrders(customerId: string, demo: boolean) {
   return and(eq(orders.customerId, customerId), eq(orders.demo, demo));
@@ -56,6 +50,8 @@ export async function GET(request: Request) {
   const user = await getChatGPTUser();
   const { demo, canManage } = storeSettings(user?.email);
   const query = new URL(request.url).searchParams;
+
+  if (query.has("gift-wallet")) return reply(await getGiftWallet(user?.userId, demo));
 
   if (query.has("profile")) {
     if (!user) return problem("Đăng nhập để xem thông tin thành viên.", 401);
@@ -220,6 +216,9 @@ export async function POST(request: Request) {
   }
 
   if (input.action === "order") return createOrder(input, user.userId, demo);
+  if (typeof input.action === "string" && input.action.startsWith("gift-")) {
+    return giftWalletAction(input, { customerId: user.userId, demo, canManage });
+  }
   if (input.action === "member-card") {
     const card = await getOrCreateMemberCard(user.userId);
     if (!card) return problem("Chưa mở được thẻ thành viên. Hãy thử lại.", 503);
