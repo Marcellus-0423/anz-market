@@ -7,13 +7,15 @@ function searchWords(value: string) {
 const nameCounts = new Map<string, number>();
 const searchIndex = products.map((product) => {
   const name = normalizeSearch(product.name);
+  const label = normalizeSearch(product.displayName ?? product.name);
   const keywords = normalizeSearch(product.searchTerms ?? "");
   nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
   return {
     product,
     name,
+    label,
     compactName: name.replaceAll(" ", ""),
-    words: " " + searchWords(name + " " + keywords).join(" "),
+    words: " " + searchWords(name + " " + label + " " + keywords).join(" "),
     sku: normalizeSearch(product.id).replaceAll(" ", ""),
     barcode: product.barcode,
   };
@@ -37,10 +39,10 @@ export function searchProducts(term: string) {
   const partialCodes: Product[] = [];
 
   for (const entry of searchIndex) {
-    const { product, name, compactName, sku, barcode } = entry;
+    const { product, name, label, compactName, sku, barcode } = entry;
     if (sku === compact || barcode === compact) exactCodes.push(product);
-    else if (name === term || compactName === compact) exactNames.push(product);
-    else if (name.startsWith(term) || compactName.startsWith(compact)) nameStarts.push(product);
+    else if (name === term || label === term || compactName === compact) exactNames.push(product);
+    else if (name.startsWith(term) || label.startsWith(term) || compactName.startsWith(compact)) nameStarts.push(product);
     else if (name.includes(phrase)) namePhrases.push(product);
     else if (prefixes.every((prefix) => entry.words.includes(prefix))) wordStarts.push(product);
     else if (compactName.includes(compact) || words.every((word) => entry.words.includes(word))) partialNames.push(product);

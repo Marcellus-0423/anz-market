@@ -86,7 +86,9 @@ main:focus { outline: none; }
 .product-photo > img { display: block; width: 100%; height: 100%; padding: 8%; object-fit: contain; }
 .product-art > span { position: absolute; inset: 50% 0 auto; width: 100%; aspect-ratio: 1; transform: translateY(-50%); background: var(--catalog-image, url("/market/catalog.webp")) var(--catalog-x) var(--catalog-y) / var(--catalog-size, 400% 200%) no-repeat; transition: transform .24s ease; }
 .vegyes-art { --catalog-image: url("/market/vegyes.webp"); --catalog-size: 200% 200%; }
-.product-measurement { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: .84rem; line-height: 1.4; }
+.product-measurement { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; color: var(--muted); font-size: .8125rem; line-height: 1.4; }
+.product-size { padding: 2px 6px; border-radius: 5px; color: #504b37; background: #f4f1e7; font-weight: 600; }
+.product-unit-price { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .panel { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
 .panel h2 { color: var(--brand); font-size: 1.2rem; font-weight: 800; letter-spacing: -.035em; }
@@ -411,7 +413,7 @@ main:focus { outline: none; }
 .account-balance strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
 .account-button { width: 100%; margin-top: 12px; }
 .product-dialog-content .product-art { width: min(100%, 295px); margin: 0 auto 14px; border-radius: 14px; }
-.product-dialog-content .product-measurement { flex-flow: row wrap; gap: 3px 12px; margin-bottom: 8px; }
+.product-dialog-content .product-measurement { margin-bottom: 8px; font-size: .9rem; }
 .product-dialog-bottom { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; }
 .quantity { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; margin-top: 5px; }
 .quantity button { display: grid; place-items: center; width: 33px; height: 33px; padding: 0; border: 0; border-radius: 6px; background: transparent; }

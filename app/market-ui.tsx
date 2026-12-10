@@ -33,23 +33,24 @@ export function ProductArt({ photo, name }: { photo: string | number; name?: str
   return <span className={vegyes ? "product-art vegyes-art" : "product-art"} style={style} role={name ? "img" : undefined} aria-label={name} aria-hidden={name ? undefined : true}><span /></span>;
 }
 
-export function ProductMeasurement({ product, id }: { product: Product; id?: string }) {
+export function ProductMeasurement({ product }: { product: Product }) {
+  const size = formatProductSize(product);
+  if (!size || ["1 đơn vị", "ml", "g"].includes(size)) return null;
   const unitPrice = formatProductUnitPrice(product);
   return (
-    <span className="product-measurement" id={id}>
-      <span>{formatProductSize(product)}</span>
-      {unitPrice && <span>{unitPrice}</span>}
+    <span className="product-measurement">
+      <span className="product-size">{size}</span>
+      {unitPrice && <span className="product-unit-price">{unitPrice}</span>}
     </span>
   );
 }
 
-export function Quantity({ name, value, onChange, onFirstAdd, addLabel }: {
-  name: string; value: number; onChange: (value: number) => void; onFirstAdd?: () => void; addLabel?: string;
+export function Quantity({ name, value, onChange, onFirstAdd }: {
+  name: string; value: number; onChange: (value: number) => void; onFirstAdd?: () => void;
 }) {
   const plus = useRef<HTMLButtonElement>(null);
   const empty = value === 0;
-  const addAccessibleName = addLabel ? addLabel + ", " + name : "Thêm " + name + " vào giỏ hàng";
-  const IncreaseIcon = empty && addLabel ? ShoppingBag : Plus;
+  const addAccessibleName = "Thêm vào giỏ, " + name;
   return (
     <div className={empty ? "quantity quantity-empty" : "quantity"} role="group" aria-label={"Số lượng " + name}>
       {!empty && <>
@@ -61,9 +62,9 @@ export function Quantity({ name, value, onChange, onFirstAdd, addLabel }: {
       </>}
       <button ref={plus} type="button" className={empty ? "add-button" : undefined}
         aria-label={empty ? addAccessibleName : "Tăng số lượng " + name}
+        title={empty ? "Thêm vào giỏ" : undefined}
         onClick={empty && onFirstAdd ? onFirstAdd : () => onChange(value + 1)} disabled={value >= MAX_QUANTITY}>
-        <IncreaseIcon size={empty ? 19 : 16} aria-hidden="true" />
-        {empty && addLabel && <span className="add-label">{addLabel}</span>}
+        <Plus size={empty ? 21 : 16} strokeWidth={2.25} aria-hidden="true" />
       </button>
     </div>
   );

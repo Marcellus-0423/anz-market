@@ -1,4 +1,5 @@
 import catalog from "./market-products.json";
+import { readCatalogPack } from "./market-pack";
 
 export const categoryGroups = [
   {
@@ -45,14 +46,16 @@ export const categoryGroups = [
 
 type ProductCategory = typeof categoryGroups[number]["children"][number]["sections"][number];
 
-const metricUnits = { g: "kg", ml: "L" } as const;
+const metricUnits = { g: "kg", ml: "l" } as const;
 
 export type Product = {
   id: string;
   name: string;
+  displayName?: string;
   category: ProductCategory;
   packaging: string;
-  size?: { amount: number; unit: keyof typeof metricUnits; approximate?: true };
+  // Total content of one sellable pack in grams or millilitres.
+  size?: { amount: number; unit: keyof typeof metricUnits; count?: number; approximate?: true };
   price: number;
   before?: number;
   photo: string;
@@ -61,7 +64,7 @@ export type Product = {
   newArrival?: true;
 };
 
-export const products = catalog as readonly Product[];
+export const products: readonly Product[] = (catalog as readonly Product[]).map(readCatalogPack);
 export const hasFreshProduce = products.some((product) => product.category === "produce");
 const productsById = new Map(products.map((product) => [product.id, product]));
 
@@ -168,15 +171,19 @@ export function formatMoney(amount: number) {
 }
 
 export function formatProductSize({ packaging, size }: Product) {
-  if (!size) return packaging;
-  const scale = size.amount >= 1000 ? 1000 : 1;
+  if (!size || !Number.isFinite(size.amount) || size.amount <= 0) return packaging;
+  const count = size.count && Number.isSafeInteger(size.count) && size.count > 1 ? size.count : 1;
+  const amountPerItem = size.amount / count;
+  const scale = amountPerItem >= 1000 ? 1000 : 1;
   const unit = scale === 1000 ? metricUnits[size.unit] : size.unit;
-  const amount = formatNumber(size.amount / scale);
-  return `${packaging}${size.approximate ? " · ≈" : " "}${amount}\u00a0${unit}`;
+  const amount = formatNumber(amountPerItem / scale);
+  const quantity = (count > 1 ? count + " × " : "") + amount + "\u00a0" + unit;
+  const pack = ["1 đơn vị", "ml", "g"].includes(packaging) ? "" : packaging + " · ";
+  return pack + (size.approximate ? "≈" : "") + quantity;
 }
 
 export function formatProductUnitPrice({ price, size }: Product) {
-  if (!size) return null;
+  if (!size || !Number.isFinite(size.amount) || size.amount <= 0) return null;
   const amount = Math.round(price * 1000 / size.amount);
   return `${size.approximate ? "≈" : ""}${formatMoney(amount)}/${metricUnits[size.unit]}`;
 }

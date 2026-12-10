@@ -7,11 +7,11 @@ import {
 } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
-  categoryGroups, formatMoney, formatNumber, formatProductSize, formatProductUnitPrice, normalizeSearch, products,
+  categoryGroups, formatMoney, formatNumber, formatProductSize, normalizeSearch, products,
   type Cart, type Product,
 } from "../lib/market";
 import { hasSharedProductName, searchProducts } from "../lib/market-search";
-import { EmptyState, ProductArt, Quantity } from "./market-ui";
+import { EmptyState, ProductArt, ProductMeasurement, Quantity } from "./market-ui";
 
 export type ProductActions = {
   cart: Cart;
@@ -133,38 +133,35 @@ const ProductCard = memo(function ProductCard({ product, quantity, onProduct, on
 } & Omit<ProductActions, "cart">) {
   const discount = product.before ? Math.round((1 - product.price / product.before) * 100) : 0;
   const hasSharedName = hasSharedProductName(product);
-  const hasSize = Boolean(product.size || product.packaging !== "1 đơn vị");
-  const unitPrice = formatProductUnitPrice(product);
-  const accessibleName = hasSharedName ? product.name + ", mã hàng " + product.id : product.name;
+  const name = product.displayName ?? product.name;
+  const accessibleName = hasSharedName ? name + ", mã hàng " + product.id : name;
+  const selectionName = product.size || product.packaging !== "1 đơn vị"
+    ? accessibleName + ", " + formatProductSize(product) : accessibleName;
   const priceId = "product-price-" + product.id;
-  const sizeId = "product-size-" + product.id;
   return (
     <article className="product-card">
-      <button type="button" className="product-link" onClick={() => onProduct(product)}
-        aria-label={"Xem " + accessibleName} aria-describedby={hasSize ? priceId + " " + sizeId : priceId}>
+      <h3 className="product-info">
+        <button type="button" className="product-link" onClick={() => onProduct(product)}
+          aria-label={"Xem " + accessibleName} aria-describedby={priceId}>
+          {name}
+        </button>
+      </h3>
+      <div className="product-stage">
         <ProductArt photo={product.photo} />
-        {discount > 0 ? <span className="product-sale">−{discount}%</span>
-          : product.newArrival && <span className="product-new">Hàng mới</span>}
-        <span className="product-info">
-          <strong>{product.name}</strong>
-          {(hasSize || hasSharedName) && (
-            <span className="product-meta">
-              {hasSize && <span id={sizeId}>{formatProductSize(product)}</span>}
-              {hasSharedName && <span className="product-sku">{product.id}</span>}
-            </span>
-          )}
-        </span>
-      </button>
-      <div className="product-bottom">
-        <div className="product-price-block" id={priceId}>
-          <div className="product-prices">
-            <strong>{formatMoney(product.price)}</strong>
-            {product.before && <del>{formatMoney(product.before)}</del>}
-          </div>
-          {unitPrice && <small className="product-unit-price">{unitPrice}</small>}
+        <div className="product-tags">
+          {discount > 0 ? <span className="product-sale">−{discount}%</span>
+            : product.newArrival && <span className="product-new">Hàng mới</span>}
+          {hasSharedName && <span className="product-sku">{product.id}</span>}
         </div>
-        <Quantity name={accessibleName} value={quantity} addLabel="Thêm vào giỏ"
+        <Quantity name={selectionName} value={quantity}
           onFirstAdd={() => onAdd(product)} onChange={(value) => onQuantity(product.id, value)} />
+      </div>
+      <div className="product-bottom" id={priceId}>
+        <div className="product-prices">
+          <strong>{formatNumber(product.price)}<small>{"\u00a0"}Ft</small></strong>
+          {product.before && <del>{formatMoney(product.before)}</del>}
+        </div>
+        <ProductMeasurement product={product} />
       </div>
     </article>
   );

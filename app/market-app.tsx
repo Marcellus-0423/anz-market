@@ -570,7 +570,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         </Dialog>
       )}
       {modal && typeof modal === "object" && "id" in modal && (
-        <Dialog title={modal.name} onDismiss={() => setModal(null)}>
+        <Dialog title={modal.displayName ?? modal.name} onDismiss={() => setModal(null)}>
           <div className="product-dialog-content">
             <ProductArt photo={modal.photo} name={modal.name} />
             <ProductMeasurement product={modal} />
