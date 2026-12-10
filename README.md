@@ -8,6 +8,7 @@ Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điể
 - Trên iPhone và iPad, mở ANZ MARKET từ biểu tượng vừa thêm trước khi bật thông báo.
 - Mở chuông thông báo rồi chọn **Thông báo trên điện thoại**. Bạn có thể chọn trạng thái đơn hàng, ưu đãi hoặc cả hai. Mỗi thiết bị có nút gửi thử và tắt riêng.
 - Mở **Thẻ ANZ** để xem số điểm và mã QR của tài khoản. Nhân viên đã được cấp quyền có thể mở mã hoặc nhập mã trong **Tra cứu thẻ thành viên**.
+- Trong thẻ thành viên, chạm **Thêm vào Ví Apple** trên iPhone rồi xác nhận **Thêm**. Thẻ Wallet hiển thị đúng mã quét tại quầy, số điểm tại thời điểm lưu và liên kết xem điểm hiện tại. Khi cửa hàng chưa bật phát hành thẻ, mục **Cách thêm vào Ví Apple** cho phép lưu ảnh QR đầy đủ.
 - Trong **Ưu đãi**, bấm **Dùng mã** để hiện mã QR cho nhân viên quét tại quầy. Mã QR chứa mã phiếu in bên dưới. Để dùng trên web, bấm **Áp vào đơn đặt hàng** hoặc **Chọn mã ưu đãi** khi đặt hàng. Mỗi đơn dùng tối đa một mã đủ điều kiện.
 - Mở một đơn đã hoàn tất trong **Đơn hàng** để xem hoặc in phiếu mua hàng cùng số điểm đã cộng.
 
@@ -38,3 +39,13 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 - Web Push dùng khóa VAPID P-256 lưu dưới dạng JWK trong biến bí mật Sites WEB_PUSH_JWK. Giữ khóa này ổn định để các thiết bị đã đăng ký tiếp tục nhận thông báo.
 - Trong **Quản lý đơn hàng**, mục **Gửi thông báo ưu đãi** gửi từng mã một lần đến các thiết bị đã chọn nhận ưu đãi. Có thể tiếp tục một đợt gửi đang dở.
 - Tài khoản, ưu đãi đã lưu và đơn hàng được tách theo người dùng. Quyền xem website do cài đặt chia sẻ của Sites quản lý.
+
+### Phát hành thẻ Apple Wallet
+
+Đăng ký Pass Type ID và cấp chứng chỉ cho ANZ MARKET trong tài khoản Apple Developer của cửa hàng. Đặt các giá trị sau vào biến bí mật của Site. [Hướng dẫn cấp chứng chỉ của Apple](https://developer.apple.com/help/account/capabilities/create-wallet-identifiers-and-certificates/)
+
+- `APPLE_WALLET_SIGNER_CERT` chứa chứng chỉ Pass Type ID ở định dạng PEM.
+- `APPLE_WALLET_SIGNER_KEY` chứa khóa riêng RSA dạng PEM khớp với chứng chỉ. Nếu khóa được mã hóa, đặt thêm `APPLE_WALLET_KEY_PASSPHRASE`.
+- Máy chủ đọc Pass Type ID và Team ID từ chứng chỉ, dùng chứng chỉ trung gian WWDR G4 đi kèm. Khi Apple đổi bên ký, có thể cung cấp chứng chỉ trung gian PEM tương ứng qua `APPLE_WALLET_WWDR_CERT`. [Chứng chỉ trung gian Apple](https://developer.apple.com/help/account/certificates/wwdr-intermediate-certificates/)
+
+Mở lại thẻ thành viên sau khi cấu hình. Trên iPhone, kiểm tra bản xem trước trong Ví và quét mã tại quầy bằng tài khoản nhân viên.

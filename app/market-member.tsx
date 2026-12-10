@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { formatDate, formatMoney, formatNumber, MEMBER_CODE_PATTERN, offers, type CustomerOrder, type MarketSnapshot } from "../lib/market";
 import { marketRequest, requestError } from "../lib/market-client";
 import { PointsProgress, Totals } from "./market-ui";
+import { MemberWallet, type MemberCardData } from "./member-wallet";
 
 export function MemberOverview({ snapshot, loading, onCard }: {
   snapshot: MarketSnapshot; loading: boolean; onCard: () => void;
@@ -39,7 +40,7 @@ export function MemberSheet({ snapshot, loading, signIn, onClose }: {
   return (
     <div className="member-sheet-content">
       {loading ? <p className="member-card-status muted" role="status">Đang kiểm tra đăng nhập…</p> : member ? (
-        <MemberCard name={member.name} points={snapshot.points} demo={snapshot.demo} />
+        <MemberCard key={member.id + ":" + snapshot.demo} name={member.name} points={snapshot.points} demo={snapshot.demo} />
       ) : (
         <div className="member-sheet-guest">
           <p>Đăng nhập để mở mã thẻ thành viên và xem điểm tích lũy của bạn.</p>
@@ -57,15 +58,15 @@ export function MemberSheet({ snapshot, loading, signIn, onClose }: {
 }
 
 function MemberCard({ name, points, demo }: { name: string; points: number; demo: boolean }) {
-  const [card, setCard] = useState<{ code: string; qr: string } | null>(null);
+  const [card, setCard] = useState<MemberCardData | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    marketRequest<{ code: string }>({ action: "member-card" }, "", controller.signal)
-      .then(({ code }) => {
-        if (!controller.signal.aborted) setCard({ code, qr: window.location.origin + "/#quan-ly/" + code });
+    marketRequest<MemberCardData>({ action: "member-card" }, "", controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setCard(result);
       })
       .catch((cause) => { if (!controller.signal.aborted) setError(requestError(cause)); });
     return () => controller.abort();
@@ -82,6 +83,7 @@ function MemberCard({ name, points, demo }: { name: string; points: number; demo
           <QRCodeCanvas value={card.qr} size={184} marginSize={4} level="M" title="Mã QR thẻ thành viên ANZ" />
           <code>{card.code}</code>
           <p>Đưa mã này cho nhân viên để tra cứu thẻ của bạn.</p>
+          <MemberWallet card={card} />
         </div>
       ) : error ? (
         <div className="member-card-status"><p className="field-error" role="alert">{error}</p><button className="button button-outline" type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Thử lại</button></div>

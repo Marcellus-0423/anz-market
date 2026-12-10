@@ -1,13 +1,15 @@
-import { waitUntil } from "cloudflare:workers";
-import { and, desc, eq, sum } from "drizzle-orm";
+import { env, waitUntil } from "cloudflare:workers";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
 import { memberCards, memberProfiles, offerActivity, orders } from "../../../db/schema";
 import { notifyOrderStatus } from "../../../lib/market-push";
 import { storeSettings } from "../../../lib/store-settings";
+import { getOrCreateMemberCard, memberCardQr, pointsBalance } from "../../../lib/member-card";
+import { walletIssuer } from "../../../lib/wallet/issuer";
 import {
-  cleanCart, DEMO_POINTS, demoContact, getQuote, MEMBER_CODE_PATTERN, nextStatuses, offers, POINTS_GOAL,
+  cleanCart, demoContact, getQuote, MEMBER_CODE_PATTERN, nextStatuses, offers, POINTS_GOAL,
   type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type OrderStatus,
 } from "../../../lib/market";
 import { BIRTHDAY_MONTH_LENGTHS, validPhone, type MemberProfileResponse } from "../../../lib/member-profile";
@@ -48,11 +50,6 @@ async function activatedOffers(customerId: string, demo: boolean) {
 function visibleOrder(order: typeof orders.$inferSelect): CustomerOrder {
   const { id, status, delivery, quote, pointsEarned, createdAt, updatedAt } = order;
   return { id, status, delivery, quote, pointsEarned, createdAt, updatedAt };
-}
-
-async function pointsBalance(customerId: string, demo: boolean) {
-  const [total] = await getDb().select({ points: sum(orders.pointsEarned) }).from(orders).where(customerOrders(customerId, demo));
-  return Number(total?.points ?? 0) + (demo ? DEMO_POINTS : 0);
 }
 
 export async function GET(request: Request) {
@@ -181,20 +178,6 @@ async function createOrder(raw: Record<string, unknown>, customerId: string, dem
   return reply({ order: visibleOrder(order) }, created ? 201 : 200);
 }
 
-async function getOrCreateMemberCard(customerId: string) {
-  const db = getDb();
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const [existing] = await db.select({ code: memberCards.code }).from(memberCards).where(eq(memberCards.customerId, customerId));
-    if (existing) return reply(existing);
-
-    const parts = crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase().match(/.{4}/g);
-    const code = "ANZ-" + parts!.join("-");
-    const [created] = await db.insert(memberCards).values({ customerId, code }).onConflictDoNothing().returning({ code: memberCards.code });
-    if (created) return reply(created, 201);
-  }
-  return problem("Chưa mở được thẻ thành viên. Hãy thử lại.", 503);
-}
-
 async function changeOrderStatus(raw: Record<string, unknown>, scope: { customerId: string; demo: boolean; canManage: boolean; origin: string }) {
   const simulate = raw.action === "complete-demo";
   if ((simulate && !scope.demo) || (!simulate && !scope.canManage)) return problem("Bạn không có quyền cập nhật đơn này.", 403);
@@ -238,7 +221,13 @@ export async function POST(request: Request) {
   }
 
   if (input.action === "order") return createOrder(input, user.userId, demo);
-  if (input.action === "member-card") return getOrCreateMemberCard(user.userId);
+  if (input.action === "member-card") {
+    const card = await getOrCreateMemberCard(user.userId);
+    if (!card) return problem("Chưa mở được thẻ thành viên. Hãy thử lại.", 503);
+    return reply({
+      code: card.code, qr: memberCardQr(new URL(request.url).origin, card.code), walletAvailable: !!walletIssuer(env),
+    }, card.created ? 201 : 200);
+  }
   if (input.action === "save-profile") {
     if (input.accountId !== user.userId || input.demo !== demo) return problem("Phiên đã thay đổi. Hãy tải lại trang trước khi lưu.", 409);
     return saveMemberProfile(input.profile, user.userId, demo);

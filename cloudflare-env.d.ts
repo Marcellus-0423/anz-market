@@ -5,5 +5,9 @@ declare namespace Cloudflare {
     STORE_MODE?: string;
     STORE_MANAGER_EMAILS?: string;
     WEB_PUSH_JWK?: string;
+    APPLE_WALLET_SIGNER_CERT?: string;
+    APPLE_WALLET_SIGNER_KEY?: string;
+    APPLE_WALLET_KEY_PASSPHRASE?: string;
+    APPLE_WALLET_WWDR_CERT?: string;
   }
 }
