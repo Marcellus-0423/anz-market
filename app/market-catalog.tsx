@@ -20,10 +20,6 @@ export type ProductActions = {
   onQuantity: (id: string, quantity: number) => void;
 };
 
-const coverTiles: Record<typeof categoryGroups[number]["id"], number> = {
-  groceries: 0, beverages: 2, "health-and-beauty": 6, household: 8, family: 10, pets: 12,
-};
-
 const subcategoryIcons: Record<typeof categoryGroups[number]["children"][number]["id"], LucideIcon> = {
   food: Wheat,
   snacks: Cookie,
@@ -92,18 +88,14 @@ function CategoryMenu({ group, subcategory, onClearSearch, featured }: {
         <a className="section-link" href="#cua-hang" onClick={onClearSearch}>{featured ? "Xem cửa hàng" : "Tất cả danh mục"}</a>
       </div>
       <nav className="aisle-grid" ref={rail} aria-label="Danh mục chính">
-        {groups.map(({ id, name, count }) => {
-          const tile = coverTiles[id];
-          const backgroundPosition = (tile % 4) * 100 / 3 + "% " + Math.floor(tile / 4) * 100 / 3 + "%";
-          return (
-            <a key={id} className="aisle" data-category={id} href={"#cua-hang/" + id}
-              aria-current={groupId === id ? "true" : undefined} onClick={onClearSearch}>
-              <span className="aisle-image" style={{ backgroundPosition }} aria-hidden="true" />
-              <span className="aisle-label"><strong>{name}</strong><small>{formatNumber(count)} sản phẩm</small></span>
-              {groupId === id && <span className="aisle-check" aria-hidden="true"><Check size={14} strokeWidth={2.5} /></span>}
-            </a>
-          );
-        })}
+        {groups.map(({ id, name, count }) => (
+          <a key={id} className="aisle" data-category={id} href={"#cua-hang/" + id}
+            aria-current={groupId === id ? "true" : undefined} onClick={onClearSearch}>
+            <img className="aisle-image" src={`/market/categories/${id}.webp`} alt="" width={600} height={400} decoding="async" />
+            <span className="aisle-label"><strong>{name}</strong><small>{formatNumber(count)} sản phẩm</small></span>
+            {groupId === id && <span className="aisle-check" aria-hidden="true"><Check size={14} strokeWidth={2.5} /></span>}
+          </a>
+        ))}
       </nav>
       {group && group.subcategories.length > 1 && (
         <nav className="subcategory-nav" aria-label={"Danh mục con của " + group.name}>
