@@ -9,7 +9,8 @@ import {
   type Cart, type CheckoutValues, type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderStatus, type Product,
 } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
-import { CartContents, Checkout, CheckoutOfferPicker } from "./market-checkout";
+import { Checkout, checkoutContactKey } from "./market-checkout";
+import { CheckoutOfferPicker } from "./market-checkout-offers";
 import { LoyaltyTerms } from "./market-loyalty-terms";
 import { MemberLookup, MemberSheet, PurchaseReceipt } from "./market-member";
 import { MemberProfilePage } from "./market-profile";
@@ -41,7 +42,7 @@ const initialSnapshot: MarketSnapshot = {
   demo: true, member: null, canManage: false, points: 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
 };
 
-type Modal = "cart" | "alerts" | "account" | "install" | "push" | "member" | "receipt" | "checkout-offers" | Offer | Product | null;
+type Modal = "alerts" | "account" | "install" | "push" | "member" | "receipt" | "checkout-offers" | Offer | Product | null;
 type StaffOrder = CustomerOrder & { contact: Contact };
 
 function readRoute() {
@@ -317,7 +318,10 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     try {
       const requestId = createOrderKey(cart, values.delivery, values.expectedCode);
       const { order } = await marketRequest<{ order: CustomerOrder }>({ action: "order", cart, ...values, requestId });
-      try { sessionStorage.removeItem("anz-market-checkout-request"); } catch { /* The placed order is already saved. */ }
+      try {
+        sessionStorage.removeItem("anz-market-checkout-request");
+        sessionStorage.removeItem(checkoutContactKey);
+      } catch { /* The placed order is already saved. */ }
       setSnapshot((current) => ({ ...current, orders: [order, ...current.orders.filter(({ id }) => id !== order.id)] }));
       setCart({});
       setCode("");
@@ -327,7 +331,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
       void refresh();
     } catch (error) {
       setFormError(requestError(error));
-      if (error instanceof MarketRequestError && error.status === 409) void refresh();
+      if (error instanceof MarketRequestError && (error.status === 409 || error.status === 401)) void refresh();
     } finally {
       setPending("");
     }
@@ -374,6 +378,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     pending,
   };
   const page = route.page;
+  const cartHref = pending === "checkout" ? undefined : "#thanh-toan";
   const checkoutDelivery = preferredDelivery ?? (code === "FREESHIP" ? "delivery" : "pickup");
   const searchValue = searchDraft ?? search;
   const searching = page === "cua-hang" && Boolean(normalizeSearch(deferredSearch));
@@ -431,7 +436,9 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
             <button type="button" className={"header-account" + (member ? " is-member" : "")} aria-label={accountLabel} aria-haspopup="dialog" onClick={account}>
               <AccountIcon size={20} strokeWidth={1.8} aria-hidden="true" /><span>{accountLabel}</span>
             </button>
-            <button type="button" className="cart-button" aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} onClick={() => setModal("cart")} disabled={pending === "checkout"}><ShoppingBag size={21} strokeWidth={1.8} /><span className="cart-label">Giỏ hàng</span><span className="cart-count">{totalQuantity}</span></button>
+            <a className="cart-button" href={cartHref} aria-disabled={!cartHref || undefined} aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"}>
+              <ShoppingBag size={21} strokeWidth={1.8} aria-hidden="true" /><span className="cart-label">Giỏ hàng</span><span className="cart-count">{totalQuantity}</span>
+            </a>
           </div>
         </div>
       </header>
@@ -453,11 +460,11 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
         {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}
         {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} justPlaced={route.selected === placedOrderId} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
-        {page === "thanh-toan" && (loading || !cartReady ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : (
-          <Checkout snapshot={snapshot} cart={cart} selectedCode={code} onChooseCode={() => setModal("checkout-offers")} onRemoveCode={() => selectCheckoutCode("")}
-            delivery={checkoutDelivery} onDelivery={setPreferredDelivery} details={route.selected === "thong-tin"}
-            onStep={(details) => go(details ? "thanh-toan/thong-tin" : "thanh-toan")}
-            onCart={() => setModal("cart")} signIn={signIn} onOrder={placeOrder} pending={pending === "checkout"} error={formError} />
+        {page === "thanh-toan" && (!cartReady || (loading && !!route.selected) ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : (
+          <Checkout key={JSON.stringify([snapshot.member?.id, snapshot.demo])} path={routeHash} snapshot={snapshot} cart={cart} selectedCode={code}
+            onChooseCode={() => setModal("checkout-offers")} onRemoveCode={() => selectCheckoutCode("")}
+            delivery={checkoutDelivery} onDelivery={setPreferredDelivery} onQuantity={updateQuantity}
+            signIn={signIn} onOrder={placeOrder} pending={pending === "checkout"} error={formError} />
         ))}
         {page === "quan-ly" && (loading
           ? <p role="status" className="loading-panel">Đang kiểm tra tài khoản…</p>
@@ -484,23 +491,16 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
             <span className="mobile-tab-icon"><Icon size={20} strokeWidth={1.85} /></span><span>{label}</span>
           </a>
         ))}
-        <button type="button" className={"mobile-cart-tab" + (page === "thanh-toan" ? " mobile-current" : "")}
-          data-filled={totalQuantity > 0 ? true : undefined} aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} aria-haspopup="dialog"
-          aria-describedby={totalQuantity > 0 ? "mobile-cart-subtotal" : undefined}
-          onClick={() => setModal("cart")} disabled={pending === "checkout"}>
+        <a href={cartHref} aria-disabled={!cartHref || undefined} className={"mobile-cart-tab" + (page === "thanh-toan" ? " mobile-current" : "")}
+          data-filled={totalQuantity > 0 ? true : undefined} aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} aria-current={page === "thanh-toan" ? "page" : undefined}
+          aria-describedby={totalQuantity > 0 ? "mobile-cart-subtotal" : undefined}>
           {totalQuantity > 0 ? (
             <><span className="mobile-cart-items"><ShoppingBag size={15} aria-hidden="true" /> Giỏ · {formatNumber(totalQuantity)}</span>
               <strong className="mobile-cart-subtotal" id="mobile-cart-subtotal">{formatMoney(cartQuote.subtotal)}</strong></>
           ) : <><span className="mobile-tab-icon"><ShoppingBag size={20} strokeWidth={1.85} aria-hidden="true" /></span><span>Giỏ hàng</span></>}
-        </button>
+        </a>
       </nav>
 
-      {modal === "cart" && (
-        <Dialog title="Giỏ hàng" onDismiss={() => setModal(null)} drawer>
-          <CartContents quote={cartQuote} onQuantity={updateQuantity}
-            onCheckout={() => page === "thanh-toan" ? setModal(null) : go("thanh-toan")} onBrowse={() => go("cua-hang")} />
-        </Dialog>
-      )}
       {modal === "alerts" && (
         <Dialog title="Thông báo" onDismiss={() => setModal(null)}>
           <div className="dialog-list">
@@ -538,6 +538,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
                 {showInstall && <button type="button" className="dialog-row account-row" onClick={openInstall}><Download size={20} /><b>Thêm vào màn hình chính</b><ChevronRight size={17} /></button>}
                 {snapshot.canManage && <a className="dialog-row" href="#quan-ly" onClick={() => setModal(null)}><Store size={20} /><b>Quản lý đơn hàng</b><ChevronRight size={17} /></a>}
                 <a className="button button-outline account-button" href={signOut} target="_top" onClick={(event) => {
+                  try { sessionStorage.removeItem(checkoutContactKey); } catch { /* Storage is optional. */ }
                   if (!push.enabled || window.self !== window.top) return;
                   event.preventDefault();
                   void push.revoke().catch(() => {}).finally(() => window.location.assign(signOut));

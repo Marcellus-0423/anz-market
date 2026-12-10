@@ -1,254 +1,330 @@
 "use client";
 
-import { Check, CircleCheck, CreditCard, LockKeyhole, LogIn, Star, Store, Ticket, Trash2, Truck } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Check, CircleCheck, CreditCard, FlaskConical, LogIn, Pencil, ReceiptText, ShoppingBasket, Star, Store, Ticket, Trash2, Truck, UserRound } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  DELIVERY_FEE, demoContact, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getQuote, offers,
+  demoContact, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getQuote,
   type Cart, type CheckoutValues, type Contact, type Delivery, type MarketSnapshot, type Quote,
 } from "../lib/market";
+import { validPhone } from "../lib/member-profile";
+import { hasSharedProductName } from "../lib/market-search";
 import { EmptyState, ProductArt, Quantity, Totals } from "./market-ui";
 
-export function CartContents({ quote, onQuantity, onCheckout, onBrowse }: {
-  quote: Quote; onQuantity: (id: string, value: number) => void; onCheckout: () => void; onBrowse: () => void;
-}) {
-  const itemCount = quote.lines.reduce((sum, line) => sum + line.quantity, 0);
-  return quote.lines.length ? (
-    <>
-      <div className="cart-scroll">
-        <ul className="cart-lines">
-          {quote.lines.map((line) => (
-            <li className="cart-line" key={line.id}>
-              <ProductArt photo={line.photo} />
-              <div className="cart-item-copy">
-                <h3>{line.name}</h3>
-                <p>{formatMoney(line.price)} / {line.unit}</p>
-              </div>
-              <button type="button" className="icon-button cart-item-remove" aria-label={"Xóa " + line.name} onClick={() => onQuantity(line.id, 0)}>
-                <Trash2 size={17} aria-hidden="true" />
-              </button>
-              <div className="cart-item-controls">
-                <Quantity name={line.name} value={line.quantity} onChange={(value) => onQuantity(line.id, value)} />
-                <strong>{formatMoney(line.price * line.quantity)}</strong>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="cart-summary">
-        <div><span>Tạm tính · {formatNumber(itemCount)} sản phẩm</span><strong>{formatMoney(quote.subtotal)}</strong></div>
-        <p>Ưu đãi và phí giao hàng được tính ở bước đặt hàng.</p>
-        <button className="button button-primary" type="button" onClick={onCheckout}>Tiến hành đặt hàng</button>
-      </div>
-    </>
-  ) : (
-    <EmptyState title="Giỏ hàng đang trống" detail="Thêm sản phẩm bạn muốn mua vào giỏ hàng." action={<button className="button button-primary" type="button" onClick={onBrowse}>Mua sắm ngay</button>} />
-  );
-}
-
-const deliveryOptions = [
-  { value: "pickup", label: "Nhận tại cửa hàng", Icon: Store },
-  { value: "delivery", label: "Giao tận nơi", Icon: Truck },
+const steps = [
+  { href: "#thanh-toan", label: "Giỏ hàng", title: "Giỏ hàng của bạn" },
+  { href: "#thanh-toan/thong-tin", label: "Nhận hàng", title: "Thông tin nhận hàng" },
+  { href: "#thanh-toan/xac-nhan", label: "Xác nhận", title: "Kiểm tra đơn hàng" },
 ] as const;
 
-export function CheckoutOfferPicker({ cart, delivery, points, selectedCode, onSelect }: {
-  cart: Cart; delivery: Delivery; points: number; selectedCode: string; onSelect: (code: string) => void;
-}) {
-  const [entry, setEntry] = useState("");
-  const [error, setError] = useState("");
-  const choices = offers.map(offer => ({
-    offer, reason: getQuote(cart, delivery, offer.code, points).offerError,
-  })).sort((a, b) => Number(Boolean(a.reason)) - Number(Boolean(b.reason)));
+const methods = {
+  pickup: { label: "Nhận tại cửa hàng", Icon: Store },
+  delivery: { label: "Giao tận nơi", Icon: Truck },
+};
 
-  function applyEntry(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const candidate = getQuote(cart, delivery, entry, points);
-    if (candidate.offerError) setError(candidate.offerError);
-    else if (candidate.code) onSelect(candidate.code);
+export const checkoutContactKey = "anz-market-contact-draft";
+
+function initialContact({ demo, member }: MarketSnapshot): Contact {
+  if (demo) return demoContact;
+  const contact: Contact = {
+    name: member?.name === "Thành viên ANZ" ? "" : member?.name ?? "",
+    phone: member?.phone ?? "", address: "", note: "",
+  };
+  if (!member) return contact;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(checkoutContactKey) ?? "null");
+    if (saved?.memberId === member.id) {
+      for (const field of ["name", "phone", "address", "note"] as const) {
+        if (typeof saved.contact?.[field] === "string") contact[field] = saved.contact[field];
+      }
+    }
+  } catch { /* The form also works without session storage. */ }
+  return contact;
+}
+
+function CartProducts({ quote, count, onQuantity }: {
+  quote: Quote; count: number; onQuantity: (id: string, value: number) => void;
+}) {
+  const [removed, setRemoved] = useState<{ line: Quote["lines"][number]; index: number } | null>(null);
+  const undo = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => { if (removed) undo.current?.focus({ preventScroll: true }); }, [removed]);
+
+  const rows = quote.lines.map((line, index) => {
+    const name = hasSharedProductName(line) ? line.name + " · " + line.id : line.name;
+    function change(value: number) {
+      if (value === 0) setRemoved({ line, index });
+      onQuantity(line.id, value);
+    }
+    return (
+      <li className="cart-line" key={line.id}>
+        <ProductArt photo={line.photo} />
+        <div className="cart-copy"><h3>{name}</h3><p>{line.unit === "1 đơn vị" ? "Đơn giá " + formatMoney(line.price) : formatMoney(line.price) + " / " + line.unit}</p></div>
+        <Quantity name={name} value={line.quantity} onChange={change} />
+        <strong className="cart-line-total"><span className="visually-hidden">Thành tiền </span>{formatMoney(line.price * line.quantity)}</strong>
+        <button id={"remove-" + line.id} type="button" className="icon-button cart-remove" aria-label={"Xóa " + name} onClick={() => change(0)}>
+          <Trash2 size={17} aria-hidden="true" />
+        </button>
+      </li>
+    );
+  });
+
+  if (removed && !quote.lines.some(line => line.id === removed.line.id)) {
+    const { line, index } = removed;
+    rows.splice(index, 0, (
+      <li className="cart-undo" key="undo">
+        <span role="status">Đã xóa {line.name}.</span>
+        <button ref={undo} type="button" className="text-button underlined" onClick={() => {
+          onQuantity(line.id, line.quantity);
+          setRemoved(null);
+          requestAnimationFrame(() => document.getElementById("remove-" + line.id)?.focus({ preventScroll: true }));
+        }}>Hoàn tác</button>
+      </li>
+    ));
   }
 
   return (
-    <div className="offer-picker">
-      <ul className="offer-choices">
-        {choices.map(({ offer, reason }) => (
-          <li key={offer.code}>
-            <button type="button" className="offer-choice" disabled={!!reason}
-              onClick={() => onSelect(offer.code)}>
-              <span className="offer-choice-copy">
-                <strong>{offer.title}</strong>
-                <span className="coupon-code">{offer.code}</span>
-                <span>{reason || offer.description}</span>
-              </span>
-              {reason ? <LockKeyhole size={18} aria-hidden="true" />
-                : offer.code === selectedCode ? <span className="offer-choice-action"><Check size={16} aria-hidden="true" /> Đã chọn</span>
-                : <span className="offer-choice-action">Chọn</span>}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form className="offer-entry" onSubmit={applyEntry}>
-        <label className="coupon-label" htmlFor="offer-code">Nhập mã ưu đãi</label>
-        <div className="coupon-field">
-          <input id="offer-code" value={entry} maxLength={30} autoComplete="off" autoCapitalize="characters" spellCheck={false}
-            aria-invalid={error ? true : undefined} aria-describedby={error ? "offer-entry-error" : undefined}
-            onChange={event => { setEntry(event.target.value); setError(""); }} />
-          <button type="submit" className="button button-outline" disabled={!entry.trim()}>Áp dụng</button>
-        </div>
-        {error && <p className="field-error" id="offer-entry-error" role="alert">{error}</p>}
-      </form>
-    </div>
+    <section className="checkout-card cart-products" aria-label="Sản phẩm trong giỏ">
+      {count > 0 && <div className="checkout-card-head">
+        <h2><ShoppingBasket size={21} aria-hidden="true" /> Sản phẩm <span className="item-count">{formatNumber(count)}</span></h2>
+        <a className="checkout-edit" href="#cua-hang">Mua thêm</a>
+      </div>}
+      {rows.length > 0 && <ul className="cart-product-list">{rows}</ul>}
+      {!count && <EmptyState title="Giỏ hàng đang trống" detail="Chọn sản phẩm tại cửa hàng để bắt đầu đơn của bạn."
+        action={<a className="button button-primary" href="#cua-hang">Khám phá cửa hàng</a>} />}
+    </section>
   );
+}
+
+function ReviewProducts({ quote, count, pending }: { quote: Quote; count: number; pending: boolean }) {
+  return (
+    <section className="checkout-card">
+      <div className="checkout-card-head">
+        <h2><ShoppingBasket size={21} aria-hidden="true" /> Sản phẩm <span className="item-count">{formatNumber(count)}</span></h2>
+        <a className="checkout-edit" href={pending ? undefined : steps[0].href} aria-disabled={pending || undefined} aria-label="Sửa giỏ hàng">Sửa giỏ</a>
+      </div>
+      <ul className="review-products">
+        {quote.lines.map(line => <li key={line.id}>
+          <ProductArt photo={line.photo} />
+          <div><h3>{line.name}{hasSharedProductName(line) && " · " + line.id}</h3><p>{line.quantity} × {formatMoney(line.price)}</p></div>
+          <strong>{formatMoney(line.quantity * line.price)}</strong>
+        </li>)}
+      </ul>
+    </section>
+  );
+}
+
+function DeliveryChoices({ delivery, fee, onChange, pending }: {
+  delivery: Delivery; fee: number; onChange: (value: Delivery) => void; pending: boolean;
+}) {
+  return (
+    <fieldset className="checkout-card delivery-panel" disabled={pending}>
+      <legend className="visually-hidden">Cách nhận hàng</legend>
+      <h2 aria-hidden="true">Cách nhận hàng</h2>
+      <div className="delivery-choices">
+        {(["pickup", "delivery"] as const).map(value => {
+          const { label, Icon } = methods[value];
+          return <label className="delivery-choice" key={value}>
+            <span className="delivery-symbol"><Icon size={22} aria-hidden="true" /></span>
+            <input type="radio" name="delivery" value={value} checked={value === delivery} onChange={() => onChange(value)} />
+            <strong>{label}</strong>
+            <span className="delivery-price">{value === "pickup" || fee === 0 ? "Miễn phí" : formatMoney(fee)}</span>
+            <small>{value === "pickup" ? "Thanh toán tại quầy khi lấy đơn." : fee === 0 ? "Thanh toán khi nhận hàng." : "Miễn phí từ " + formatMoney(FREE_DELIVERY_MINIMUM) + "."}</small>
+          </label>;
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+type ContactField = "name" | "phone" | "address";
+
+function contactErrors(contact: Contact, delivery: Delivery): Partial<Record<ContactField, string>> {
+  const errors: Partial<Record<ContactField, string>> = {};
+  if (!contact.name.trim()) errors.name = "Nhập họ tên người nhận.";
+  if (!validPhone(contact.phone.trim())) errors.phone = "Nhập số điện thoại có từ 7 đến 15 chữ số.";
+  if (delivery === "delivery" && !contact.address.trim()) errors.address = "Nhập địa chỉ để cửa hàng giao đơn.";
+  return errors;
+}
+
+function Recipient({ contact, demo, delivery, errors, onChange }: {
+  contact: Contact; demo: boolean; delivery: Delivery; errors: Partial<Record<ContactField, string>>;
+  onChange: (field: keyof Contact, value: string) => void;
+}) {
+  if (demo) return <section className="checkout-card recipient-card">
+    <h2><UserRound size={20} aria-hidden="true" /> Người nhận mẫu</h2>
+    <div className="recipient-copy"><strong>{contact.name}</strong><p>{contact.phone}</p>{delivery === "delivery" && <p>{contact.address}</p>}</div>
+  </section>;
+
+  const fields = [
+    { id: "name", label: "Họ và tên", autoComplete: "name", maxLength: 100 },
+    { id: "phone", label: "Số điện thoại", autoComplete: "tel", maxLength: 32 },
+    { id: "address", label: "Địa chỉ giao hàng", autoComplete: "street-address", maxLength: 250 },
+  ] as const;
+  return <section className="checkout-card recipient-card">
+    <h2><UserRound size={20} aria-hidden="true" /> Người nhận</h2>
+    <div className="form-grid">
+      {fields.filter(field => field.id !== "address" || delivery === "delivery").map(({ id, label, autoComplete, maxLength }) => (
+        <div key={id} className={id === "address" ? "full-field" : undefined}>
+          <label htmlFor={"checkout-" + id}>{label}</label>
+          <input id={"checkout-" + id} name={id} autoComplete={autoComplete} maxLength={maxLength} type={id === "phone" ? "tel" : "text"}
+            required value={contact[id]} onChange={event => onChange(id, event.target.value)}
+            aria-invalid={errors[id] ? true : undefined} aria-describedby={errors[id] ? "error-" + id : undefined} />
+          {errors[id] && <p id={"error-" + id} className="field-error">{errors[id]}</p>}
+        </div>
+      ))}
+      <div className="full-field">
+        <label htmlFor="checkout-note">Ghi chú <span>(không bắt buộc)</span></label>
+        <textarea id="checkout-note" name="note" rows={2} maxLength={400} value={contact.note} onChange={event => onChange("note", event.target.value)} />
+      </div>
+    </div>
+  </section>;
 }
 
 export function Checkout({
-  snapshot, cart, delivery, onDelivery, details, onStep, selectedCode, onChooseCode, onRemoveCode, onCart, signIn, onOrder, pending, error,
+  snapshot, cart, path, selectedCode, onChooseCode, onRemoveCode, delivery, onDelivery, onQuantity, signIn, onOrder, pending, error,
 }: {
-  snapshot: MarketSnapshot; cart: Cart; selectedCode: string; onChooseCode: () => void; onRemoveCode: () => void;
-  delivery: Delivery; onDelivery: (value: Delivery) => void; details: boolean; onStep: (details: boolean) => void;
-  onCart: () => void; signIn: string; onOrder: (values: CheckoutValues) => void; pending: boolean; error: string;
+  snapshot: MarketSnapshot; cart: Cart; path: string; selectedCode: string; onChooseCode: () => void; onRemoveCode: () => void;
+  delivery: Delivery; onDelivery: (value: Delivery) => void; onQuantity: (id: string, value: number) => void;
+  signIn: string; onOrder: (values: CheckoutValues) => void; pending: boolean; error: string;
 }) {
-  const [contact, setContact] = useState<Contact>(snapshot.demo ? demoContact : {
-    name: snapshot.member?.name === "Thành viên ANZ" ? "" : snapshot.member?.name ?? "", phone: "", address: "", note: "",
-  });
-  const stepHeading = useRef<HTMLHeadingElement>(null);
-  const previousStep = useRef(details);
-  const chooseCodeButton = useRef<HTMLButtonElement>(null);
-  const quote = getQuote(cart, delivery, selectedCode, snapshot.points);
-  const itemCount = quote.lines.reduce((sum, line) => sum + line.quantity, 0);
-  const method = deliveryOptions.find(option => option.value === delivery) ?? deliveryOptions[0];
-  const deliveryPrice = quote.subtotal >= FREE_DELIVERY_MINIMUM || (delivery === "delivery" && quote.deliveryFee === 0)
-    ? "Miễn phí"
-    : formatMoney(DELIVERY_FEE);
-  const steps = [
-    { label: "Giỏ hàng", done: true, current: false, action: onCart },
-    { label: "Nhận hàng", done: details, current: !details, action: details ? () => onStep(false) : undefined },
-    { label: "Thông tin", done: false, current: details },
-  ];
+  const [contact, setContact] = useState(() => initialContact(snapshot));
+  const [tried, setTried] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const couponButton = useRef<HTMLButtonElement>(null);
+  const quote = useMemo(() => getQuote(cart, delivery, selectedCode, snapshot.points), [cart, delivery, selectedCode, snapshot.points]);
+  const count = quote.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const { label: methodLabel, Icon: MethodIcon } = methods[delivery];
+  const errors = contactErrors(contact, delivery);
+  const missing = Object.keys(errors)[0] as ContactField | undefined;
+  const needsDetails = path === steps[2].href && count > 0 && (!snapshot.member || !!missing);
+  const step = !count ? 0 : needsDetails ? 1 : Math.max(0, steps.findIndex(item => item.href === path));
+  const isCart = step === 0;
+  const isDelivery = step === 1;
+  const isReview = step === 2;
 
   useEffect(() => {
-    if (previousStep.current !== details) {
-      previousStep.current = details;
-      stepHeading.current?.focus({ preventScroll: true });
+    if (needsDetails) window.location.replace(steps[1].href);
+  }, [needsDetails]);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [step]);
+
+  function changeContact(field: keyof Contact, value: string) {
+    const next = { ...contact, [field]: value };
+    setContact(next);
+    if (snapshot.member && !snapshot.demo) {
+      try { sessionStorage.setItem(checkoutContactKey, JSON.stringify({ memberId: snapshot.member.id, contact: next })); }
+      catch { /* Keep the draft in memory if storage is unavailable. */ }
     }
-  }, [details]);
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
-    if (quote.offerError) {
-      chooseCodeButton.current?.focus();
-      return;
-    }
-    if (!details) {
-      onStep(true);
+    if (pending || !count) return;
+    if (isCart) {
+      window.location.hash = steps[1].href;
       return;
     }
     if (!snapshot.member) return;
+    if (missing) {
+      setTried(true);
+      const input = event.currentTarget.elements.namedItem(missing);
+      if (input instanceof HTMLInputElement) input.focus();
+      return;
+    }
+    if (quote.offerError) {
+      couponButton.current?.focus();
+      return;
+    }
+    if (isDelivery) {
+      window.location.hash = steps[2].href;
+      return;
+    }
     onOrder({ delivery, contact, code: selectedCode, expectedCode: quote.code, expectedTotal: quote.total });
   }
 
-  function changeContact(key: keyof Contact, value: string) {
-    setContact((current) => ({ ...current, [key]: value }));
-  }
-
-  if (!quote.lines.length) return <section className="page-section"><EmptyState title="Giỏ hàng đang trống" detail="Thêm sản phẩm trước khi đặt hàng." action={<a className="button button-primary" href="#cua-hang">Về cửa hàng</a>} /></section>;
-
   return (
-    <section className="page-section checkout-page">
-      <nav aria-label="Các bước đặt hàng">
-        <ol className="checkout-steps">
-          {steps.map(({ label, done, current, action }, index) => {
-            const content = <><span className="checkout-step-mark" aria-hidden="true">{done ? <Check size={15} /> : index + 1}</span><span>{label}</span></>;
-            return (
-              <li key={label} aria-current={current ? "step" : undefined} data-done={done}>
-                {action ? <button className="checkout-step" type="button" onClick={action} disabled={pending}>{content}</button>
-                  : <span className="checkout-step">{content}</span>}
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
-      <h1 className="checkout-title" ref={stepHeading} tabIndex={-1}>{details ? "Thông tin nhận hàng" : "Nhận hàng và thanh toán"}</h1>
-      {snapshot.demo && !details && <p className="demo-explainer">Bạn đang đặt đơn thử với thông tin nhận hàng mẫu.</p>}
-      <form className="checkout-layout" onSubmit={submit}>
-        <div className="checkout-details">
-          {details ? (
-            <>
-              <div className="panel checkout-method">
-                <span className="feature-icon"><method.Icon size={21} aria-hidden="true" /></span>
-                <div><h2>{method.label}</h2><p>Thanh toán khi nhận hàng</p></div>
-                <button type="button" className="text-button underlined" aria-label="Sửa cách nhận hàng" onClick={() => onStep(false)} disabled={pending}>Sửa</button>
-              </div>
-              {snapshot.member ? (
-                <fieldset className="panel checkout-panel" disabled={pending}>
-                  <legend>Thông tin liên hệ</legend>
-                  {snapshot.demo && <p className="demo-explainer">Đơn thử dùng thông tin mẫu.</p>}
-                  <div className="form-grid">
-                    <label>Họ và tên<input name="name" autoComplete="name" required maxLength={100} readOnly={snapshot.demo} value={contact.name} onChange={(event) => changeContact("name", event.target.value)} /></label>
-                    <label>Số điện thoại<input name="phone" type="tel" autoComplete="tel" required maxLength={32} readOnly={snapshot.demo} value={contact.phone} onChange={(event) => changeContact("phone", event.target.value)} /></label>
-                    {delivery === "delivery" && <label className="full-field">Địa chỉ giao hàng<input name="address" autoComplete="street-address" required maxLength={250} readOnly={snapshot.demo} value={contact.address} onChange={(event) => changeContact("address", event.target.value)} /></label>}
-                    {!snapshot.demo && <label className="full-field">Ghi chú <span>(không bắt buộc)</span><textarea name="note" maxLength={400} rows={3} value={contact.note} onChange={(event) => changeContact("note", event.target.value)} /></label>}
-                  </div>
-                </fieldset>
-              ) : (
-                <div className="panel checkout-method">
-                  <span className="feature-icon"><LogIn size={21} aria-hidden="true" /></span>
-                  <div><h2>Đăng nhập để đặt hàng</h2><p>Đơn hàng và điểm thưởng được lưu trong tài khoản ANZ.</p></div>
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <fieldset className="panel checkout-panel" disabled={pending}>
-                <legend>Cách nhận hàng</legend>
-                <div className="delivery-choices">
-                  {deliveryOptions.map(({ value, label, Icon }) => (
-                    <label className="delivery-choice" key={value}>
-                      <span className="feature-icon"><Icon size={21} aria-hidden="true" /></span>
-                      <span><b>{label}</b><small>{value === "pickup" ? "Bạn đến cửa hàng lấy đơn." : "Miễn phí từ " + formatMoney(FREE_DELIVERY_MINIMUM) + "."}</small></span>
-                      <strong>{value === "pickup" ? "Miễn phí" : deliveryPrice}</strong>
-                      <input type="radio" name="delivery" value={value} checked={delivery === value} onChange={() => onDelivery(value)} />
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="panel checkout-method">
-                <span className="feature-icon"><CreditCard size={21} aria-hidden="true" /></span>
-                <div><h2>Thanh toán khi nhận hàng</h2><p>{delivery === "pickup" ? "Thanh toán tại cửa hàng khi lấy đơn." : "Thanh toán khi đơn được giao đến bạn."}</p></div>
-              </div>
-            </>
-          )}
+    <section className="checkout-page" aria-labelledby="checkout-title">
+      <header className="checkout-top">
+        {count > 0 && <nav aria-label="Các bước đặt hàng">
+          <ol className="checkout-steps">
+            {steps.map(({ href, label }, index) => {
+              const done = index < step;
+              const content = <><span className="checkout-mark" aria-hidden="true">{done ? <Check size={15} strokeWidth={3} /> : index + 1}</span>{label}</>;
+              return <li key={href} data-done={done} aria-current={index === step ? "step" : undefined}>
+                {done && !pending ? <a href={href} aria-label={"Quay lại bước " + label}>{content}</a> : <span>{content}</span>}
+              </li>;
+            })}
+          </ol>
+        </nav>}
+        <div className="checkout-title-row">
+          <h1 id="checkout-title" ref={heading} tabIndex={-1}>{steps[step].title}</h1>
+          {snapshot.demo && count > 0 && <span className="checkout-demo"><FlaskConical size={14} aria-hidden="true" /> Đơn thử</span>}
         </div>
-        <aside className="checkout-summary" aria-labelledby="checkout-summary-title">
-          <div className="panel checkout-receipt">
-            <h2 id="checkout-summary-title">Tóm tắt đơn hàng</h2>
-            <details className="checkout-items" key={details ? "details" : "method"} open={details || undefined}>
-              <summary>{formatNumber(itemCount)} sản phẩm</summary>
-              <ul className="receipt-lines">
-                {quote.lines.map((line) => <li key={line.id}><span>{line.quantity} × {line.name}</span><b>{formatMoney(line.price * line.quantity)}</b></li>)}
-              </ul>
-            </details>
-            <button ref={chooseCodeButton} type="button" className="button button-outline checkout-choose-code" disabled={pending}
-              aria-haspopup="dialog" aria-describedby={quote.offerError ? "checkout-coupon-error" : undefined} onClick={onChooseCode}>
-              <Ticket size={18} aria-hidden="true" /> {selectedCode ? "Đổi mã ưu đãi" : "Chọn mã ưu đãi"}
-            </button>
-            {selectedCode && <div className="coupon-status">
-              <span role="status">{quote.code ? <><CircleCheck size={16} aria-hidden="true" /> Đã áp dụng {quote.code}</> : <>Đã chọn {selectedCode}</>}</span>
-              <button type="button" className="text-button underlined" disabled={pending} onClick={() => { onRemoveCode(); chooseCodeButton.current?.focus(); }}>Bỏ mã</button>
-            </div>}
-            {quote.offerError && <p className="field-error" id="checkout-coupon-error" role="status">{quote.offerError}</p>}
-            <Totals quote={quote} showDelivery={delivery === "delivery"} />
-            {snapshot.member && <div className="points-note"><Star size={18} aria-hidden="true" /> +{formatNumber(quote.points)} điểm khi đơn hoàn tất</div>}
-          </div>
-          <div className="checkout-actions">
-            {error && <p className="field-error" role="alert">{error}</p>}
-            <div className="checkout-action-row">
-              <div className="checkout-action-total"><span>Tổng tiền</span><strong>{formatMoney(quote.total)}</strong></div>
-              {!details ? <button type="submit" className="button button-primary" disabled={pending}>Tiếp tục</button>
-                : snapshot.member ? <button type="submit" className="button button-primary" disabled={pending}>{pending ? "Đang gửi đơn…" : snapshot.demo ? "Đặt đơn thử" : "Xác nhận đặt hàng"}</button>
-                : <a className="button button-primary" href={signIn} target="_top">Đăng nhập để đặt hàng</a>}
+      </header>
+      <form className={"checkout-layout" + (count ? "" : " checkout-empty")} onSubmit={submit} noValidate>
+        <div className="checkout-details">
+          {isCart && <CartProducts quote={quote} count={count} onQuantity={onQuantity} />}
+          {isDelivery && <>
+            <DeliveryChoices delivery={delivery} onChange={onDelivery} pending={pending}
+              fee={delivery === "delivery" ? quote.deliveryFee : getQuote(cart, "delivery", selectedCode, snapshot.points).deliveryFee} />
+            {snapshot.member
+              ? <Recipient contact={contact} demo={snapshot.demo} delivery={delivery} errors={tried ? errors : {}}
+                  onChange={changeContact} />
+              : <section className="checkout-card checkout-signin"><LogIn size={23} aria-hidden="true" /><div>
+                  <h2>Đăng nhập để tiếp tục</h2><p>Bạn có thể theo dõi đơn và nhận điểm trong tài khoản ANZ.</p>
+                </div></section>}
+          </>}
+          {isReview && <>
+            <section className="checkout-card">
+              <div className="checkout-card-head">
+                <h2><MethodIcon size={21} aria-hidden="true" /> {methodLabel}</h2>
+                <a className="checkout-edit" href={pending ? undefined : steps[1].href} aria-disabled={pending || undefined} aria-label="Sửa thông tin nhận hàng"><Pencil size={15} aria-hidden="true" /> Sửa</a>
+              </div>
+              <div className="recipient-copy"><strong>{contact.name}</strong><p>{contact.phone}</p>
+                {delivery === "delivery" && <p>{contact.address}</p>}{contact.note.trim() && <p className="review-note">Ghi chú · {contact.note}</p>}
+              </div>
+              <div className="review-payment"><CreditCard size={19} aria-hidden="true" /> {delivery === "pickup" ? "Thanh toán tại cửa hàng khi lấy đơn" : "Thanh toán khi nhận hàng"}</div>
+            </section>
+            <ReviewProducts quote={quote} count={count} pending={pending} />
+          </>}
+        </div>
+        {count > 0 && <aside className="checkout-summary" aria-labelledby="checkout-receipt-title">
+          <div className="checkout-receipt">
+            <h2 id="checkout-receipt-title"><ReceiptText size={22} aria-hidden="true" />{isCart ? "Tóm tắt giỏ hàng" : "Chi tiết thanh toán"}</h2>
+            <div className="checkout-receipt-body">
+              {isCart ? <>
+                <div className="cart-estimate"><span>Tạm tính <small>({formatNumber(count)} sản phẩm)</small></span><strong>{formatMoney(quote.subtotal)}</strong></div>
+                {selectedCode && <p className="cart-reserved-code"><Ticket size={16} aria-hidden="true" /> Mã đã chọn · {selectedCode}</p>}
+                <p className="cart-estimate-note">Phí giao hàng và ưu đãi được tính khi bạn chọn cách nhận hàng.</p>
+              </> : <>
+                <div className="checkout-voucher">
+                  <button type="button" aria-haspopup="dialog" className="voucher-button" ref={couponButton} disabled={pending}
+                    aria-describedby={quote.offerError ? "checkout-coupon-error" : undefined} onClick={onChooseCode}>
+                    <Ticket size={20} aria-hidden="true" /><span>{selectedCode ? "Đổi mã ưu đãi" : "Chọn mã ưu đãi"}</span>
+                  </button>
+                  {selectedCode && <div className="coupon-status"><span role="status">
+                    {quote.code && <CircleCheck size={16} aria-hidden="true" />}{quote.code ? "Đã áp dụng " : "Đã chọn "}{selectedCode}</span>
+                    <button className="text-button underlined" type="button" disabled={pending} onClick={() => {
+                      onRemoveCode(); couponButton.current?.focus();
+                    }}>Bỏ mã</button></div>}
+                  {quote.offerError && <p className="field-error" id="checkout-coupon-error" role="status">{quote.offerError}</p>}
+                </div>
+                <Totals quote={quote} showDelivery={delivery === "delivery"} />
+                {snapshot.member && <p className="checkout-points"><Star size={17} aria-hidden="true" /><span><b>+{formatNumber(quote.points)} điểm</b> khi đơn hoàn tất</span></p>}
+              </>}
+              <div className="checkout-actions">
+                {error && <p className="field-error" role="alert">{error}</p>}
+                <div className="checkout-action-row">
+                  <div className="checkout-action-total"><span>{isCart ? "Tạm tính" : "Tổng cộng"}</span><strong>{formatMoney(isCart ? quote.subtotal : quote.total)}</strong></div>
+                  {isDelivery && !snapshot.member
+                    ? <a className="button button-primary" href={signIn} target="_top">Đăng nhập để tiếp tục</a>
+                    : <button className="button button-primary" type="submit" disabled={pending}>
+                        {isCart ? "Chọn cách nhận hàng" : isDelivery ? "Kiểm tra đơn hàng" : pending ? "Đang gửi đơn…" : snapshot.demo ? "Đặt đơn thử" : "Xác nhận đặt hàng"}
+                      </button>}
+                </div>
+              </div>
             </div>
           </div>
-        </aside>
+        </aside>}
       </form>
     </section>
   );

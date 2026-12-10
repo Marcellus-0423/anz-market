@@ -124,7 +124,7 @@ export type CustomerOrder = {
 
 export type MarketSnapshot = {
   demo: boolean;
-  member: { id: string; name: string; registered: boolean } | null;
+  member: { id: string; name: string; phone?: string; registered: boolean } | null;
   canManage: boolean;
   points: number;
   orders: CustomerOrder[];

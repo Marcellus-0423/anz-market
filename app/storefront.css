@@ -232,7 +232,6 @@
   .header-actions { grid-row: 1; grid-column: 3; }
   .aisle-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .product-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .checkout-summary { top: 116px; }
 }
 
 @media (max-width: 900px) {
@@ -378,8 +377,3 @@
   .product-bottom .add-button { gap: 3px; padding-inline: 1px; }
   .product-bottom .add-button svg { width: 15px; height: 15px; padding: 0; background: none; }
 }
-
-@media (max-width: 520px) {
-  .checkout-details .form-grid { grid-template-columns: minmax(0,1fr); }
-}
-

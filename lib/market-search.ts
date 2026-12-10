@@ -19,7 +19,7 @@ const searchIndex = products.map((product) => {
   };
 });
 
-export function hasSharedProductName(product: Product) {
+export function hasSharedProductName(product: Pick<Product, "name">) {
   return (nameCounts.get(normalizeSearch(product.name)) ?? 0) > 1;
 }
 

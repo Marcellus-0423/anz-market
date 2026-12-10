@@ -10,7 +10,7 @@ import {
   cleanCart, DEMO_POINTS, demoContact, getQuote, MEMBER_CODE_PATTERN, nextStatuses, offers, POINTS_GOAL,
   type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type OrderStatus,
 } from "../../../lib/market";
-import { BIRTHDAY_MONTH_LENGTHS, type MemberProfileResponse } from "../../../lib/member-profile";
+import { BIRTHDAY_MONTH_LENGTHS, validPhone, type MemberProfileResponse } from "../../../lib/member-profile";
 
 export const dynamic = "force-dynamic";
 
@@ -100,11 +100,11 @@ export async function GET(request: Request) {
     db.select({ code: offerActivity.code, kind: offerActivity.kind }).from(offerActivity)
       .where(customerOffers(user.userId, demo)),
     pointsBalance(user.userId, demo),
-    db.select({ name: memberProfiles.name }).from(memberProfiles).where(customerProfile(user.userId, demo)),
+    db.select({ name: memberProfiles.name, phone: memberProfiles.phone }).from(memberProfiles).where(customerProfile(user.userId, demo)),
   ]);
   return reply({
     ...snapshot, points, orders: recent.map(visibleOrder),
-    member: { id: user.userId, name: profile?.name ?? user.fullName ?? "Thành viên ANZ", registered: !!profile },
+    member: { id: user.userId, name: profile?.name ?? user.fullName ?? "Thành viên ANZ", phone: demo ? undefined : profile?.phone, registered: !!profile },
     savedOffers: activity.filter((row) => row.kind === "saved").map((row) => row.code),
     activatedOffers: activity.filter((row) => row.kind === "activated").map((row) => row.code),
     readOffers: activity.filter((row) => row.kind === "read").map((row) => row.code),
@@ -113,11 +113,6 @@ export async function GET(request: Request) {
 
 function getText(value: unknown, maxLength: number) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
-}
-
-function validPhone(phone: string) {
-  const digits = phone.replace(/\D/g, "").length;
-  return /^[+0-9(). -]+$/.test(phone) && digits >= 7 && digits <= 15;
 }
 
 const memberProfileInput = z.object({
