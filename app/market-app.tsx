@@ -464,7 +464,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         {page === "trang-chu" && (
           <Home snapshot={snapshot} loading={loading}
             phoneAction={(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
-            onMember={openMember} {...productActions} {...offerActions} />
+            {...productActions} {...offerActions} />
         )}
         {page === "cua-hang" && <Catalog demo={snapshot.demo} search={deferredSearch} selected={route.selected} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}

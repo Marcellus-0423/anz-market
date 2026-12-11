@@ -115,7 +115,7 @@
 .member-overview-points span, .loyalty-pass .points-progress span { font-size: .8rem; }
 .loyalty-pass progress, .loyalty-pass progress::-webkit-progress-bar { background: #e4c378; }
 .member-overview-action { margin-top: 15px; background: var(--brand-dark); color: var(--white); padding-inline: 16px; }
-.member-overview-action:hover { background: var(--brand-hover); }
+.loyalty-pass:is(:hover, :focus-visible) .member-overview-action { background: var(--brand-hover); }
 
 /* Departments and product shelves */
 .aisles, .product-shelf, .home-coupons { margin-top: clamp(27px, 3.1vw, 42px); min-width: 0; }

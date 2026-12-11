@@ -17,14 +17,14 @@ import { EmptyState, Totals } from "./market-ui";
 type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer) => void; onUse: (offer: Offer) => void; pending: string };
 export const offerIcons = { leaf: Leaf, truck: Truck, gift: Gift };
 
-export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, cart, favorites, onFavorite, onProduct, onAdd, onQuantity, ...offerActions }: {
-  snapshot: MarketSnapshot; loading: boolean; phoneAction: ReactNode; onMember: () => void; onClearSearch: () => void;
+export function Home({ snapshot, loading, phoneAction, onClearSearch, cart, favorites, onFavorite, onProduct, onAdd, onQuantity, ...offerActions }: {
+  snapshot: MarketSnapshot; loading: boolean; phoneAction: ReactNode; onClearSearch: () => void;
 } & ProductActions & OfferActions) {
   return (
     <>
       <h1 className="visually-hidden">ANZ MARKET</h1>
       <div className="storefront-intro">
-        <MemberOverview snapshot={snapshot} loading={loading} onCard={onMember} />
+        <MemberOverview snapshot={snapshot} loading={loading} />
         {phoneAction}
         <section className="market-promo" aria-labelledby="market-promo-title">
           <div className={hasFreshProduce ? "promo-picture produce-picture" : "promo-picture"} aria-hidden="true" />

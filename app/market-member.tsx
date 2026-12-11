@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, LogIn, Maximize, Minimize, Printer, QrCode, ReceiptText, Star, UserRoundPlus } from "lucide-react";
+import { CreditCard, LogIn, Maximize, Minimize, Printer, ReceiptText, Star, UserRoundPlus } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState, type FormEvent } from "react";
 import { formatDate, formatMoney, formatNumber, MEMBER_CODE_PATTERN, offers, type CustomerOrder, type MarketSnapshot } from "../lib/market";
@@ -16,11 +16,11 @@ function PassArt() {
   );
 }
 
-export function MemberOverview({ snapshot, loading, onCard }: {
-  snapshot: MarketSnapshot; loading: boolean; onCard: () => void;
+export function MemberOverview({ snapshot, loading }: {
+  snapshot: MarketSnapshot; loading: boolean;
 }) {
   return (
-    <section className="loyalty-pass member-paper" aria-labelledby="home-member-title">
+    <a className="loyalty-pass member-paper" href="#tich-diem" aria-labelledby="home-member-title home-member-action">
       <PassArt />
       <div className="pass-copy">
         <h2 id="home-member-title"><CreditCard aria-hidden="true" size={20} /> Thẻ điểm ANZ</h2>
@@ -33,10 +33,10 @@ export function MemberOverview({ snapshot, loading, onCard }: {
           </div>
         ) : <p className="member-overview-message">Đăng nhập để xem điểm.</p>}
       </div>
-      <button type="button" className="button member-overview-action" aria-haspopup="dialog" onClick={onCard}>
-        <QrCode size={18} aria-hidden="true" /> Mở thẻ QR
-      </button>
-    </section>
+      <span className="button member-overview-action" id="home-member-action">
+        <Star size={18} aria-hidden="true" /> Xem điểm
+      </span>
+    </a>
   );
 }
 
