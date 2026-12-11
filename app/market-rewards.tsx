@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BookOpen, ChevronDown, Coins, CreditCard, FileText, History, LockKeyhole, LogIn,
+  BookOpen, Check, ChevronDown, Coins, CreditCard, FileText, History, LockKeyhole, LogIn,
   PackageCheck, QrCode, ReceiptText, ShoppingBag, Star, Ticket, UserRoundPlus,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
@@ -20,9 +20,55 @@ type PassProps = {
   onMember: () => void;
 };
 
-function RewardsPass({ points, demo, loading, loadError, signIn, onMember }: PassProps) {
+function RewardMilestones({ points }: { points?: number }) {
+  const maximum = pointRewards[pointRewards.length - 1].pointsCost;
+  const value = Math.max(0, Math.min(points ?? 0, maximum));
   const next = nextPointReward(points ?? 0);
 
+  return (
+    <section className="rewards-progress" aria-labelledby="rewards-progress-title">
+      <div className="rewards-progress-heading">
+        <h3 id="rewards-progress-title">Mốc đổi điểm</h3>
+        {points !== undefined && <span className="rewards-current-key">Hiện tại</span>}
+      </div>
+      <div className="rewards-scale">
+        {points === undefined ? <span className="rewards-rail" aria-hidden="true" /> : (
+          <>
+            <progress className="rewards-rail" value={value} max={maximum} aria-label="Tiến độ đổi điểm"
+              aria-valuetext={`${formatNumber(points)} điểm, mốc cao nhất ${formatNumber(maximum)} điểm`}
+              aria-describedby="rewards-progress-summary" />
+            <span className="rewards-cursor" aria-hidden="true" style={{ left: `${100 * value / maximum}%` }} />
+          </>
+        )}
+        <span className="rewards-origin" aria-hidden="true">0</span>
+        <ol className="rewards-stops" aria-label="Các mốc giảm giá">
+          {pointRewards.map((reward, index) => {
+            const reached = points !== undefined && points >= reward.pointsCost;
+            const upcoming = points !== undefined && !reached && reward.code === next.code;
+            const interval = reward.pointsCost - (pointRewards[index - 1]?.pointsCost ?? 0);
+            return (
+              <li key={reward.code} style={{ flexGrow: interval }} data-reached={reached || undefined} data-next={upcoming || undefined}>
+                <span className="rewards-stop-dot" aria-hidden="true">{reached && <Check size={12} strokeWidth={3} />}</span>
+                <span className="rewards-stop-label">
+                  <strong>{formatNumber(reward.pointsCost)}<span className="visually-hidden"> điểm</span></strong>
+                  <span>Giảm {reward.percent}%</span>
+                  {reached && <span className="visually-hidden">Đã đạt</span>}
+                  {upcoming && <span className="visually-hidden">Mốc tiếp theo</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      <p id="rewards-progress-summary">{points === undefined ? "Đăng nhập để xem tiến độ của bạn."
+        : points < next.pointsCost
+          ? <>Còn <strong>{formatNumber(next.pointsCost - points)} điểm</strong> để giảm <strong>{next.percent}%</strong> tiền hàng.</>
+          : <>Bạn đã đủ điểm cho cả {pointRewards.length} mức giảm.</>}</p>
+    </section>
+  );
+}
+
+function RewardsPass({ points, demo, loading, loadError, signIn, onMember }: PassProps) {
   return (
     <article className="rewards-pass" aria-labelledby="rewards-pass-title">
       <div className="rewards-pass-face">
@@ -43,32 +89,25 @@ function RewardsPass({ points, demo, loading, loadError, signIn, onMember }: Pas
         </div>
         <span className="rewards-coin" aria-hidden="true"><Star strokeWidth={1.6} /></span>
       </div>
-      {points !== undefined && (
-        <div className="rewards-progress">
-          <progress value={Math.min(points, next.pointsCost)} max={next.pointsCost}
-            aria-label={`Tiến độ đổi mức giảm ${next.percent}%`}
-            aria-valuetext={`${formatNumber(points)} điểm, mốc ${formatNumber(next.pointsCost)} điểm`} />
-          <p>{points < next.pointsCost
-            ? <>Còn <strong>{formatNumber(next.pointsCost - points)} điểm</strong> để giảm <strong>{next.percent}%</strong> tiền hàng.</>
-            : <>Bạn đã đủ điểm cho cả {pointRewards.length} mức giảm.</>}</p>
-        </div>
-      )}
       {!loading && !loadError && (
-        <div className="rewards-pass-actions">
-          {points !== undefined ? (
-            <>
-              <button type="button" className="button button-accent" aria-haspopup="dialog" onClick={onMember}>
-                <QrCode size={19} aria-hidden="true" /> Mở thẻ QR
-              </button>
-              <a className="button rewards-secondary" href="#uu-dai"><Ticket size={18} aria-hidden="true" /> Xem ưu đãi</a>
-            </>
-          ) : (
-            <>
-              <a className="button button-accent" href={signIn} target="_top"><LogIn size={18} aria-hidden="true" /> Đăng nhập</a>
-              <a className="button rewards-secondary" href="#dang-ky">Đăng ký thành viên</a>
-            </>
-          )}
-        </div>
+        <>
+          <RewardMilestones points={points} />
+          <div className="rewards-pass-actions">
+            {points !== undefined ? (
+              <>
+                <button type="button" className="button button-accent" aria-haspopup="dialog" onClick={onMember}>
+                  <QrCode size={19} aria-hidden="true" /> Mở thẻ QR
+                </button>
+                <a className="button rewards-secondary" href="#uu-dai"><Ticket size={18} aria-hidden="true" /> Xem ưu đãi</a>
+              </>
+            ) : (
+              <>
+                <a className="button button-accent" href={signIn} target="_top"><LogIn size={18} aria-hidden="true" /> Đăng nhập</a>
+                <a className="button rewards-secondary" href="#dang-ky">Đăng ký thành viên</a>
+              </>
+            )}
+          </div>
+        </>
       )}
     </article>
   );

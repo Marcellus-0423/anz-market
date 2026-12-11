@@ -84,23 +84,76 @@
 }
 .rewards-coin svg { position: relative; width: 52%; height: 52%; color: #aa752c; fill: #ffeaad; filter: drop-shadow(0 1px 0 #fff2c2); }
 
-.rewards-progress { margin-top: .95rem; }
-.rewards-progress progress {
+.rewards-progress { margin-top: .85rem; container: reward-progress / inline-size; }
+.rewards-progress-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.rewards-progress-heading h3 { font-size: .9375rem; line-height: 1.4; }
+.rewards-current-key { display: inline-flex; align-items: center; gap: .35rem; color: #eef4fd; font-size: .8125rem; }
+.rewards-current-key::before, .rewards-cursor {
+  content: "";
+  width: 0;
+  height: 0;
+  border-inline: .3rem solid transparent;
+  border-top: .42rem solid currentColor;
+}
+.rewards-scale {
+  --stop-size: 1.05rem;
+  position: relative;
+  margin: .65rem 1.8rem 0 .25rem;
+}
+.rewards-rail {
+  position: absolute;
+  top: calc(var(--stop-size) / 2);
+  left: 0;
   display: block;
   appearance: none;
   width: 100%;
-  height: .42rem;
+  height: .35rem;
   overflow: hidden;
   border: 0;
   border-radius: 1rem;
-  background-color: #577497;
+  background-color: #6984a4;
   color: var(--accent);
+  transform: translateY(-50%);
 }
-.rewards-progress progress::-webkit-progress-bar { background-color: #577497; }
-.rewards-progress progress::-webkit-progress-value { border-radius: 1rem; background-color: var(--accent); }
-.rewards-progress progress::-moz-progress-bar { border-radius: 1rem; background-color: var(--accent); }
+.rewards-rail::-webkit-progress-bar { background-color: #6984a4; }
+.rewards-rail::-webkit-progress-value { border-radius: 1rem; background-color: var(--accent); }
+.rewards-rail::-moz-progress-bar { border-radius: 1rem; background-color: var(--accent); }
+.rewards-cursor { position: absolute; top: -.3rem; transform: translateX(-50%); }
+.rewards-stops { position: relative; display: flex; margin: 0; padding: 0; list-style: none; }
+.rewards-stops li { display: flex; flex-basis: 0; min-width: 0; flex-direction: column; align-items: flex-end; }
+.rewards-stop-dot {
+  display: grid;
+  place-items: center;
+  width: var(--stop-size);
+  height: var(--stop-size);
+  border: 2px solid #b7cde3;
+  border-radius: 50%;
+  background: #254a77;
+  transform: translateX(50%);
+}
+.rewards-stops [data-next] .rewards-stop-dot { border-color: var(--accent); }
+.rewards-stops [data-reached] .rewards-stop-dot { border-color: var(--accent); background: var(--accent); color: var(--brand-dark); }
+.rewards-stop-label {
+  display: grid;
+  width: max-content;
+  margin-top: .25rem;
+  transform: translateX(50%);
+  color: #e2edfa;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: center;
+}
+.rewards-stop-label strong { color: #fff; font-size: .875rem; }
+.rewards-stops [data-reached] strong { color: #ffe39a; }
+.rewards-origin { position: absolute; top: calc(var(--stop-size) + .25rem); color: #d7e5f6; font-size: .8125rem; line-height: 1.4; transform: translateX(-50%); }
 .rewards-progress p { margin-top: .45rem; font-size: .875rem; line-height: 1.5; color: #edf4fe; }
-.rewards-progress strong { color: #ffe39a; }
+.rewards-progress p strong { color: #ffe39a; }
+@container reward-progress (max-width: 12rem) {
+  .rewards-scale { margin-inline: -.5rem .5rem; }
+  .rewards-stop-label { width: min-content; }
+  .rewards-origin { display: none; }
+}
 .rewards-pass-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
