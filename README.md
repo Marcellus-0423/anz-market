@@ -7,8 +7,8 @@ Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điể
 - Mở trang bằng Safari hoặc Chrome. Chọn **Thêm vào màn hình chính** ở trang chủ hoặc trong tài khoản. Nếu máy không mở hộp cài tự động, làm theo hướng dẫn của trình duyệt.
 - Trên iPhone và iPad, mở ANZ MARKET từ biểu tượng vừa thêm trước khi bật thông báo.
 - Mở chuông thông báo rồi chọn **Thông báo trên điện thoại**. Bạn có thể chọn trạng thái đơn hàng, ưu đãi hoặc cả hai. Mỗi thiết bị có nút kiểm tra và tắt thông báo riêng.
-- Chạm **Thẻ điểm ANZ** ở đầu **Quầy hàng** để mở trang **Tích điểm**. Khi cần quét tại quầy, chạm **Thẻ QR** ở thanh dưới. Có thể chọn **Phóng to mã QR** hoặc đọc mã thẻ bên dưới. Nhân viên có quyền tra cứu có thể mở liên kết từ mã QR, dùng máy quét hoặc nhập mã trong **Tra cứu thẻ thành viên**.
-- Trong **Thẻ QR**, chạm **Xem tích điểm** để xem số dư, tiến độ đổi điểm và lịch sử tích điểm sau khi đăng nhập. Chạm **Lưu ảnh QR** để lưu mã thẻ dùng tại quầy.
+- Chạm **Thẻ điểm ANZ** ở đầu **Quầy hàng** để mở trang **Tích điểm**. Khi cần quét tại quầy, chạm **Thẻ điểm** ở thanh dưới. Nhân viên có thể quét mã vạch Code 128 hoặc nhập mã thẻ in bên dưới vào ô **Tra cứu thẻ thành viên**.
+- Trên thẻ, chọn **Phóng to mã vạch** để quét dễ hơn, **Lưu ảnh mã vạch** để dùng khi mất mạng hoặc **Xem tích điểm** để xem số dư và lịch sử tích điểm.
 - Trong **Tích điểm → Giới thiệu nhận điểm**, khách đã đăng nhập có mã riêng để sao chép hoặc gửi kèm liên kết đăng ký. Khi bạn bè đăng ký thành viên lần đầu bằng mã đó, người mời nhận 20 điểm vào số dư trên web.
 - Trong **Ưu đãi**, bấm **Dùng mã** để hiện mã QR cho nhân viên quét tại quầy. Mã QR chứa mã phiếu in bên dưới. Để dùng trên web, bấm **Áp vào đơn đặt hàng** hoặc **Chọn mã ưu đãi** khi đặt hàng. Mỗi đơn dùng tối đa một mã đủ điều kiện.
 - Mở một đơn đã hoàn tất trong **Đơn hàng** để xem hoặc in phiếu mua hàng cùng số điểm đã cộng.

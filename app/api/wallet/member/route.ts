@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const privateHeaders = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 
 function unavailable() {
-  return new Response(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Thẻ thành viên ANZ MARKET</title><main><h1>Chưa thể thêm thẻ vào Ví Apple</h1><p>Bạn vẫn có thể mở mã QR trên ANZ MARKET để quét tại quầy.</p><a href="/#tich-diem">Về thẻ điểm ANZ</a></main></html>`, {
+  return new Response(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Thẻ thành viên ANZ MARKET</title><main><h1>Chưa thể thêm thẻ vào Ví Apple</h1><p>Bạn vẫn có thể mở mã vạch trên ANZ MARKET để quét tại quầy.</p><a href="/#tich-diem">Về thẻ điểm ANZ</a></main></html>`, {
     status: 503, headers: { ...privateHeaders, "Content-Type": "text/html; charset=utf-8" },
   });
 }

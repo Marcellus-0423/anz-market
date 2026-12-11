@@ -47,7 +47,7 @@ const terms: Record<Language, {
         heading: "Phạm vi và cách tham gia",
         paragraphs: [
           "Chương trình áp dụng cho các đơn hàng và lượt giới thiệu thành viên trên website ANZ MARKET bằng tài khoản đã đăng nhập qua ChatGPT. ANZ MARKET miễn phí tham gia chương trình. Bạn có thể xem thể lệ và các điều kiện ưu đãi trước khi đăng nhập.",
-          "Điểm, lịch sử đơn và ưu đãi thành viên gắn với tài khoản đặt hàng. Mã QR trên Thẻ ANZ giúp nhân viên được phân quyền tra cứu tài khoản thành viên. Hãy dùng thẻ của chính mình và giữ mã QR riêng tư.",
+          "Điểm, lịch sử đơn và ưu đãi thành viên gắn với tài khoản đặt hàng. Mã vạch trên Thẻ ANZ giúp nhân viên được phân quyền tra cứu tài khoản thành viên. Hãy dùng thẻ của chính mình và giữ mã thẻ riêng tư.",
         ],
       },
       {
@@ -132,7 +132,7 @@ const terms: Record<Language, {
         heading: "A program hatálya és a részvétel",
         paragraphs: [
           "A program az ANZ MARKET weboldalán, ChatGPT-fiókkal bejelentkezve leadott rendelésekre és tagajánlásokra vonatkozik. A programban való részvétel díjmentes. A szabályzat és a kedvezmények feltételei bejelentkezés előtt is megtekinthetők.",
-          "A pontok, a rendelési előzmények és a tagi kedvezmények a rendeléshez használt fiókhoz kapcsolódnak. Az ANZ kártya QR-kódjával a jogosult munkatárs megtekintheti a tagsági adatokat. Kérjük, a saját kártyáját használja, és a QR-kódot kezelje bizalmasan.",
+          "A pontok, a rendelési előzmények és a tagi kedvezmények a rendeléshez használt fiókhoz kapcsolódnak. Az ANZ kártya vonalkódjával a jogosult munkatárs megtekintheti a tagsági adatokat. Kérjük, a saját kártyáját használja, és a kártyakódot kezelje bizalmasan.",
         ],
       },
       {

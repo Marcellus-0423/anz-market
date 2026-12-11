@@ -1,12 +1,17 @@
 "use client";
 
-import { CreditCard, LogIn, Maximize, Minimize, Printer, ReceiptText, Star, UserRoundPlus } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
+import { CreditCard, LogIn, Printer, ReceiptText, Star, UserRoundPlus } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useState, type FormEvent } from "react";
 import { formatDate, formatMoney, formatNumber, MEMBER_CODE_PATTERN, offers, type CustomerOrder, type MarketSnapshot } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
 import { PointsProgress, Totals } from "./market-ui";
-import { SaveQrImage } from "./member-qr-image";
+
+function CardLoading() {
+  return <p className="member-card-status" role="status">Đang mở mã vạch…</p>;
+}
+
+const MemberBarcode = dynamic(() => import("./member-barcode"), { loading: CardLoading });
 
 function PassArt() {
   return (
@@ -68,7 +73,7 @@ export function MemberSheet({ snapshot, loading, loadError, onRetry, signIn, onC
             <MemberCardCode key={member.id} signIn={signIn} />
           ) : (
             <div className="member-sheet-guest">
-              <p>Đăng nhập để mở mã QR của bạn cho nhân viên quét tại quầy.</p>
+              <p>Đăng nhập để mở mã vạch tích điểm của bạn.</p>
               <a className="button button-primary" href={signIn} target="_top"><LogIn size={18} aria-hidden="true" /> Đăng nhập bằng ChatGPT</a>
               <a className="button button-outline" href="#dang-ky" onClick={onClose}><UserRoundPlus size={18} aria-hidden="true" /> Đăng ký thành viên</a>
             </div>
@@ -82,13 +87,12 @@ export function MemberSheet({ snapshot, loading, loadError, onRetry, signIn, onC
   );
 }
 
-type MemberCardData = { code: string; qr: string };
+type MemberCardData = { code: string };
 
 function MemberCardCode({ signIn }: { signIn: string }) {
   const [card, setCard] = useState<MemberCardData | null>(null);
   const [error, setError] = useState<{ message: string; expired: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [enlarged, setEnlarged] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -98,7 +102,7 @@ function MemberCardCode({ signIn }: { signIn: string }) {
         if (controller.signal.aborted) return;
         const apiError = cause instanceof MarketRequestError;
         setError({
-          message: apiError ? cause.message : "Chưa tải được mã QR. Kiểm tra kết nối rồi thử lại.",
+          message: apiError ? cause.message : "Chưa tải được mã vạch. Kiểm tra kết nối rồi thử lại.",
           expired: apiError && cause.status === 401,
         });
       });
@@ -115,25 +119,7 @@ function MemberCardCode({ signIn }: { signIn: string }) {
       </div>
     );
   }
-  if (!card) return <p className="member-card-status" role="status">Đang mở mã QR…</p>;
-
-  const ZoomIcon = enlarged ? Minimize : Maximize;
-  return (
-    <div className="member-scan" data-enlarged={enlarged || undefined}>
-      <figure className="member-qr">
-        <QRCodeSVG value={card.qr} size={288} marginSize={4} level="M"
-          bgColor="#ffffff" fgColor="#000000" role="img" title="Mã QR thẻ thành viên ANZ" />
-        <figcaption><span className="visually-hidden">Mã thẻ </span><code>{card.code}</code></figcaption>
-      </figure>
-      <div className="member-scan-actions">
-        <p>Đưa mã QR cho nhân viên quét tại quầy.</p>
-        <button type="button" className="button member-zoom" onClick={() => setEnlarged((value) => !value)}>
-          <ZoomIcon size={17} aria-hidden="true" /> {enlarged ? "Thu nhỏ mã QR" : "Phóng to mã QR"}
-        </button>
-        {!enlarged && <SaveQrImage qr={card.qr} />}
-      </div>
-    </div>
-  );
+  return card ? <MemberBarcode code={card.code} /> : <CardLoading />;
 }
 
 export function PurchaseReceipt({ order }: { order: CustomerOrder }) {
@@ -183,7 +169,7 @@ export function MemberLookup({ initialCode }: { initialCode: string }) {
     const code = input.trim().replace(/^https?:\/\/[^/?#\s]+\/#quan-ly\//i, "").toUpperCase();
     setResult(null);
     if (!MEMBER_CODE_PATTERN.test(code)) {
-      setError("Quét lại mã QR hoặc nhập mã thẻ theo dạng ANZ-XXXX-XXXX-XXXX.");
+      setError("Quét lại mã vạch hoặc nhập mã thẻ theo dạng ANZ-XXXX-XXXX-XXXX.");
       return;
     }
     setInput(code);
@@ -197,7 +183,7 @@ export function MemberLookup({ initialCode }: { initialCode: string }) {
       <h2>Tra cứu thẻ thành viên</h2>
       <form className="coupon-field" onSubmit={submit}>
         <input aria-label="Mã thẻ thành viên" value={input} onChange={(event) => setInput(event.target.value)}
-          placeholder="Quét QR hoặc nhập mã thẻ" autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+          placeholder="Quét mã vạch hoặc nhập mã thẻ" autoComplete="off" autoCapitalize="characters" spellCheck={false} />
         <button className="button button-primary" type="submit" disabled={loading}>{loading ? "Đang tra…" : "Tra cứu"}</button>
       </form>
       {error && <p className="field-error" role="alert">{error}</p>}

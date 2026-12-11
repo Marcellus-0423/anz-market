@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRound, UserRoundPlus, Wallet, X,
+  Barcode, Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRound, UserRoundPlus, Wallet, X,
 } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -35,7 +35,7 @@ const navigation = [
 const mobileNavigation = [
   ["trang-chu", "Quầy hàng", Store],
   navigation[2],
-  ["member", "Thẻ QR", QrCode],
+  ["member", "Thẻ điểm", Barcode],
   navigation[4],
   ["don-hang", "Đơn hàng", ReceiptText],
 ] as const;
@@ -494,7 +494,7 @@ export default function MarketApp() {
         <div className="container footer-inner">
           <div className="footer-identity"><Brand footer /></div>
           <nav aria-label="Mua sắm"><strong>Mua sắm</strong><a href="#cua-hang" onClick={clearSearch}>Cửa hàng</a><a href="#uu-dai">Phiếu ưu đãi</a><a href="#don-hang">Theo dõi đơn hàng</a></nav>
-          <nav aria-label="Thành viên"><strong>Thành viên</strong><button type="button" aria-haspopup="dialog" onClick={openMember}>Thẻ QR thành viên</button><a href="#vi">Ví thẻ quà tặng</a><a href="#tich-diem">Điểm tích lũy</a><a href="#the-le-tich-diem">Thể lệ tích điểm</a></nav>
+          <nav aria-label="Thành viên"><strong>Thành viên</strong><button type="button" aria-haspopup="dialog" onClick={openMember}>Thẻ tích điểm</button><a href="#vi">Ví thẻ quà tặng</a><a href="#tich-diem">Điểm tích lũy</a><a href="#the-le-tich-diem">Thể lệ tích điểm</a></nav>
         </div>
       </footer>
 
@@ -551,7 +551,7 @@ export default function MarketApp() {
                   <p className="account-balance"><Star size={18} aria-hidden="true" /> <strong>{formatNumber(snapshot.points)}</strong> điểm tích lũy</p>
                 </div>
                 <a className="dialog-row" href="#dang-ky" onClick={() => setModal(null)}><UserRound size={20} /><b>{member.registered ? "Thông tin thành viên" : "Hoàn tất đăng ký thành viên"}</b><ChevronRight size={17} /></a>
-                <button type="button" className="dialog-row account-row" aria-haspopup="dialog" onClick={openMember}><QrCode size={20} /><b>Mở thẻ QR thành viên</b><ChevronRight size={17} /></button>
+                <button type="button" className="dialog-row account-row" aria-haspopup="dialog" onClick={openMember}><Barcode size={20} /><b>Mở thẻ tích điểm</b><ChevronRight size={17} /></button>
                 <a className="dialog-row" href="#tich-diem" onClick={() => setModal(null)}><Star size={20} /><b>Điểm của tôi</b><ChevronRight size={17} /></a>
                 <a className="dialog-row" href="#vi" onClick={() => setModal(null)}><Wallet size={20} /><b>Ví thẻ quà tặng</b><ChevronRight size={17} /></a>
                 <a className="dialog-row" href="#don-hang" onClick={() => setModal(null)}><ReceiptText size={20} /><b>Đơn hàng & phiếu mua</b><ChevronRight size={17} /></a>

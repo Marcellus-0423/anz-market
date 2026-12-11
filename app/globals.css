@@ -434,10 +434,10 @@ main:focus { outline: none; }
 }
 .member-ticket-body::before { left: -9px; }
 .member-ticket-body::after { right: -9px; }
-.member-scan { display: grid; justify-items: center; gap: 6px; padding: 4px 12px 16px; text-align: center; }
-.member-qr { width: 100%; margin: 0; }
-.member-qr svg { display: block; width: min(100%, 16.75rem, max(12rem, 38svh)); height: auto; margin: 0 auto; }
-.member-qr code { color: var(--brand-dark); font: 700 1.09rem/1.4 ui-monospace, monospace; letter-spacing: .045em; overflow-wrap: anywhere; }
+.member-scan { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; padding: 8px 8px 16px; text-align: center; }
+.member-barcode { width: 100%; min-width: 0; margin: 0; }
+.member-barcode svg { display: block; width: min(100%, 22rem); height: auto; margin: 0 auto; }
+.member-barcode code { color: var(--brand-dark); font: 700 1.09rem/1.4 ui-monospace, monospace; letter-spacing: .045em; overflow-wrap: anywhere; }
 .member-scan-actions { display: grid; justify-items: center; gap: 11px; }
 .member-scan-actions p, .member-sheet-guest p { color: var(--muted); font-size: .9375rem; line-height: 1.5; }
 .member-zoom { border-color: #b6c8df; color: var(--brand-dark); background: var(--soft); }
@@ -448,25 +448,22 @@ main:focus { outline: none; }
 .member-sheet-guest { justify-items: stretch; }
 .member-sheet-guest p { margin: 0 auto 2px; max-width: 30ch; }
 .member-points-link { display: flex; min-height: 48px; margin-top: 12px; }
-.member-dialog:has(.member-scan[data-enlarged]) { width: min(36rem, calc(100% - 28px)); max-height: calc(100dvh - 16px); background: #fff; }
+.member-dialog:has(.member-scan[data-enlarged]) { width: min(42rem, calc(100% - 28px)); max-height: calc(100dvh - 16px); background: #fff; }
+.member-sheet-content:has(.member-scan[data-enlarged]) { padding-inline: 0; }
 .member-dialog:has(.member-scan[data-enlarged]) :is(.member-ticket-cover, .member-points-link),
 .member-ticket-body:has(.member-scan[data-enlarged])::before, .member-ticket-body:has(.member-scan[data-enlarged])::after { display: none; }
 .member-ticket:has(.member-scan[data-enlarged]), .member-ticket-body:has(.member-scan[data-enlarged]) { border: 0; box-shadow: none; }
 .member-scan[data-enlarged] { padding-inline: 0; }
-.member-scan[data-enlarged] .member-qr svg { width: min(100%, 30rem, max(10rem, calc(100dvh - 235px))); }
+.member-scan[data-enlarged] .member-barcode svg { width: 100%; }
 @media (max-width: 700px) {
   .member-dialog, .member-dialog:has(.member-scan[data-enlarged]) { width: 100%; max-height: calc(100dvh - max(10px, env(safe-area-inset-top))); }
 }
 @media (min-width: 500px) and (max-height: 520px) {
   .member-dialog { width: min(100%, 48rem); }
-  .member-ticket:has(.member-scan:not([data-enlarged])) { display: grid; grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 3fr); }
-  .member-ticket:has(.member-scan) .member-ticket-cover { flex-direction: column; align-items: flex-start; justify-content: center; padding: 14px; }
-  .member-ticket:has(.member-scan) .pass-art { --pass-width: 3.75rem; align-self: flex-end; }
-  .member-ticket-body:has(.member-scan:not([data-enlarged])) { border-top: 0; border-left: 1px dashed #c5b28a; }
-  .member-ticket-body:has(.member-scan)::before, .member-ticket-body:has(.member-scan)::after { display: none; }
-  .member-scan { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 5px 9px 10px; }
-  .member-qr svg { width: min(100%, 13rem, max(9rem, calc(100dvh - 171px))); }
-  .member-scan[data-enlarged] .member-qr svg { width: min(100%, max(10rem, calc(100dvh - 118px))); }
+  .member-ticket:has(.member-scan) .member-ticket-cover { min-height: 0; padding: 8px 14px; }
+  .member-ticket:has(.member-scan) .pass-art { --pass-width: 3.75rem; }
+  .member-scan:not([data-enlarged]) { grid-template-columns: minmax(0, 1fr) 10rem; align-items: center; padding-block: 6px 10px; }
+  .member-scan[data-enlarged] .member-barcode svg { max-width: max(18rem, calc(300dvh - 24rem)); }
 }
 
 .purchase-receipt { padding: 16px; }

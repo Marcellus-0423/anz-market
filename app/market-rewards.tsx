@@ -2,7 +2,7 @@
 
 import {
   BookOpen, Check, ChevronDown, Coins, CreditCard, FileText, History, LockKeyhole, LogIn,
-  PackageCheck, QrCode, ReceiptText, ShoppingBag, Star, Ticket, UserRoundPlus,
+  Barcode, PackageCheck, ReceiptText, ShoppingBag, Star, Ticket, UserRoundPlus,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import {
@@ -95,7 +95,7 @@ function RewardsPass({ points, loading, loadError, signIn, onMember }: PassProps
             {points !== undefined ? (
               <>
                 <button type="button" className="button button-accent" aria-haspopup="dialog" onClick={onMember}>
-                  <QrCode size={19} aria-hidden="true" /> Mở thẻ QR
+                  <Barcode size={19} aria-hidden="true" /> Mở mã vạch
                 </button>
                 <a className="button rewards-secondary" href="#uu-dai"><Ticket size={18} aria-hidden="true" /> Xem ưu đãi</a>
               </>

@@ -39,6 +39,10 @@ export function createMemberPass(issuer: NonNullable<ReturnType<typeof walletIss
   });
   pass.types.push(storeCard);
   pass.setBarcodes({
+    format: "PKBarcodeFormatCode128", message: member.code,
+    messageEncoding: "iso-8859-1", altText: member.code,
+  }, {
+    // Wallet uses the first format the device can display.
     format: "PKBarcodeFormatQR", message: memberCardQr(member.origin, member.code),
     messageEncoding: "utf-8", altText: member.code,
   });
