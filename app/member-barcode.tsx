@@ -10,7 +10,25 @@ const barcodeOptions = { format: "CODE128", width: 4, height: 224, margin: 48, b
 export default function MemberBarcode({ code }: { code: string }) {
   const [enlarged, setEnlarged] = useState(false);
   const drawBarcode = useCallback((svg: SVGSVGElement | null) => {
-    if (svg) JsBarcode(svg, code, { ...barcodeOptions, displayValue: false });
+    const frame = svg?.parentElement;
+    if (!svg || !frame) return;
+    JsBarcode(svg, code, { ...barcodeOptions, displayValue: false });
+    const modules = svg.viewBox.baseVal.width / barcodeOptions.width;
+
+    // Fractional module widths can make a one-pixel bar indistinguishable from a two-pixel bar.
+    const fitBarcode = () => {
+      const ratio = window.devicePixelRatio || 1;
+      const pixelsPerModule = Math.floor(frame.getBoundingClientRect().width * ratio / modules);
+      svg.style.width = pixelsPerModule > 0 ? `${modules * pixelsPerModule / ratio}px` : "100%";
+    };
+    fitBarcode();
+    const observer = new ResizeObserver(fitBarcode);
+    observer.observe(frame);
+    window.addEventListener("resize", fitBarcode);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fitBarcode);
+    };
   }, [code]);
 
   async function saveBarcodeImage() {
@@ -42,7 +60,10 @@ export default function MemberBarcode({ code }: { code: string }) {
   return (
     <div className="member-scan" data-enlarged={enlarged || undefined}>
       <figure className="member-barcode">
-        <svg ref={drawBarcode} role="img" aria-label="Mã vạch thẻ tích điểm ANZ MARKET" shapeRendering="crispEdges" />
+        <div className="member-barcode-frame">
+          <svg ref={drawBarcode} role="img" aria-label="Mã vạch thẻ tích điểm ANZ MARKET"
+            shapeRendering="crispEdges" preserveAspectRatio="none" />
+        </div>
         <figcaption><span className="visually-hidden">Mã thẻ </span><code>{code}</code></figcaption>
       </figure>
       <div className="member-scan-actions">

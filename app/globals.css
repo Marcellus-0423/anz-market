@@ -436,7 +436,8 @@ main:focus { outline: none; }
 .member-ticket-body::after { right: -9px; }
 .member-scan { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; padding: 8px 8px 16px; text-align: center; }
 .member-barcode { width: 100%; min-width: 0; margin: 0; }
-.member-barcode svg { display: block; width: min(100%, 22rem); height: auto; margin: 0 auto; }
+.member-barcode-frame { display: grid; place-items: center; width: min(100%, 22rem); aspect-ratio: 3.2; margin-inline: auto; background: #fff; }
+.member-barcode svg { display: block; max-width: 100%; height: 100%; }
 .member-barcode code { color: var(--brand-dark); font: 700 1.09rem/1.4 ui-monospace, monospace; letter-spacing: .045em; overflow-wrap: anywhere; }
 .member-scan-actions { display: grid; justify-items: center; gap: 11px; }
 .member-scan-actions p, .member-sheet-guest p { color: var(--muted); font-size: .9375rem; line-height: 1.5; }
@@ -454,7 +455,7 @@ main:focus { outline: none; }
 .member-ticket-body:has(.member-scan[data-enlarged])::before, .member-ticket-body:has(.member-scan[data-enlarged])::after { display: none; }
 .member-ticket:has(.member-scan[data-enlarged]), .member-ticket-body:has(.member-scan[data-enlarged]) { border: 0; box-shadow: none; }
 .member-scan[data-enlarged] { padding-inline: 0; }
-.member-scan[data-enlarged] .member-barcode svg { width: 100%; }
+.member-scan[data-enlarged] .member-barcode-frame { width: 100%; aspect-ratio: 2.7; }
 @media (max-width: 700px) {
   .member-dialog, .member-dialog:has(.member-scan[data-enlarged]) { width: 100%; max-height: calc(100dvh - max(10px, env(safe-area-inset-top))); }
 }
@@ -463,7 +464,7 @@ main:focus { outline: none; }
   .member-ticket:has(.member-scan) .member-ticket-cover { min-height: 0; padding: 8px 14px; }
   .member-ticket:has(.member-scan) .pass-art { --pass-width: 3.75rem; }
   .member-scan:not([data-enlarged]) { grid-template-columns: minmax(0, 1fr) 10rem; align-items: center; padding-block: 6px 10px; }
-  .member-scan[data-enlarged] .member-barcode svg { max-width: max(18rem, calc(300dvh - 24rem)); }
+  .member-scan[data-enlarged] .member-barcode-frame { max-width: max(18rem, calc(270dvh - 21rem)); }
 }
 
 .purchase-receipt { padding: 16px; }

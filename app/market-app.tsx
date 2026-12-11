@@ -213,8 +213,9 @@ export default function MarketApp() {
     }
     updateRoute();
     const url = new URL(window.location.href);
-    if (url.searchParams.has(accountReturnParam)) {
-      setModal(url.searchParams.get(accountReturnParam) === "the-qr" ? "member" : "account");
+    const accountPanel = url.searchParams.get(accountReturnParam);
+    if (accountPanel !== null) {
+      setModal(accountPanel === "the-diem" || accountPanel === "the-qr" ? "member" : "account");
       url.searchParams.delete(accountReturnParam);
       window.history.replaceState(window.history.state, "", url);
     }
@@ -376,7 +377,7 @@ export default function MarketApp() {
   const routeHash = "#" + route.page + (route.selected ? "/" + route.selected : "");
   const accountReturn = `/?${accountReturnParam}=1`;
   const signOut = "/signout-with-chatgpt?return_to=" + encodeURIComponent(accountReturn);
-  const returnPath = modal === "member" ? `/?${accountReturnParam}=the-qr` : modal === "account" ? accountReturn : "/";
+  const returnPath = modal === "member" ? `/?${accountReturnParam}=the-diem` : modal === "account" ? accountReturn : "/";
   const signIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent(returnPath + routeHash);
   const productActions = { cart, favorites, onFavorite, onProduct: setModal, onAdd: addProduct, onQuantity: updateQuantity, onClearSearch: clearSearch };
   const offerActions = {
