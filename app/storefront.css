@@ -221,7 +221,7 @@
   .product-bottom { align-content: start; margin-top: 0; }
 }
 .product-prices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.product-prices strong { color: var(--product-green); font-size: 1.625rem; font-weight: 750; line-height: 1.15; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.product-prices strong { color: var(--brand); font-size: 1.625rem; font-weight: 750; line-height: 1.15; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
 .product-prices strong small { font-size: .85em; font-weight: inherit; }
 .product-prices del { color: var(--muted); font-size: .8rem; }
 .product-card .product-size { color: #476253; background: #f0f5f0; font-weight: 550; }
