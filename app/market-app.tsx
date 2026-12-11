@@ -17,12 +17,13 @@ import { CheckoutOfferPicker } from "./market-checkout-offers";
 import { LoyaltyTerms } from "./market-loyalty-terms";
 import { MemberLookup, MemberSheet, PurchaseReceipt } from "./market-member";
 import { MemberProfilePage } from "./market-profile";
+import { Rewards } from "./market-rewards";
 import { InstallGuide, NotificationSettings, OfferCampaigns, PhoneAction, useHomeScreen, usePhoneNotifications } from "./market-phone";
 import { Brand, Dialog, EmptyState, ProductArt, ProductMeasurement } from "./market-ui";
 import { Catalog } from "./market-catalog";
 import { GiftCounter } from "./gift-counter";
 import { GiftWalletPage } from "./gift-wallet";
-import { Home, OfferPass, Offers, Orders, Rewards, offerIcons } from "./market-views";
+import { Home, OfferPass, Offers, Orders, offerIcons } from "./market-views";
 
 const navigation = [
   ["trang-chu", "Trang chủ", House],
@@ -487,7 +488,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
               ? <GiftCounter key={JSON.stringify([member.id, snapshot.demo, route.selected])} accountId={member.id} demo={snapshot.demo} initialCode={route.selected} />
               : <section className="page-section"><EmptyState title="Quầy thẻ quà tặng" detail="Đăng nhập bằng tài khoản thu ngân để quét mã của khách."
                   action={<a className="button button-outline" href={member ? "#vi" : signIn} target={member ? undefined : "_top"}>{member ? "Về Ví" : "Đăng nhập"}</a>} /></section>))}
-        {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} onRedeem={applyOfferToOrder} />}
+        {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} loadError={loadError} signIn={signIn} onMember={openMember} onRedeem={applyOfferToOrder} />}
         {page === "dang-ky" && <MemberProfilePage key={JSON.stringify([snapshot.member?.id, snapshot.demo, route.selected])} loading={loading} signedIn={!!snapshot.member}
           demo={snapshot.demo} signIn={signIn} invitationCode={route.selected.slice(0, 32).toUpperCase()} onSaved={refresh} />}
         {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}

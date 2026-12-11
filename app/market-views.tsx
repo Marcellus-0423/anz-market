@@ -1,18 +1,17 @@
 "use client";
 
 import {
-  BadgeCheck, Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, FileText,
-  Gift, Leaf, LockKeyhole, LogIn, Package, QrCode, ReceiptText, ShoppingBag, Star, Store, Ticket, Truck, UserRoundPlus,
+  Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList,
+  Gift, Leaf, LockKeyhole, QrCode, ReceiptText, ShoppingBag, Star, Store, Ticket, Truck,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useState, type ReactNode } from "react";
 import {
-  DEMO_POINTS, formatDate, formatMoney, formatNumber, hasFreshProduce, nextPointReward, offers, orderStatus, pointRewards, POINTS_SPEND, produceOffer,
+  formatDate, formatMoney, formatNumber, hasFreshProduce, offers, orderStatus, produceOffer,
   type CustomerOrder, type MarketSnapshot, type Offer,
 } from "../lib/market";
 import { Catalog, type ProductActions } from "./market-catalog";
 import { MemberOverview } from "./market-member";
-import { ReferralInvite } from "./market-referral";
 import { EmptyState, Totals } from "./market-ui";
 
 type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer) => void; onUse: (offer: Offer) => void; pending: string };
@@ -140,124 +139,6 @@ export function Offers({ snapshot, ...actions }: { snapshot: MarketSnapshot } & 
           {shown.map((offer) => <CouponCard key={offer.code} offer={offer} snapshot={snapshot} {...actions} />)}
         </div>
       ) : <EmptyState title={filter === "active" ? "Chưa kích hoạt phiếu nào" : "Chưa lưu ưu đãi nào"} detail="Mở danh sách để chọn phiếu cho lần mua tiếp theo." action={<button className="button button-outline" type="button" onClick={() => setFilter("all")}>Xem ưu đãi</button>} />}
-    </section>
-  );
-}
-
-function RewardsProgressCard({ points, demo, loading, signIn, onMember, onRedeem }: {
-  points: number | undefined;
-  demo: boolean;
-  loading: boolean;
-  signIn: string;
-  onMember: () => void;
-  onRedeem: (offer: Offer) => void;
-}) {
-  const showBalance = points !== undefined;
-  const next = nextPointReward(points ?? 0);
-
-  return (
-    <article className="rewards-card" aria-labelledby="rewards-balance">
-      <div className="rewards-progress">
-        <div className="rewards-balance">
-          <div>
-            <h2 id="rewards-balance">{showBalance ? "Điểm của bạn trên web" : "Mức đổi điểm đầu tiên"}</h2>
-            <p className="rewards-number">
-              <strong>{formatNumber(points ?? pointRewards[0].pointsCost)}</strong>
-              <span>{demo && showBalance ? "điểm mẫu" : "điểm"}</span>
-            </p>
-          </div>
-        </div>
-        {showBalance && <progress className="rewards-meter" value={Math.min(points, next.pointsCost)} max={next.pointsCost}
-          aria-label={`Tiến độ đổi mức giảm ${next.percent}%`}
-          aria-valuetext={`${formatNumber(points)} điểm, mốc ${formatNumber(next.pointsCost)} điểm`} />}
-        <div className="rewards-status">
-          <p role="status">
-            {loading ? "Đang kiểm tra đăng nhập…" : !showBalance ? "Đăng nhập để xem số dư và đổi điểm." : points >= next.pointsCost
-              ? <>Bạn đủ điểm để chọn cả ba mức giảm.</>
-              : <>Còn <strong>{formatNumber(next.pointsCost - points)} điểm</strong> để đổi mức giảm {next.percent}%.</>}
-          </p>
-        </div>
-      </div>
-
-      <div className="rewards-card-details">
-        <h3>Đổi điểm giảm tiền hàng</h3>
-        <ul className="reward-options">
-          {pointRewards.map((reward) => (
-            <li key={reward.code}>
-              <span><strong>Giảm {reward.percent}%</strong> · {formatNumber(reward.pointsCost)} điểm</span>
-              {showBalance && (points >= reward.pointsCost
-                ? <button type="button" className="button button-outline" aria-label={reward.title} onClick={() => onRedeem(reward)}>Dùng điểm</button>
-                : <LockKeyhole size={18} aria-label="Chưa đủ điểm" role="img" />)}
-            </li>
-          ))}
-        </ul>
-        {!loading && (
-          <div className="rewards-actions">
-            {!showBalance ? (
-              <>
-                <a className="button button-primary" href="#dang-ky"><UserRoundPlus size={18} aria-hidden="true" /> Đăng ký thành viên</a>
-                <a className="button button-outline" href={signIn} target="_top"><LogIn size={18} aria-hidden="true" /> Đăng nhập</a>
-              </>
-            ) : (
-              <>
-                <button type="button" className="button button-primary" aria-haspopup="dialog" onClick={onMember}><QrCode size={18} aria-hidden="true" /> Mở thẻ QR</button>
-                <a className="button button-outline" href="#uu-dai"><Gift size={18} aria-hidden="true" /> Xem ưu đãi</a>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    </article>
-  );
-}
-
-export function Rewards({ snapshot, loading, signIn, onMember, onRedeem }: { snapshot: MarketSnapshot; loading: boolean; signIn: string; onMember: () => void; onRedeem: (offer: Offer) => void }) {
-  const { member, demo, points, orders } = snapshot;
-  const showPoints = !loading && !!member;
-  const transactions = showPoints ? orders.flatMap((order) => {
-    const entries: { id: string; label: string; at: string; amount: number; href?: string }[] = [];
-    const href = "#don-hang/" + order.id;
-    const spent = order.quote.pointsRedeemed ?? 0;
-    if (spent) {
-      entries.push({ id: order.id, href, label: "Đổi điểm", at: order.createdAt, amount: -spent });
-      if (order.status === "cancelled") entries.push({ id: order.id, href, label: "Hoàn điểm", at: order.updatedAt, amount: spent });
-    }
-    if (order.pointsEarned) entries.push({ id: order.id, href, label: "Tích điểm", at: order.updatedAt, amount: order.pointsEarned });
-    return entries;
-  }).concat(snapshot.referralCredits.map((credit) => ({
-    id: "referral-" + credit.id, label: "Giới thiệu thành viên", at: credit.createdAt, amount: credit.points,
-  }))).sort((a, b) => b.at.localeCompare(a.at)) : [];
-
-  return (
-    <section className="page-section rewards-page">
-      <div className="section-heading rewards-heading">
-        <h1>Tích điểm</h1>
-        <a className="button button-outline" href="#the-le-tich-diem"><FileText size={17} aria-hidden="true" /> Xem thể lệ</a>
-      </div>
-      <div className="rewards-grid">
-        <RewardsProgressCard points={showPoints ? points : undefined} demo={demo} loading={loading} signIn={signIn} onMember={onMember} onRedeem={onRedeem} />
-        <div className="rewards-sidebar">
-          <ReferralInvite key={member?.referralCode} code={member?.referralCode} loading={loading} signIn={signIn} />
-          <article className="panel rewards-rules">
-            <h2>Tích điểm mua hàng</h2>
-            <div><span className="feature-icon"><Coins size={21} /></span><p><strong>{formatMoney(POINTS_SPEND)} tiền hàng = 1 điểm</strong><br />Điểm tính trên tiền hàng sau giảm giá.</p></div>
-            <div><span className="feature-icon"><Package size={20} /></span><p><strong>Cộng điểm khi đơn hoàn tất</strong><br />Xem trạng thái từng đơn trong mục Đơn hàng.</p></div>
-          </article>
-        </div>
-      </div>
-      {showPoints && (
-        <article className="panel history-panel">
-          <div className="section-heading"><h2>Hoạt động gần đây</h2><a className="text-button underlined" href="#don-hang">Xem đơn hàng</a></div>
-          {demo || transactions.length > 0 ? (
-            <ul className="history-list">
-              {transactions.map(({ id, label, at, amount, href }) => (
-                <li key={id + label}><span className="feature-icon"><BadgeCheck size={19} /></span><div>{href ? <a href={href}>{label} · {id}</a> : <b>{label}</b>}<small>{formatDate(at)}</small></div><strong>{amount > 0 ? "+" : "−"}{formatNumber(Math.abs(amount))} điểm</strong></li>
-              ))}
-              {demo && <li><span className="feature-icon"><Star size={19} /></span><div><b>Điểm có sẵn để trải nghiệm</b><small>Dữ liệu mẫu</small></div><strong>+{formatNumber(DEMO_POINTS)} điểm</strong></li>}
-            </ul>
-          ) : <p className="muted">Điểm từ đơn hoàn tất và từ những lần giới thiệu thành công sẽ xuất hiện ở đây.</p>}
-        </article>
-      )}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./market-fonts.css";
 import "./globals.css";
 import "./storefront.css";
+import "./market-rewards.css";
 import "./market-checkout.css";
 import "./gift-wallet.css";
 
