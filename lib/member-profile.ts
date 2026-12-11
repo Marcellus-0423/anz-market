@@ -13,4 +13,4 @@ export type MemberProfile = {
   birthdayMonth: number | null;
 };
 
-export type MemberProfileResponse = { profile: MemberProfile; registered: boolean; accountId: string; demo: boolean };
+export type MemberProfileResponse = { profile: MemberProfile; registered: boolean; accountId: string; demo: boolean; referralPoints?: number };

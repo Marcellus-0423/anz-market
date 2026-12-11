@@ -51,7 +51,7 @@ const deliveryKey = "anz-market-delivery";
 const checkoutRequestKey = "anz-market-checkout-request";
 const accountReturnParam = "tai-khoan";
 const initialSnapshot: MarketSnapshot = {
-  demo: true, member: null, canManage: false, points: 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
+  demo: true, member: null, canManage: false, points: 0, orders: [], referralCredits: [], savedOffers: [], activatedOffers: [], readOffers: [],
 };
 
 type Modal = "alerts" | "account" | "install" | "push" | "member" | "receipt" | "checkout-offers" | Offer | Product | null;
@@ -122,7 +122,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     try {
       const current = await marketRequest<MarketSnapshot>(undefined, "", signal);
       if (signal.aborted) return;
-      setSnapshot({ ...current, activatedOffers: current.activatedOffers ?? [] });
+      setSnapshot({ ...current, activatedOffers: current.activatedOffers ?? [], referralCredits: current.referralCredits ?? [] });
       setLoadError("");
     } catch (error) {
       if (!signal.aborted) setLoadError(requestError(error));
@@ -488,7 +488,8 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
               : <section className="page-section"><EmptyState title="Quầy thẻ quà tặng" detail="Đăng nhập bằng tài khoản thu ngân để quét mã của khách."
                   action={<a className="button button-outline" href={member ? "#vi" : signIn} target={member ? undefined : "_top"}>{member ? "Về Ví" : "Đăng nhập"}</a>} /></section>))}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} onRedeem={applyOfferToOrder} />}
-        {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
+        {page === "dang-ky" && <MemberProfilePage key={JSON.stringify([snapshot.member?.id, snapshot.demo, route.selected])} loading={loading} signedIn={!!snapshot.member}
+          demo={snapshot.demo} signIn={signIn} invitationCode={route.selected.slice(0, 32).toUpperCase()} onSaved={refresh} />}
         {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}
         {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} justPlaced={route.selected === placedOrderId} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
         {page === "thanh-toan" && (!cartReady || (loading && !!route.selected) ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : (

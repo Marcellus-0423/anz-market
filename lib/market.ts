@@ -79,6 +79,7 @@ export const formatNumber = new Intl.NumberFormat("vi-VN").format;
 
 export const cardPortal = "https://anzmarket.ugyfelkartya.hu";
 export const REFERRAL_POINTS = 20;
+export const REFERRAL_CODE_PATTERN = /^ANZ-[A-F0-9]{8}$/;
 
 export const pointRewards = [
   { pointsCost: 500, percent: 5 },
@@ -154,9 +155,10 @@ export type CustomerOrder = {
 
 export type MarketSnapshot = {
   demo: boolean;
-  member: { id: string; name: string; phone?: string; email?: string; registered: boolean } | null;
+  member: { id: string; name: string; phone?: string; email?: string; registered: boolean; referralCode: string } | null;
   canManage: boolean;
   points: number;
+  referralCredits: { id: number; points: number; createdAt: string }[];
   orders: CustomerOrder[];
   savedOffers: string[];
   activatedOffers: string[];

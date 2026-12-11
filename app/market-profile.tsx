@@ -10,27 +10,29 @@ type ProfilePageProps = {
   signedIn: boolean;
   demo: boolean;
   signIn: string;
+  invitationCode: string;
   onSaved: () => void;
 };
 
 const birthdayDays = Array.from({ length: 31 }, (_, index) => index + 1);
 
-export function MemberProfilePage({ loading, signedIn, demo, signIn, onSaved }: ProfilePageProps) {
+export function MemberProfilePage({ loading, signedIn, demo, signIn, invitationCode, onSaved }: ProfilePageProps) {
   return (
     <section className="page-section profile-page">
       {loading ? <p className="loading-panel" role="status">Đang kiểm tra đăng nhập…</p> : signedIn ? (
-        <ProfileEditor demo={demo} signIn={signIn} onSaved={onSaved} />
-      ) : <ProfileSignIn signIn={signIn} />}
+        <ProfileEditor demo={demo} signIn={signIn} invitationCode={invitationCode} onSaved={onSaved} />
+      ) : <ProfileSignIn signIn={signIn} invitationCode={invitationCode} />}
     </section>
   );
 }
 
-function ProfileSignIn({ signIn }: { signIn: string }) {
+function ProfileSignIn({ signIn, invitationCode }: Pick<ProfilePageProps, "signIn" | "invitationCode">) {
   return (
     <>
       <div className="section-heading"><h1>Đăng ký thành viên</h1></div>
       <div className="panel profile-entry">
         <p>Đăng nhập bằng ChatGPT để xác thực tài khoản. Sau đó, bạn có thể nhập họ tên, số điện thoại, email và sinh nhật.</p>
+        {invitationCode && <p>Mã giới thiệu <strong>{invitationCode}</strong> sẽ được điền sẵn khi bạn đăng ký.</p>}
         <a className="button button-primary" href={signIn} target="_top"><LogIn size={18} /> Tiếp tục bằng ChatGPT</a>
         <a className="text-button underlined" href="#the-le-tich-diem">Xem thể lệ tích điểm</a>
       </div>
@@ -38,7 +40,7 @@ function ProfileSignIn({ signIn }: { signIn: string }) {
   );
 }
 
-function ProfileEditor({ demo, signIn, onSaved }: Pick<ProfilePageProps, "demo" | "signIn" | "onSaved">) {
+function ProfileEditor({ demo, signIn, invitationCode, onSaved }: Pick<ProfilePageProps, "demo" | "signIn" | "invitationCode" | "onSaved">) {
   const [record, setRecord] = useState<MemberProfileResponse | null>(null);
   const [error, setError] = useState<{ message: string; expired: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -53,7 +55,7 @@ function ProfileEditor({ demo, signIn, onSaved }: Pick<ProfilePageProps, "demo" 
     return () => request.abort();
   }, [attempt]);
 
-  if (error?.expired) return <ProfileSignIn signIn={signIn} />;
+  if (error?.expired) return <ProfileSignIn signIn={signIn} invitationCode={invitationCode} />;
 
   return (
     <>
@@ -64,7 +66,7 @@ function ProfileEditor({ demo, signIn, onSaved }: Pick<ProfilePageProps, "demo" 
         </div>
       </div>
       {demo && <p className="profile-demo">Bản trải nghiệm. Hãy dùng thông tin mẫu khi điền hồ sơ.</p>}
-      {record ? <ProfileForm record={record} demo={demo} signIn={signIn} onSaved={(result) => { setRecord(result); onSaved(); }} /> : error ? (
+      {record ? <ProfileForm record={record} demo={demo} signIn={signIn} invitationCode={invitationCode} onSaved={(result) => { setRecord(result); onSaved(); }} /> : error ? (
         <div className="panel profile-entry">
           <p role="alert">{error.message}</p>
           <button type="button" className="button button-outline" onClick={() => { setError(null); setAttempt((value) => value + 1); }}>Thử lại</button>
@@ -74,8 +76,8 @@ function ProfileEditor({ demo, signIn, onSaved }: Pick<ProfilePageProps, "demo" 
   );
 }
 
-function ProfileForm({ record, demo, signIn, onSaved }: {
-  record: MemberProfileResponse; demo: boolean; signIn: string; onSaved: (result: MemberProfileResponse) => void;
+function ProfileForm({ record, demo, signIn, invitationCode, onSaved }: {
+  record: MemberProfileResponse; demo: boolean; signIn: string; invitationCode: string; onSaved: (result: MemberProfileResponse) => void;
 }) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ type: "saved" | "error" | "expired"; message: string } | null>(null);
@@ -85,6 +87,7 @@ function ProfileForm({ record, demo, signIn, onSaved }: {
     event.preventDefault();
     if (saving) return;
     const data = new FormData(event.currentTarget);
+    const referralCode = String(data.get("referralCode") ?? "").trim();
     const nextProfile: MemberProfile = {
       name: String(data.get("name") ?? ""),
       phone: String(data.get("phone") ?? ""),
@@ -97,10 +100,11 @@ function ProfileForm({ record, demo, signIn, onSaved }: {
     setNotice(null);
     try {
       const saved = await marketRequest<MemberProfileResponse>({
-        action: "save-profile", accountId: record.accountId, demo: record.demo, profile: nextProfile,
+        action: "save-profile", accountId: record.accountId, demo: record.demo, profile: { ...nextProfile, referralCode },
       });
       onSaved(saved);
-      setNotice({ type: "saved", message: registered ? "Đã lưu thay đổi." : "Đã hoàn tất đăng ký thành viên." });
+      const message = registered ? "Đã lưu thay đổi." : "Đã hoàn tất đăng ký thành viên.";
+      setNotice({ type: "saved", message: saved.referralPoints ? `${message} Người giới thiệu đã nhận ${saved.referralPoints} điểm.` : message });
     } catch (error) {
       const expired = error instanceof MarketRequestError && error.status === 401;
       setNotice({ type: expired ? "expired" : "error", message: requestError(error) });
@@ -121,6 +125,10 @@ function ProfileForm({ record, demo, signIn, onSaved }: {
         <label>Email liên hệ <span>(bắt buộc)</span>
           <input type="email" name="email" autoComplete={demo ? "off" : "email"} autoCapitalize="none" spellCheck={false} defaultValue={profile.email} maxLength={254} required />
         </label>
+        {!registered && <label className="full-field">Mã giới thiệu của bạn bè <span>(không bắt buộc)</span>
+          <input name="referralCode" defaultValue={invitationCode} autoComplete="off" autoCapitalize="characters" spellCheck={false}
+            maxLength={32} placeholder="ANZ-1234ABCD" />
+        </label>}
         <fieldset className="profile-birthday full-field" aria-describedby="profile-birthday-help">
           <legend>Sinh nhật <span>(không bắt buộc)</span></legend>
           <p id="profile-birthday-help" className="muted">Chỉ cần chọn ngày và tháng.</p>
@@ -148,6 +156,8 @@ function ProfileForm({ record, demo, signIn, onSaved }: {
       </fieldset>
       <p className="profile-data-note muted">Tên hiển thị trên hồ sơ và thẻ ANZ. Email và số điện thoại dùng để liên hệ khi cần hỗ trợ hồ sơ. <a className="underlined" href="/#the-le-tich-diem" target="_blank" rel="noopener">Dữ liệu thành viên và quyền riêng tư</a></p>
       {notice?.type === "saved" && <p className="profile-saved" role="status"><CircleCheck size={18} aria-hidden="true" /> {notice.message}</p>}
+      {registered && invitationCode && !notice && <p className="muted">Bạn đã là thành viên. Mã giới thiệu chỉ áp dụng khi đăng ký lần đầu.</p>}
+      {registered && <a className="text-button underlined" href="#tich-diem">Xem mã giới thiệu của tôi</a>}
       {notice && notice.type !== "saved" && <p className="field-error" role="alert">{notice.message}</p>}
       {notice?.type === "expired" && <a className="button button-outline" href={signIn} target="_top">Đăng nhập lại</a>}
       <button className="button button-primary profile-submit" type="submit" disabled={saving}>{saving ? "Đang lưu…" : registered ? "Lưu thay đổi" : "Hoàn tất đăng ký"}</button>

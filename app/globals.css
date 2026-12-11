@@ -181,6 +181,16 @@ main:focus { outline: none; }
 .reward-options .button { min-height: 44px; }
 .reward-options svg { color: var(--muted); }
 .rewards-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.rewards-sidebar { display: grid; min-width: 0; gap: 12px; }
+.referral-invite { display: grid; gap: 12px; }
+.referral-invite h2 { display: flex; align-items: center; gap: 8px; }
+.referral-invite > p { line-height: 1.5; }
+.referral-code { display: grid; gap: 4px; padding: 12px 14px; border-radius: 10px; background: var(--soft); color: var(--brand-dark); }
+.referral-code span { font-size: .875rem; }
+.referral-code strong { font-size: 1.25rem; letter-spacing: .06em; user-select: all; }
+.referral-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.referral-actions .button { flex: 1 1 auto; padding-inline: 10px; }
+.referral-invite textarea { width: 100%; padding: 8px; font: inherit; border: 1px solid var(--control-line); border-radius: 8px; }
 .rewards-rules { display: flex; flex-direction: column; gap: 14px; }
 .rewards-rules > div { display: flex; align-items: center; gap: 10px; }
 .rewards-rules p { font-size: .9rem; color: var(--muted); }

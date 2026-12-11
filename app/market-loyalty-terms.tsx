@@ -40,7 +40,7 @@ const terms: Record<Language, {
     redemptionTitle: "Đổi điểm để được giảm giá",
     redemptionIntro: "Bạn có thể dùng điểm đã tích để giảm trực tiếp trên tiền hàng.",
     redemptionLine: (points, percent) => `${formatNumber(points)} điểm = giảm ${percent}% tiền hàng`,
-    trial: `Website đang ở chế độ trải nghiệm. Khi đăng nhập, tài khoản có ${DEMO_POINTS} điểm mẫu ban đầu. Đơn thử, điểm mẫu và ưu đãi thử chỉ dùng trong bản trải nghiệm. Khi website chuyển sang bán thật, số dư được tính riêng từ các đơn thật đủ điều kiện.`,
+    trial: `Website đang ở chế độ trải nghiệm. Khi đăng nhập, tài khoản có ${DEMO_POINTS} điểm mẫu ban đầu. Đơn thử, điểm mẫu và ưu đãi thử chỉ dùng trong bản trải nghiệm. Khi website chuyển sang bán thật, số dư được tính riêng từ đơn hàng và lượt giới thiệu đủ điều kiện trong chương trình chính thức.`,
     operator: "Đơn vị vận hành",
     address: "Trụ sở tại Hungary",
     taxNumber: "Mã số thuế",
@@ -48,7 +48,7 @@ const terms: Record<Language, {
       {
         heading: "Phạm vi và cách tham gia",
         paragraphs: [
-          "Chương trình áp dụng cho đơn đặt qua website ANZ MARKET bằng tài khoản đã đăng nhập qua ChatGPT. ANZ MARKET miễn phí tham gia chương trình. Bạn có thể xem thể lệ và các điều kiện ưu đãi trước khi đăng nhập.",
+          "Chương trình áp dụng cho các đơn hàng và lượt giới thiệu thành viên trên website ANZ MARKET bằng tài khoản đã đăng nhập qua ChatGPT. ANZ MARKET miễn phí tham gia chương trình. Bạn có thể xem thể lệ và các điều kiện ưu đãi trước khi đăng nhập.",
           "Điểm, lịch sử đơn và ưu đãi thành viên gắn với tài khoản đặt hàng. Mã QR trên Thẻ ANZ giúp nhân viên được phân quyền tra cứu tài khoản thành viên. Hãy dùng thẻ của chính mình và giữ mã QR riêng tư.",
         ],
       },
@@ -69,10 +69,15 @@ const terms: Record<Language, {
         links: [{ href: "#uu-dai", label: "Xem các phiếu ưu đãi" }],
       },
       {
-        heading: "Thẻ tại cửa hàng và điểm giới thiệu",
+        heading: "Giới thiệu bạn bè trên web",
         paragraphs: [
-          `Mở ứng dụng thẻ ANZ Csoport trên điện thoại để xem thẻ ảo, số dư tại cửa hàng và mã giới thiệu của bạn. Khi người được mời đăng ký bằng mã đó, người giới thiệu nhận ${REFERRAL_POINTS} điểm trên thẻ ANZ Csoport.`,
+          `Đăng nhập và mở mục Tích điểm để lấy mã giới thiệu riêng hoặc gửi liên kết đăng ký cho bạn bè. Khi một người bạn hoàn tất đăng ký thành viên lần đầu bằng mã của bạn, ANZ MARKET cộng ${REFERRAL_POINTS} điểm vào số dư trên web của bạn. Mỗi tài khoản mới chỉ dùng được một mã của người khác.`,
         ],
+        links: [{ href: "#tich-diem", label: "Xem mã giới thiệu của tôi" }],
+      },
+      {
+        heading: "Thẻ tại cửa hàng",
+        paragraphs: ["Bạn có thể xem thẻ ảo và số dư tại cửa hàng trong ứng dụng thẻ ANZ Csoport."],
         links: [
           { href: cardPortal, label: "Mở ứng dụng thẻ ANZ Csoport" },
           { href: cardPortal + "/uzletek", label: "Địa chỉ và giờ mở cửa" },
@@ -89,7 +94,7 @@ const terms: Record<Language, {
       {
         heading: "Dữ liệu thành viên",
         paragraphs: [
-          "ANZ MARKET dùng thông tin nhận diện tài khoản khi đăng nhập qua ChatGPT, mã thẻ thành viên, dữ liệu đơn hàng và trạng thái ưu đãi để vận hành chương trình, tính điểm và đối chiếu yêu cầu. Thông báo ưu đãi trên điện thoại do bạn bật riêng cho từng thiết bị. Bạn có thể tắt chúng trong phần cài đặt thông báo.",
+          "ANZ MARKET dùng thông tin nhận diện tài khoản khi đăng nhập qua ChatGPT, mã thẻ thành viên, lượt đăng ký bằng mã giới thiệu, dữ liệu đơn hàng và trạng thái ưu đãi để vận hành chương trình, tính điểm và đối chiếu yêu cầu. Thông báo ưu đãi trên điện thoại do bạn bật riêng cho từng thiết bị. Bạn có thể tắt chúng trong phần cài đặt thông báo.",
           "Khi hoàn tất hồ sơ, tên của bạn được dùng trên tài khoản và thẻ ANZ. Email liên hệ và số điện thoại bạn cung cấp dùng để liên hệ khi cần hỗ trợ hồ sơ. Sinh nhật là tùy chọn và chỉ lưu ngày, tháng. Bạn có thể chỉnh sửa thông tin hoặc bỏ ngày và tháng sinh nhật trong mục Thông tin thành viên.",
           "Bạn có thể gửi yêu cầu về dữ liệu cá nhân đến đơn vị vận hành. Theo các điều kiện của GDPR, bạn có thể yêu cầu truy cập, sửa, xóa, hạn chế xử lý, chuyển dữ liệu, phản đối việc xử lý hoặc khiếu nại tới NAIH, cơ quan bảo vệ dữ liệu của Hungary.",
         ],
@@ -121,7 +126,7 @@ const terms: Record<Language, {
     redemptionTitle: "Vásároljon nálunk és spóroljon!",
     redemptionIntro: "Gyűjtött pontjait az alábbi kedvezményekre tudja beváltani:",
     redemptionLine: (points, percent) => `${points} pont = ${percent}% kedvezmény a vásárlás összegéből`,
-    trial: `A weboldal bemutató üzemmódban működik. Bejelentkezés után a fiókban ${DEMO_POINTS} mintapont áll rendelkezésre. A próbarendelések, a mintapontok és a próbakupont érintő kedvezmények kizárólag a bemutató felületen használhatók. Éles értékesítés esetén a jogosító valódi rendelések pontjait külön számítjuk.`,
+    trial: `A weboldal bemutató üzemmódban működik. Bejelentkezés után a fiókban ${DEMO_POINTS} mintapont áll rendelkezésre. A próbarendelések, a mintapontok és a próbakupont érintő kedvezmények kizárólag a bemutató felületen használhatók. Az éles programban a rendelések és az ajánlások pontjait külön egyenlegen tartjuk nyilván.`,
     operator: "A program üzemeltetője",
     address: "Székhely",
     taxNumber: "Adószám",
@@ -129,7 +134,7 @@ const terms: Record<Language, {
       {
         heading: "A program hatálya és a részvétel",
         paragraphs: [
-          "A program az ANZ MARKET weboldalán, ChatGPT-fiókkal bejelentkezve leadott rendelésekre vonatkozik. A programban való részvétel díjmentes. A szabályzat és a kedvezmények feltételei bejelentkezés előtt is megtekinthetők.",
+          "A program az ANZ MARKET weboldalán, ChatGPT-fiókkal bejelentkezve leadott rendelésekre és tagajánlásokra vonatkozik. A programban való részvétel díjmentes. A szabályzat és a kedvezmények feltételei bejelentkezés előtt is megtekinthetők.",
           "A pontok, a rendelési előzmények és a tagi kedvezmények a rendeléshez használt fiókhoz kapcsolódnak. Az ANZ kártya QR-kódjával a jogosult munkatárs megtekintheti a tagsági adatokat. Kérjük, a saját kártyáját használja, és a QR-kódot kezelje bizalmasan.",
         ],
       },
@@ -137,7 +142,7 @@ const terms: Record<Language, {
         heading: "A pontok számítása és jóváírása",
         paragraphs: [
           `A kedvezménnyel csökkentett áruérték minden teljes ${forintsInHungarian.format(POINTS_SPEND)} Ft-ja után 1 pont jár. A pontokat rendelésenként, lefelé kerekítve számítjuk. A szállítási díj nem része a pontszámítás alapjának. Például ${forintsInHungarian.format(exampleAmount)} Ft kedvezmény utáni áruérték ${examplePoints} pontot ér.`,
-          "A pontokat egyszer, a rendelés teljesített állapotba kerülésekor írjuk jóvá. Pont csak teljesített rendelés után jár. A rendelés pontjai a rendelési adatoknál, az egyenleg és az előzmények a pontgyűjtési oldalon tekinthetők meg.",
+          "A vásárlásért járó pontokat egyszer, a rendelés teljesítésekor írjuk jóvá. A rendelés pontjai a rendelési adatoknál, az egyenleg és az előzmények a pontgyűjtési oldalon tekinthetők meg.",
         ],
       },
       {
@@ -150,10 +155,15 @@ const terms: Record<Language, {
         links: [{ href: "#uu-dai", label: "Kuponok megtekintése" }],
       },
       {
-        heading: "Bolti törzsvásárlói kártya és ajánlói pontok",
+        heading: "Ismerősök meghívása a weboldalon",
         paragraphs: [
-          `Az ANZ Csoport mobilalkalmazásában érheti el virtuális kártyáját, bolti pontegyenlegét és saját ajánlókódját. Ha az ajánlott személy ezzel a kóddal regisztrál, Ön ${REFERRAL_POINTS} pontot kap ANZ Csoport kártyájára.`,
+          `Bejelentkezés után a Pontgyűjtés menüpontban találja saját ajánlókódját, és innen küldhet regisztrációs hivatkozást ismerőseinek. Ha egy ismerőse az Ön kódjával fejezi be első tagregisztrációját, ${REFERRAL_POINTS} pontot írunk jóvá az Ön webes egyenlegén. Minden új tag egy másik személy kódját használhatja fel, egyetlen alkalommal.`,
         ],
+        links: [{ href: "#tich-diem", label: "Saját ajánlókód megtekintése" }],
+      },
+      {
+        heading: "Bolti törzsvásárlói kártya",
+        paragraphs: ["Virtuális kártyáját és bolti pontegyenlegét az ANZ Csoport kártyaalkalmazásában tekintheti meg."],
         links: [
           { href: cardPortal, label: "Az ANZ Csoport kártyaalkalmazása" },
           { href: cardPortal + "/uzletek", label: "Üzletek és nyitvatartás" },
@@ -170,7 +180,7 @@ const terms: Record<Language, {
       {
         heading: "Tagsági adatok",
         paragraphs: [
-          "Az ANZ MARKET a bejelentkezéskor kapott fiókazonosító adatokat, a tagsági kódot, a rendelési adatokat és a kedvezmények állapotát a program működtetéséhez, a pontszámításhoz és a megkeresések egyeztetéséhez használja. Az ajánlatokról szóló értesítéseket eszközönként kapcsolhatja be és ki.",
+          "Az ANZ MARKET a bejelentkezéskor kapott fiókazonosító adatokat, a tagsági kódot, az ajánlókóddal történt regisztrációkat, a rendelési adatokat és a kedvezmények állapotát a program működtetéséhez, a pontszámításhoz és a megkeresések egyeztetéséhez használja. Az ajánlatokról szóló értesítéseket eszközönként kapcsolhatja be és ki.",
           "A tagi profil kitöltése után a megadott név a fiókban és az ANZ-kártyán jelenik meg. A megadott e-mail-címet és telefonszámot a profillal kapcsolatos ügyintézés során használjuk. A születésnap megadása önkéntes, csak a napot és a hónapot tároljuk. Az adatok a tagi profilban módosíthatók, a születésnap napja és hónapja törölhető.",
           "Adatvédelmi kérelmével az üzemeltetőhöz fordulhat. A GDPR alkalmazandó feltételei szerint hozzáférést, helyesbítést, törlést, korlátozást és adathordozhatóságot kérhet, tiltakozhat az adatkezelés ellen, illetve panaszt nyújthat be a NAIH-hoz.",
         ],

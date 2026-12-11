@@ -9,6 +9,7 @@ Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điể
 - Mở chuông thông báo rồi chọn **Thông báo trên điện thoại**. Bạn có thể chọn trạng thái đơn hàng, ưu đãi hoặc cả hai. Mỗi thiết bị có nút gửi thử và tắt riêng.
 - Chạm **Thẻ điểm ANZ** ở đầu **Quầy hàng** để mở trang **Tích điểm**. Khi cần quét tại quầy, chạm **Thẻ QR** ở thanh dưới. Có thể chọn **Phóng to mã QR** hoặc đọc mã thẻ bên dưới. Nhân viên có quyền tra cứu có thể mở liên kết từ mã QR, dùng máy quét hoặc nhập mã trong **Tra cứu thẻ thành viên**.
 - Trong **Thẻ QR**, chạm **Xem tích điểm** để xem số dư, tiến độ đổi điểm và lịch sử tích điểm sau khi đăng nhập. Chạm **Lưu ảnh QR** để lưu mã thẻ dùng tại quầy.
+- Trong **Tích điểm → Giới thiệu nhận điểm**, khách đã đăng nhập có mã riêng để sao chép hoặc gửi kèm liên kết đăng ký. Khi bạn bè đăng ký thành viên lần đầu bằng mã đó, người mời nhận 20 điểm vào số dư trên web.
 - Trong **Ưu đãi**, bấm **Dùng mã** để hiện mã QR cho nhân viên quét tại quầy. Mã QR chứa mã phiếu in bên dưới. Để dùng trên web, bấm **Áp vào đơn đặt hàng** hoặc **Chọn mã ưu đãi** khi đặt hàng. Mỗi đơn dùng tối đa một mã đủ điều kiện.
 - Mở một đơn đã hoàn tất trong **Đơn hàng** để xem hoặc in phiếu mua hàng cùng số điểm đã cộng.
 - Trong **Ví**, chọn **Mua thẻ** và đưa mã cho thu ngân. Khi thu ngân xác nhận, thẻ xuất hiện trong Ví với số dư còn lại ở mặt trước. Chạm vào thẻ muốn xem, rồi chạm đúp hoặc chọn **Lật thẻ** để xem mệnh giá ban đầu và ngày mua. Chọn **Thanh toán** để mở mã QR của thẻ đang xem.
@@ -28,6 +29,7 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0003_quiet_lily_hollister.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0004_buckme.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0005_gift_wallet.sql
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0006_member_referrals.sql
 ~~~
 
 4. Chạy npm run dev. Dùng nút đăng nhập để thử tài khoản cục bộ.

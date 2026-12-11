@@ -1,17 +1,18 @@
 import { env, waitUntil } from "cloudflare:workers";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
-import { memberCards, memberProfiles, offerActivity, orders } from "../../../db/schema";
+import { memberCards, memberProfiles, offerActivity, orders, referralCodes, referralCredits } from "../../../db/schema";
 import { notifyOrderStatus } from "../../../lib/market-push";
 import { storeSettings } from "../../../lib/store-settings";
 import { getGiftWallet, giftWalletAction } from "../../../lib/gift-wallet-server";
 import { problem, reply } from "../../../lib/market-response";
 import { getOrCreateMemberCard, memberCardQr, pointsBalance, pointsBalanceQuery } from "../../../lib/member-card";
+import { creditsFor, getReferralCode } from "../../../lib/member-referrals";
 import { walletIssuer } from "../../../lib/wallet/issuer";
 import {
-  cleanCart, formatNumber, getQuote, MEMBER_CODE_PATTERN, nextStatuses, offers,
+  cleanCart, formatNumber, getQuote, MEMBER_CODE_PATTERN, nextStatuses, offers, REFERRAL_CODE_PATTERN, REFERRAL_POINTS,
   type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type OrderStatus,
 } from "../../../lib/market";
 import { BIRTHDAY_MONTH_LENGTHS, validPhone, type MemberProfileResponse } from "../../../lib/member-profile";
@@ -90,7 +91,7 @@ export async function GET(request: Request) {
 
   const snapshot: MarketSnapshot = {
     demo, member: null,
-    canManage, points: 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
+    canManage, points: 0, orders: [], referralCredits: [], savedOffers: [], activatedOffers: [], readOffers: [],
   };
   if (!user) {
     const guest = await guestOrderOwner(request);
@@ -99,18 +100,21 @@ export async function GET(request: Request) {
   }
 
   const db = getDb();
-  const [recent, activity, points, [profile]] = await Promise.all([
+  const [recent, activity, points, [profile], referralCode, credits] = await Promise.all([
     recentOrders(user.userId, demo),
     db.select({ code: offerActivity.code, kind: offerActivity.kind }).from(offerActivity)
       .where(customerOffers(user.userId, demo)),
     pointsBalance(user.userId, demo),
     db.select({ name: memberProfiles.name, phone: memberProfiles.phone, email: memberProfiles.email }).from(memberProfiles).where(customerProfile(user.userId, demo)),
+    getReferralCode(user.userId, demo),
+    db.select({ id: referralCredits.id, points: referralCredits.points, createdAt: referralCredits.createdAt })
+      .from(referralCredits).where(creditsFor(user.userId, demo)).orderBy(desc(referralCredits.createdAt), desc(referralCredits.id)).limit(100),
   ]);
   return reply({
-    ...snapshot, points, orders: recent,
+    ...snapshot, points, orders: recent, referralCredits: credits,
     member: {
       id: user.userId, name: profile?.name ?? user.fullName ?? "Thành viên ANZ", phone: profile?.phone,
-      email: profile?.email ?? (demo ? undefined : user.email), registered: !!profile,
+      email: profile?.email ?? (demo ? undefined : user.email), registered: !!profile, referralCode,
     },
     savedOffers: activity.filter((row) => row.kind === "saved").map((row) => row.code),
     activatedOffers: activity.filter((row) => row.kind === "activated").map((row) => row.code),
@@ -128,6 +132,8 @@ const memberProfileInput = z.object({
   email: z.string().trim().max(254, "Email quá dài.").email("Hãy nhập địa chỉ email hợp lệ."),
   birthdayDay: z.number().int().min(1).max(31).nullable(),
   birthdayMonth: z.number().int().min(1).max(12).nullable(),
+  referralCode: z.string().trim().toUpperCase().refine((code) => !code || REFERRAL_CODE_PATTERN.test(code),
+    "Hãy kiểm tra mã giới thiệu, ví dụ ANZ-1234ABCD.").optional(),
 }).refine(({ birthdayDay, birthdayMonth }) => (
   birthdayDay === null && birthdayMonth === null
   || birthdayDay !== null && birthdayMonth !== null && birthdayDay <= BIRTHDAY_MONTH_LENGTHS[birthdayMonth - 1]
@@ -136,11 +142,37 @@ const memberProfileInput = z.object({
 async function saveMemberProfile(input: unknown, customerId: string, demo: boolean) {
   const parsed = memberProfileInput.safeParse(input);
   if (!parsed.success) return problem(parsed.error.issues[0]?.message ?? "Hãy kiểm tra thông tin thành viên.");
-  const profile = parsed.data;
-  await getDb().insert(memberProfiles).values({ ...profile, customerId, demo }).onConflictDoUpdate({
-    target: [memberProfiles.customerId, memberProfiles.demo], set: profile,
-  });
-  return reply({ profile, registered: true, accountId: customerId, demo } satisfies MemberProfileResponse);
+  const { referralCode, ...profile } = parsed.data;
+  const db = getDb();
+  const insertProfile = db.insert(memberProfiles).values({ ...profile, customerId, demo });
+  const saved = (value: typeof profile, referralPoints?: number) => reply({
+    profile: value, registered: true, accountId: customerId, demo, referralPoints,
+  } satisfies MemberProfileResponse);
+  if (!referralCode) {
+    await insertProfile.onConflictDoUpdate({ target: [memberProfiles.customerId, memberProfiles.demo], set: profile });
+    return saved(profile);
+  }
+
+  const matchingCode = and(eq(referralCodes.code, referralCode), eq(referralCodes.demo, demo));
+  const [inviter] = await db.select({ id: referralCodes.customerId }).from(referralCodes).where(matchingCode);
+  if (!inviter) return problem("Không tìm thấy mã giới thiệu. Hãy kiểm tra lại mã của bạn bè.");
+  if (inviter.id === customerId) return problem("Bạn chỉ có thể đăng ký bằng mã giới thiệu của người khác.");
+
+  // Claim the first registration and create its profile in one D1 transaction.
+  // A retry with the same inviter returns the saved profile without crediting again.
+  const [, , [registered]] = await db.batch([
+    db.insert(referralCredits).select(db.select({
+      id: sql<number>`null`.as("id"), inviteeId: sql<string>`${customerId}`.as("invitee_id"), referrerId: referralCodes.customerId,
+      demo: referralCodes.demo, points: sql<number>`${REFERRAL_POINTS}`.as("points"), createdAt: sql<string>`${new Date().toISOString()}`.as("created_at"),
+    }).from(referralCodes).where(and(matchingCode, notExists(
+      db.select({ id: memberProfiles.customerId }).from(memberProfiles).where(customerProfile(customerId, demo)),
+    )))).onConflictDoNothing(),
+    insertProfile.onConflictDoNothing(),
+    db.select({ profile: profileFields, points: referralCredits.points }).from(memberProfiles).innerJoin(referralCredits, and(
+      eq(referralCredits.inviteeId, memberProfiles.customerId), eq(referralCredits.demo, memberProfiles.demo),
+    )).where(and(customerProfile(customerId, demo), eq(referralCredits.referrerId, inviter.id))),
+  ]);
+  return registered ? saved(registered.profile, registered.points) : problem("Mã giới thiệu chỉ áp dụng khi đăng ký thành viên lần đầu.", 409);
 }
 
 function contactFor(rawContact: unknown, delivery: Delivery): Contact {

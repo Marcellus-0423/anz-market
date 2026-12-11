@@ -72,6 +72,27 @@ export const memberProfiles = sqliteTable("member_profiles", {
   birthdayMonth: integer("birthday_month"),
 }, (table) => [primaryKey({ columns: [table.customerId, table.demo] })]);
 
+export const referralCodes = sqliteTable("referral_codes", {
+  customerId: text("customer_id").notNull(),
+  demo: integer("demo", { mode: "boolean" }).notNull(),
+  code: text("code").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.customerId, table.demo] }),
+  uniqueIndex("referral_code_unique").on(table.code),
+]);
+
+export const referralCredits = sqliteTable("referral_credits", {
+  id: integer("id").primaryKey(),
+  inviteeId: text("invitee_id").notNull(),
+  referrerId: text("referrer_id").notNull(),
+  demo: integer("demo", { mode: "boolean" }).notNull(),
+  points: integer("points").notNull(),
+  createdAt: text("created_at").notNull(),
+}, (table) => [
+  uniqueIndex("referral_once_per_member").on(table.inviteeId, table.demo),
+  index("referrals_by_referrer").on(table.referrerId, table.demo, table.createdAt),
+]);
+
 export const buckMeBudgets = sqliteTable("buckme_budgets", {
   customerId: text("customer_id").notNull(),
   demo: integer("demo", { mode: "boolean" }).notNull(),

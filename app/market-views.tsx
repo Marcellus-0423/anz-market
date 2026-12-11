@@ -7,11 +7,12 @@ import {
 import { QRCodeSVG } from "qrcode.react";
 import { useState, type ReactNode } from "react";
 import {
-  cardPortal, DEMO_POINTS, formatDate, formatMoney, formatNumber, hasFreshProduce, nextPointReward, offers, orderStatus, pointRewards, POINTS_SPEND, produceOffer, REFERRAL_POINTS,
+  DEMO_POINTS, formatDate, formatMoney, formatNumber, hasFreshProduce, nextPointReward, offers, orderStatus, pointRewards, POINTS_SPEND, produceOffer,
   type CustomerOrder, type MarketSnapshot, type Offer,
 } from "../lib/market";
 import { Catalog, type ProductActions } from "./market-catalog";
 import { MemberOverview } from "./market-member";
+import { ReferralInvite } from "./market-referral";
 import { EmptyState, Totals } from "./market-ui";
 
 type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer) => void; onUse: (offer: Offer) => void; pending: string };
@@ -214,15 +215,18 @@ export function Rewards({ snapshot, loading, signIn, onMember, onRedeem }: { sna
   const { member, demo, points, orders } = snapshot;
   const showPoints = !loading && !!member;
   const transactions = showPoints ? orders.flatMap((order) => {
-    const entries: { id: string; label: string; at: string; amount: number }[] = [];
+    const entries: { id: string; label: string; at: string; amount: number; href?: string }[] = [];
+    const href = "#don-hang/" + order.id;
     const spent = order.quote.pointsRedeemed ?? 0;
     if (spent) {
-      entries.push({ id: order.id, label: "Đổi điểm", at: order.createdAt, amount: -spent });
-      if (order.status === "cancelled") entries.push({ id: order.id, label: "Hoàn điểm", at: order.updatedAt, amount: spent });
+      entries.push({ id: order.id, href, label: "Đổi điểm", at: order.createdAt, amount: -spent });
+      if (order.status === "cancelled") entries.push({ id: order.id, href, label: "Hoàn điểm", at: order.updatedAt, amount: spent });
     }
-    if (order.pointsEarned) entries.push({ id: order.id, label: "Tích điểm", at: order.updatedAt, amount: order.pointsEarned });
+    if (order.pointsEarned) entries.push({ id: order.id, href, label: "Tích điểm", at: order.updatedAt, amount: order.pointsEarned });
     return entries;
-  }).sort((a, b) => b.at.localeCompare(a.at)) : [];
+  }).concat(snapshot.referralCredits.map((credit) => ({
+    id: "referral-" + credit.id, label: "Giới thiệu thành viên", at: credit.createdAt, amount: credit.points,
+  }))).sort((a, b) => b.at.localeCompare(a.at)) : [];
 
   return (
     <section className="page-section rewards-page">
@@ -232,24 +236,26 @@ export function Rewards({ snapshot, loading, signIn, onMember, onRedeem }: { sna
       </div>
       <div className="rewards-grid">
         <RewardsProgressCard points={showPoints ? points : undefined} demo={demo} loading={loading} signIn={signIn} onMember={onMember} onRedeem={onRedeem} />
-        <article className="panel rewards-rules">
-          <h2>Cách tích điểm</h2>
-          <div><span className="feature-icon"><Coins size={21} /></span><p><strong>{formatMoney(POINTS_SPEND)} tiền hàng = 1 điểm</strong><br />Điểm tính trên tiền hàng sau giảm giá.</p></div>
-          <div><span className="feature-icon"><Package size={20} /></span><p><strong>Cộng điểm khi đơn hoàn tất</strong><br />Xem trạng thái từng đơn trong mục Đơn hàng.</p></div>
-          <div><span className="feature-icon"><UserRoundPlus size={20} /></span><p><strong>Giới thiệu bạn, nhận {REFERRAL_POINTS} điểm</strong><br />Chia sẻ mã trong ứng dụng thẻ ANZ Csoport. Bạn nhận điểm trên thẻ khi người được mời đăng ký bằng mã đó. <a className="underlined" href={cardPortal} target="_blank" rel="noopener noreferrer">Mở ứng dụng thẻ</a></p></div>
-        </article>
+        <div className="rewards-sidebar">
+          <ReferralInvite key={member?.referralCode} code={member?.referralCode} loading={loading} signIn={signIn} />
+          <article className="panel rewards-rules">
+            <h2>Tích điểm mua hàng</h2>
+            <div><span className="feature-icon"><Coins size={21} /></span><p><strong>{formatMoney(POINTS_SPEND)} tiền hàng = 1 điểm</strong><br />Điểm tính trên tiền hàng sau giảm giá.</p></div>
+            <div><span className="feature-icon"><Package size={20} /></span><p><strong>Cộng điểm khi đơn hoàn tất</strong><br />Xem trạng thái từng đơn trong mục Đơn hàng.</p></div>
+          </article>
+        </div>
       </div>
       {showPoints && (
         <article className="panel history-panel">
           <div className="section-heading"><h2>Hoạt động gần đây</h2><a className="text-button underlined" href="#don-hang">Xem đơn hàng</a></div>
           {demo || transactions.length > 0 ? (
             <ul className="history-list">
-              {transactions.map(({ id, label, at, amount }) => (
-                <li key={id + label}><span className="feature-icon"><BadgeCheck size={19} /></span><div><a href={"#don-hang/" + id}>{label} · {id}</a><small>{formatDate(at)}</small></div><strong>{amount > 0 ? "+" : "−"}{formatNumber(Math.abs(amount))} điểm</strong></li>
+              {transactions.map(({ id, label, at, amount, href }) => (
+                <li key={id + label}><span className="feature-icon"><BadgeCheck size={19} /></span><div>{href ? <a href={href}>{label} · {id}</a> : <b>{label}</b>}<small>{formatDate(at)}</small></div><strong>{amount > 0 ? "+" : "−"}{formatNumber(Math.abs(amount))} điểm</strong></li>
               ))}
               {demo && <li><span className="feature-icon"><Star size={19} /></span><div><b>Điểm có sẵn để trải nghiệm</b><small>Dữ liệu mẫu</small></div><strong>+{formatNumber(DEMO_POINTS)} điểm</strong></li>}
             </ul>
-          ) : <p className="muted">Bạn sẽ thấy điểm tích lũy khi đơn hàng đầu tiên hoàn tất.</p>}
+          ) : <p className="muted">Điểm từ đơn hoàn tất và từ những lần giới thiệu thành công sẽ xuất hiện ở đây.</p>}
         </article>
       )}
     </section>
