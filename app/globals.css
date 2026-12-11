@@ -156,120 +156,30 @@ main:focus { outline: none; }
   letter-spacing: -.055em;
   overflow-wrap: anywhere;
 }
-.rewards-level {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  gap: 7px;
-  min-height: 40px;
-  padding: 5px 12px;
-  border: 1px solid rgb(255 224 112 / 46%);
-  border-radius: 12px;
-  color: #ffe478;
-  background: #194e42;
-  font-size: .875rem;
-  font-weight: 800;
-}
-.rewards-track {
-  --marker-size: 2rem;
-  --milestone-width: 2.75rem;
-  --progress-height: .625rem;
-  position: relative;
-  margin-top: 20px;
-}
-.rewards-track progress {
-  position: absolute;
-  top: calc((var(--marker-size) - var(--progress-height)) / 2);
-  inset-inline-start: calc(var(--milestone-width) / 2);
+.rewards-meter {
+  display: block;
   appearance: none;
-  width: calc(100% - var(--milestone-width));
-  height: var(--progress-height);
+  width: 100%;
+  height: .625rem;
+  margin-top: 16px;
+  overflow: hidden;
   border: 0;
   border-radius: 20px;
   background: #5d8b7b;
-  color: var(--accent);
+  color: #ffe478;
 }
-.rewards-track progress::-webkit-progress-bar { border-radius: 20px; background: #5d8b7b; }
-.rewards-track progress::-webkit-progress-value { border-radius: 20px; background: linear-gradient(90deg, #ffc851, #ffe779); }
-.rewards-track progress::-moz-progress-bar { border-radius: 20px; background: linear-gradient(90deg, #ffc851, #ffe779); }
-.rewards-milestones {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rewards-milestones li {
-  display: grid;
-  justify-items: center;
-  width: var(--milestone-width);
-  gap: 6px;
-  color: #e5f4e9;
-  font-size: .875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.rewards-marker {
-  display: grid;
-  width: var(--marker-size);
-  height: var(--marker-size);
-  place-items: center;
-  border: 2px solid #a6cbb9;
-  border-radius: 50%;
-  color: #e5f4e9;
-  background: var(--fern);
-}
-.rewards-marker > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.rewards-milestones [data-reached="true"] .rewards-marker { color: #192d53; border-color: #ffe478; background: #ffe478; }
-.rewards-milestones [aria-current="step"] .rewards-marker { outline: 2px solid #ffe478; outline-offset: 3px; }
-.rewards-milestones [aria-current="step"] .rewards-milestone-value { color: #ffe478; }
-.rewards-status {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 9px 14px;
-  margin-top: 10px;
-  line-height: 1.45;
-}
+.rewards-meter::-webkit-progress-bar { background: #5d8b7b; }
+.rewards-meter::-webkit-progress-value { background: #ffe478; }
+.rewards-meter::-moz-progress-bar { background: #ffe478; }
+.rewards-status { margin-top: 10px; line-height: 1.45; }
 .rewards-status strong { color: #ffe478; }
-.rewards-status > span {
-  color: #e5f4e9;
-  font-size: .875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.rewards-card-details { padding: clamp(12px, 3vw, 20px); }
-.rewards-prize {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 7px 11px;
-  padding: 11px;
-  border-radius: 12px;
-  background: #fff2d6;
-}
-.rewards-prize-icon {
-  display: grid;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border-radius: 10px;
-  color: #5c4600;
-  background: #ffea86;
-}
-.rewards-prize h3 { font-size: 1rem; font-weight: 800; text-wrap: initial; }
-.rewards-prize p { margin-top: 3px; color: var(--muted); font-size: .875rem; line-height: 1.4; }
-.rewards-prize-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--brand-dark);
-  font-size: .875rem;
-  font-weight: 700;
-}
-.rewards-prize[data-unlocked="true"] { background: #e9f6ec; }
-.rewards-prize[data-unlocked="true"] .rewards-prize-state { color: #215b36; }
+.rewards-card-details { padding: clamp(15px, 3vw, 22px); }
+.rewards-card-details h3 { font-size: 1.125rem; }
+.reward-options { margin-top: 6px; list-style: none; }
+.reward-options li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 48px; padding-block: 4px; border-bottom: 1px solid var(--line); }
+.reward-options strong { color: var(--brand-dark); }
+.reward-options .button { min-height: 44px; }
+.reward-options svg { color: var(--muted); }
 .rewards-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .rewards-rules { display: flex; flex-direction: column; gap: 14px; }
 .rewards-rules > div { display: flex; align-items: center; gap: 10px; }
@@ -279,15 +189,8 @@ main:focus { outline: none; }
   .rewards-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .rewards-actions > .button { flex: 1 1 0; padding-inline: 8px; }
 }
-@media (max-width: 470px) {
-  .rewards-prize { grid-template-columns: auto minmax(0, 1fr); }
-  .rewards-prize-icon { grid-row: span 2; }
-  .rewards-prize-state { grid-column: 2; }
-}
 @media (forced-colors: active) {
-  .rewards-track progress { appearance: auto; }
-  .rewards-level, .rewards-marker { border-color: CanvasText; }
-  .rewards-milestones [aria-current="step"] .rewards-marker { outline-color: Highlight; }
+  .rewards-meter { appearance: auto; }
 }
 .history-panel { margin-top: 17px; }
 .history-list { list-style: none; }
@@ -308,6 +211,7 @@ main:focus { outline: none; }
 .loyalty-terms-content { padding: clamp(14px, 4vw, 28px); overflow-wrap: anywhere; }
 .loyalty-terms-content section + section { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
 .loyalty-terms-content section p { margin-top: 9px; }
+.loyalty-terms-tiers { display: grid; gap: 6px; padding-inline-start: 20px; margin-top: 12px; font-weight: 700; }
 .loyalty-terms-operator { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 4px 14px; margin-top: 9px; }
 .loyalty-terms-operator dt { color: var(--muted); }
 .loyalty-terms-links { display: grid; gap: 4px; padding-inline-start: 20px; margin-top: 9px; }

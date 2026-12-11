@@ -1,12 +1,17 @@
-import { and, eq, sum } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { memberCards, orders } from "../db/schema";
 import { DEMO_POINTS } from "./market";
 
+export function pointsBalanceQuery(customerId: string, demo: boolean) {
+  const net = sql`${orders.pointsEarned} - coalesce(json_extract(${orders.quote}, '$.pointsRedeemed'), 0)`;
+  return getDb().select({ points: sql<number>`${demo ? DEMO_POINTS : 0} + coalesce(sum(${net}), 0)` })
+    .from(orders).where(and(eq(orders.customerId, customerId), eq(orders.demo, demo), ne(orders.status, "cancelled")));
+}
+
 export async function pointsBalance(customerId: string, demo: boolean) {
-  const [total] = await getDb().select({ points: sum(orders.pointsEarned) }).from(orders)
-    .where(and(eq(orders.customerId, customerId), eq(orders.demo, demo)));
-  return Number(total?.points ?? 0) + (demo ? DEMO_POINTS : 0);
+  const [balance] = await pointsBalanceQuery(customerId, demo);
+  return balance.points;
 }
 
 export function memberCardQr(origin: string, code: string) {

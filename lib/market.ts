@@ -69,23 +69,38 @@ export const hasFreshProduce = products.some((product) => product.category === "
 const productsById = new Map(products.map((product) => [product.id, product]));
 
 export const POINTS_SPEND = 100;
-export const POINTS_GOAL = 300;
 export const DEMO_POINTS = 240;
 export const DELIVERY_FEE = 1290;
 export const FREE_DELIVERY_MINIMUM = 12000;
 export const MAX_QUANTITY = 50;
 export const MEMBER_CODE_PATTERN = /^ANZ-(?:[A-F0-9]{4}-){2}[A-F0-9]{4}$/;
 
-export const memberOffer = {
-  code: "ANZ500", title: "Tặng 500 Ft cho thành viên", label: "Ưu đãi thành viên", description: "Từ 3.500 Ft tiền hàng khi đạt 300 điểm.", value: "−500 Ft", minimum: 3500, discount: 500, color: "sage", icon: "gift", image: "/market/offers/qua-thanh-vien.webp",
-} as const;
+export const formatNumber = new Intl.NumberFormat("vi-VN").format;
+
+export const cardPortal = "https://anzmarket.ugyfelkartya.hu";
+export const REFERRAL_POINTS = 20;
+
+export const pointRewards = [
+  { pointsCost: 500, percent: 5 },
+  { pointsCost: 1500, percent: 10 },
+  { pointsCost: 2500, percent: 15 },
+].map(({ pointsCost, percent }) => ({
+  pointsCost, percent, code: `DIEM${pointsCost}`, value: `−${percent}%`,
+  title: `Đổi ${formatNumber(pointsCost)} điểm giảm ${percent}%`, label: `Đổi ${formatNumber(pointsCost)} điểm`,
+  description: `Dùng ${formatNumber(pointsCost)} điểm để giảm ${percent}% tiền hàng khi đặt trên web.`,
+  color: "sage", icon: "gift", image: "/market/offers/qua-thanh-vien.webp",
+} as const));
+
+export function nextPointReward(points: number) {
+  return pointRewards.find(({ pointsCost }) => pointsCost > points) ?? pointRewards[pointRewards.length - 1];
+}
 
 export const produceOffer = { code: "TUOI10", title: "Giảm 10% rau củ & trái cây", label: "Rau củ & trái cây", description: "Từ 2.500 Ft rau củ và trái cây.", value: "−10%", minimum: 2500, color: "lime", icon: "leaf", image: "/market/offers/rau-cu.webp" } as const;
 
 const configuredOffers = [
   produceOffer,
   { code: "FREESHIP", title: "Miễn phí giao hàng", label: "Phí giao tận nơi", description: "Đơn giao tận nơi từ 8.000 Ft tiền hàng.", value: "0 Ft", minimum: 8000, color: "peach", icon: "truck", image: "/market/offers/giao-hang.webp" },
-  memberOffer,
+  ...pointRewards,
 ] as const;
 
 export type Offer = typeof configuredOffers[number];
@@ -121,6 +136,8 @@ export type Quote = {
   deliveryFee: number;
   total: number;
   points: number;
+  // Orders placed before point redemption have no debit in their saved quote.
+  pointsRedeemed?: number;
   code: string;
   offerError: string;
 };
@@ -167,8 +184,6 @@ export function orderStatus(order: CustomerOrder) {
   return statusNames[order.status];
 }
 
-export const formatNumber = new Intl.NumberFormat("vi-VN").format;
-
 export function formatMoney(amount: number) {
   return formatNumber(amount) + "\u00a0Ft";
 }
@@ -208,7 +223,7 @@ export function cleanCart(value: unknown): Cart {
   }));
 }
 
-export function getQuote(cart: Cart, delivery: Delivery, rawCode: string, balance: number): Quote {
+export function getQuote(cart: Cart, delivery: Delivery, rawCode: string, balance?: number): Quote {
   let produceSubtotal = 0;
   const lines = Object.entries(cart).flatMap(([id, quantity]) => {
     const product = productsById.get(id);
@@ -220,6 +235,7 @@ export function getQuote(cart: Cart, delivery: Delivery, rawCode: string, balanc
   const subtotal = lines.reduce((total, line) => total + line.price * line.quantity, 0);
   let deliveryFee = delivery === "delivery" && subtotal < FREE_DELIVERY_MINIMUM ? DELIVERY_FEE : 0;
   let discount = 0;
+  let pointsRedeemed = 0;
   let offerError = "";
   const code = rawCode.trim().toUpperCase();
   const offer = offers.find((item) => item.code === code);
@@ -231,16 +247,20 @@ export function getQuote(cart: Cart, delivery: Delivery, rawCode: string, balanc
     if (delivery !== "delivery") offerError = "Mã này áp dụng khi giao tận nơi.";
     else if (subtotal < offer.minimum) offerError = "Cần từ 8.000 Ft tiền hàng để dùng mã này.";
     else deliveryFee = 0;
-  } else if (offer?.code === "ANZ500") {
-    if (balance < POINTS_GOAL) offerError = "Cần đạt 300 điểm để dùng mã thành viên.";
-    else if (subtotal < offer.minimum) offerError = "Cần từ 3.500 Ft tiền hàng để dùng mã này.";
-    else discount = offer.discount;
+  } else if (offer && "pointsCost" in offer) {
+    if (balance !== undefined && balance < offer.pointsCost) {
+      offerError = `Cần ${formatNumber(offer.pointsCost)} điểm để giảm ${offer.percent}% tiền hàng.`;
+    } else {
+      discount = Math.floor(subtotal * offer.percent / 100);
+      if (discount > 0) pointsRedeemed = offer.pointsCost;
+      else offerError = "Tiền hàng chưa đủ để làm tròn mức giảm thành 1 Ft.";
+    }
   } else if (code) {
     offerError = "Mã ưu đãi không hợp lệ.";
   }
 
   return {
     lines, subtotal, discount, deliveryFee, total: subtotal - discount + deliveryFee,
-    points: Math.floor((subtotal - discount) / POINTS_SPEND), code: offerError ? "" : code, offerError,
+    points: Math.floor((subtotal - discount) / POINTS_SPEND), pointsRedeemed, code: offerError ? "" : code, offerError,
   };
 }

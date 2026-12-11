@@ -3,7 +3,7 @@
 import { CreditCard, LogIn, Maximize, Minimize, Printer, QrCode, ReceiptText, Star, Ticket, UserRoundPlus } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState, type FormEvent } from "react";
-import { formatDate, formatMoney, formatNumber, MEMBER_CODE_PATTERN, offers, type CustomerOrder, type MarketSnapshot } from "../lib/market";
+import { cardPortal, formatDate, formatMoney, formatNumber, MEMBER_CODE_PATTERN, offers, type CustomerOrder, type MarketSnapshot } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
 import { PointsProgress, Totals } from "./market-ui";
 import { MemberWallet, type MemberCardData } from "./member-wallet";
@@ -77,6 +77,7 @@ export function MemberSheet({ snapshot, loading, loadError, onRetry, signIn, onC
       </section>
       <nav className="member-sheet-links" aria-label="Tiện ích thành viên">
         <a href="#tich-diem" onClick={onClose}><Star size={19} aria-hidden="true" /> {member ? "Tích điểm" : "Cách tích điểm"}</a>
+        <a href={cardPortal} target="_blank" rel="noopener noreferrer"><CreditCard size={19} aria-hidden="true" /> Thẻ tại cửa hàng ANZ Csoport</a>
         <a href="#uu-dai" onClick={onClose}><Ticket size={19} aria-hidden="true" /> Phiếu ưu đãi</a>
         {member && <a href="#don-hang" onClick={onClose}><ReceiptText size={19} aria-hidden="true" /> Đơn hàng</a>}
       </nav>

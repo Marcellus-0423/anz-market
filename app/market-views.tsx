@@ -2,12 +2,12 @@
 
 import {
   BadgeCheck, Bell, Bookmark, Check, ChevronRight, CircleCheck, ClipboardList, Coins, FileText,
-  Gift, Leaf, LockKeyhole, LogIn, Package, QrCode, ReceiptText, ShoppingBag, Star, Store, Ticket, Trophy, Truck, UserRoundPlus,
+  Gift, Leaf, LockKeyhole, LogIn, Package, QrCode, ReceiptText, ShoppingBag, Star, Store, Ticket, Truck, UserRoundPlus,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useState, type ReactNode } from "react";
 import {
-  DEMO_POINTS, formatDate, formatMoney, formatNumber, hasFreshProduce, memberOffer, offers, orderStatus, POINTS_GOAL, POINTS_SPEND, produceOffer,
+  cardPortal, DEMO_POINTS, formatDate, formatMoney, formatNumber, hasFreshProduce, nextPointReward, offers, orderStatus, pointRewards, POINTS_SPEND, produceOffer, REFERRAL_POINTS,
   type CustomerOrder, type MarketSnapshot, type Offer,
 } from "../lib/market";
 import { Catalog, type ProductActions } from "./market-catalog";
@@ -63,7 +63,8 @@ export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, 
 function CouponCard({ offer, snapshot, onActivate, onSave, onUse, pending, compact = false }: { offer: Offer; snapshot: MarketSnapshot; compact?: boolean } & OfferActions) {
   const active = snapshot.activatedOffers.includes(offer.code);
   const saved = snapshot.savedOffers.includes(offer.code);
-  const locked = offer.code === "ANZ500" && (!snapshot.member || snapshot.points < POINTS_GOAL);
+  const isReward = "pointsCost" in offer;
+  const locked = isReward && (!snapshot.member || snapshot.points < offer.pointsCost);
 
   return (
     <article className={"loyalty-coupon offer-" + offer.color + (compact ? " coupon-compact" : "")}>
@@ -78,10 +79,10 @@ function CouponCard({ offer, snapshot, onActivate, onSave, onUse, pending, compa
           <span className="coupon-code"><Ticket size={14} />{offer.code}</span>
           <button type="button" className="icon-button coupon-save" aria-label={(saved ? "Bỏ lưu " : "Lưu ") + offer.code} aria-pressed={saved} disabled={pending === offer.code} onClick={() => onSave(offer)}><Bookmark size={18} fill={saved ? "currentColor" : "none"} /></button>
         </div>}
-        {locked ? <a className="button button-outline coupon-activate" href="#tich-diem"><LockKeyhole size={15} /> Mở khóa bằng điểm</a> : (
+        {locked ? <a className="button button-outline coupon-activate" href="#tich-diem"><LockKeyhole size={15} /> Xem mốc đổi điểm</a> : (
           <>
-            <button type="button" className="button button-primary coupon-use" aria-haspopup="dialog" onClick={() => onUse(offer)}>
-              <QrCode size={18} aria-hidden="true" /> Dùng mã
+            <button type="button" className="button button-primary coupon-use" aria-haspopup={isReward ? undefined : "dialog"} onClick={() => onUse(offer)}>
+              {isReward ? <><ShoppingBag size={18} aria-hidden="true" /> Dùng cho đơn web</> : <><QrCode size={18} aria-hidden="true" /> Dùng mã</>}
             </button>
             <button type="button" className="text-button underlined coupon-activate" aria-pressed={active}
               aria-label={(active ? "Tắt phiếu " : "Kích hoạt ") + offer.code}
@@ -126,7 +127,7 @@ export function Offers({ snapshot, ...actions }: { snapshot: MarketSnapshot } & 
     <section className="page-section">
       <div className="section-heading offers-heading">
         <div className="market-banner"><h1>Phiếu ưu đãi</h1></div>
-        <p>Chọn “Dùng mã” để mở mã quét tại quầy. Khi mua trên web, bạn có thể chọn một mã cho đơn hàng.</p>
+        <p>Chọn “Dùng mã” để mở mã quét tại quầy. Khi đặt trên web, bạn có thể dùng một phiếu ưu đãi hoặc đổi điểm giảm tiền hàng.</p>
       </div>
       <div className="category-bar" aria-label="Lọc ưu đãi">
         {filters.map(({ id, label, icon: Icon }) => (
@@ -142,90 +143,53 @@ export function Offers({ snapshot, ...actions }: { snapshot: MarketSnapshot } & 
   );
 }
 
-const rewardLevels = [0, Math.round(POINTS_GOAL / 3), Math.round(2 * POINTS_GOAL / 3), POINTS_GOAL];
-
-function RewardsProgressCard({ points, demo, loading, signIn, onMember }: {
+function RewardsProgressCard({ points, demo, loading, signIn, onMember, onRedeem }: {
   points: number | undefined;
   demo: boolean;
   loading: boolean;
   signIn: string;
   onMember: () => void;
+  onRedeem: (offer: Offer) => void;
 }) {
   const showBalance = points !== undefined;
-  const progress = Math.min(points ?? 0, POINTS_GOAL);
-  const level = showBalance ? rewardLevels.filter((threshold) => progress >= threshold).length : 0;
-  const nextThreshold = rewardLevels[level];
-  const offerUnlocked = progress === POINTS_GOAL;
-  const offerStatus = offerUnlocked
-    ? "Đã mở khóa"
-    : showBalance && nextThreshold < POINTS_GOAL
-      ? "Còn " + formatNumber(POINTS_GOAL - progress) + " điểm"
-      : "Mốc " + formatNumber(POINTS_GOAL) + " điểm";
+  const next = nextPointReward(points ?? 0);
 
   return (
     <article className="rewards-card" aria-labelledby="rewards-balance">
       <div className="rewards-progress">
         <div className="rewards-balance">
           <div>
-            <h2 id="rewards-balance">{showBalance ? "Điểm của bạn" : "Mốc mở khóa ưu đãi"}</h2>
+            <h2 id="rewards-balance">{showBalance ? "Điểm của bạn trên web" : "Mức đổi điểm đầu tiên"}</h2>
             <p className="rewards-number">
-              <strong>{formatNumber(points ?? POINTS_GOAL)}</strong>
+              <strong>{formatNumber(points ?? pointRewards[0].pointsCost)}</strong>
               <span>{demo && showBalance ? "điểm mẫu" : "điểm"}</span>
             </p>
           </div>
-          <span className="rewards-level" aria-hidden={!showBalance}>
-            <Trophy size={21} aria-hidden="true" />
-            {showBalance && <>Cấp {level}</>}
-          </span>
         </div>
-
-        <div className="rewards-track">
-          <progress
-            value={progress}
-            max={POINTS_GOAL}
-            aria-hidden={!showBalance}
-            aria-label="Tiến độ mở khóa ưu đãi"
-            aria-valuetext={formatNumber(progress) + " trên " + formatNumber(POINTS_GOAL) + " điểm"}
-          />
-          <ol className="rewards-milestones" role="list" aria-label="Các cấp tích điểm">
-            {rewardLevels.map((threshold, index) => {
-              const reached = index < level;
-              return (
-                <li key={threshold} role="listitem" data-reached={reached} aria-current={index + 1 === level ? "step" : undefined}>
-                  <span className="rewards-marker" aria-hidden="true">
-                    {threshold === POINTS_GOAL ? <Gift size={17} /> : reached ? <Check size={17} /> : <span />}
-                  </span>
-                  <span className="visually-hidden">Cấp {index + 1}, </span>
-                  <span className="rewards-milestone-value">{formatNumber(threshold)}</span>
-                  <span className="visually-hidden"> điểm{reached ? ", đã đạt" : ""}</span>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-
+        {showBalance && <progress className="rewards-meter" value={Math.min(points, next.pointsCost)} max={next.pointsCost}
+          aria-label={`Tiến độ đổi mức giảm ${next.percent}%`}
+          aria-valuetext={`${formatNumber(points)} điểm, mốc ${formatNumber(next.pointsCost)} điểm`} />}
         <div className="rewards-status">
           <p role="status">
-            {loading ? "Đang kiểm tra đăng nhập…" : !showBalance ? "Đăng nhập để xem tiến độ của bạn." : offerUnlocked
-              ? "Bạn đã đạt cấp cao nhất!"
-              : <>Còn <strong>{formatNumber(nextThreshold - progress)} điểm</strong> để lên cấp {level + 1}.</>}
+            {loading ? "Đang kiểm tra đăng nhập…" : !showBalance ? "Đăng nhập để xem số dư và đổi điểm." : points >= next.pointsCost
+              ? <>Bạn đủ điểm để chọn cả ba mức giảm.</>
+              : <>Còn <strong>{formatNumber(next.pointsCost - points)} điểm</strong> để đổi mức giảm {next.percent}%.</>}
           </p>
-          {showBalance && <span aria-hidden="true">{Math.floor(100 * progress / POINTS_GOAL)}%</span>}
         </div>
       </div>
 
       <div className="rewards-card-details">
-        <div className="rewards-prize" data-unlocked={offerUnlocked}>
-          <span className="rewards-prize-icon"><Ticket size={22} aria-hidden="true" /></span>
-          <div>
-            <h3>Phiếu giảm {formatMoney(memberOffer.discount)}</h3>
-            <p>{memberOffer.code} · Đơn từ {formatMoney(memberOffer.minimum)}</p>
-          </div>
-          <span className="rewards-prize-state">
-            {offerUnlocked ? <Check size={15} aria-hidden="true" /> : <LockKeyhole size={15} aria-hidden="true" />}
-            {offerStatus}
-          </span>
-        </div>
+        <h3>Đổi điểm giảm tiền hàng</h3>
+        <ul className="reward-options">
+          {pointRewards.map((reward) => (
+            <li key={reward.code}>
+              <span><strong>Giảm {reward.percent}%</strong> · {formatNumber(reward.pointsCost)} điểm</span>
+              {showBalance && (points >= reward.pointsCost
+                ? <button type="button" className="button button-outline" aria-label={reward.title} onClick={() => onRedeem(reward)}>Dùng điểm</button>
+                : <LockKeyhole size={18} aria-label="Chưa đủ điểm" role="img" />)}
+            </li>
+          ))}
+        </ul>
         {!loading && (
           <div className="rewards-actions">
             {!showBalance ? (
@@ -246,11 +210,19 @@ function RewardsProgressCard({ points, demo, loading, signIn, onMember }: {
   );
 }
 
-export function Rewards({ snapshot, loading, signIn, onMember }: { snapshot: MarketSnapshot; loading: boolean; signIn: string; onMember: () => void }) {
+export function Rewards({ snapshot, loading, signIn, onMember, onRedeem }: { snapshot: MarketSnapshot; loading: boolean; signIn: string; onMember: () => void; onRedeem: (offer: Offer) => void }) {
   const { member, demo, points, orders } = snapshot;
   const showPoints = !loading && !!member;
-  const transactions = showPoints ? orders.filter((order) => order.status === "completed" && order.pointsEarned > 0)
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) : [];
+  const transactions = showPoints ? orders.flatMap((order) => {
+    const entries: { id: string; label: string; at: string; amount: number }[] = [];
+    const spent = order.quote.pointsRedeemed ?? 0;
+    if (spent) {
+      entries.push({ id: order.id, label: "Đổi điểm", at: order.createdAt, amount: -spent });
+      if (order.status === "cancelled") entries.push({ id: order.id, label: "Hoàn điểm", at: order.updatedAt, amount: spent });
+    }
+    if (order.pointsEarned) entries.push({ id: order.id, label: "Tích điểm", at: order.updatedAt, amount: order.pointsEarned });
+    return entries;
+  }).sort((a, b) => b.at.localeCompare(a.at)) : [];
 
   return (
     <section className="page-section rewards-page">
@@ -259,11 +231,12 @@ export function Rewards({ snapshot, loading, signIn, onMember }: { snapshot: Mar
         <a className="button button-outline" href="#the-le-tich-diem"><FileText size={17} aria-hidden="true" /> Xem thể lệ</a>
       </div>
       <div className="rewards-grid">
-        <RewardsProgressCard points={showPoints ? points : undefined} demo={demo} loading={loading} signIn={signIn} onMember={onMember} />
+        <RewardsProgressCard points={showPoints ? points : undefined} demo={demo} loading={loading} signIn={signIn} onMember={onMember} onRedeem={onRedeem} />
         <article className="panel rewards-rules">
           <h2>Cách tích điểm</h2>
           <div><span className="feature-icon"><Coins size={21} /></span><p><strong>{formatMoney(POINTS_SPEND)} tiền hàng = 1 điểm</strong><br />Điểm tính trên tiền hàng sau giảm giá.</p></div>
           <div><span className="feature-icon"><Package size={20} /></span><p><strong>Cộng điểm khi đơn hoàn tất</strong><br />Xem trạng thái từng đơn trong mục Đơn hàng.</p></div>
+          <div><span className="feature-icon"><UserRoundPlus size={20} /></span><p><strong>Giới thiệu bạn, nhận {REFERRAL_POINTS} điểm</strong><br />Chia sẻ mã trong ứng dụng thẻ ANZ Csoport. Bạn nhận điểm trên thẻ khi người được mời đăng ký bằng mã đó. <a className="underlined" href={cardPortal} target="_blank" rel="noopener noreferrer">Mở ứng dụng thẻ</a></p></div>
         </article>
       </div>
       {showPoints && (
@@ -271,8 +244,8 @@ export function Rewards({ snapshot, loading, signIn, onMember }: { snapshot: Mar
           <div className="section-heading"><h2>Hoạt động gần đây</h2><a className="text-button underlined" href="#don-hang">Xem đơn hàng</a></div>
           {demo || transactions.length > 0 ? (
             <ul className="history-list">
-              {transactions.map((order) => (
-                <li key={order.id}><span className="feature-icon"><BadgeCheck size={19} /></span><div><a href={"#don-hang/" + order.id}>Đơn hàng {order.id}</a><small>{formatDate(order.updatedAt)}</small></div><strong>+{formatNumber(order.pointsEarned)} điểm</strong></li>
+              {transactions.map(({ id, label, at, amount }) => (
+                <li key={id + label}><span className="feature-icon"><BadgeCheck size={19} /></span><div><a href={"#don-hang/" + id}>{label} · {id}</a><small>{formatDate(at)}</small></div><strong>{amount > 0 ? "+" : "−"}{formatNumber(Math.abs(amount))} điểm</strong></li>
               ))}
               {demo && <li><span className="feature-icon"><Star size={19} /></span><div><b>Điểm có sẵn để trải nghiệm</b><small>Dữ liệu mẫu</small></div><strong>+{formatNumber(DEMO_POINTS)} điểm</strong></li>}
             </ul>
@@ -321,6 +294,7 @@ export function Orders({ snapshot, selected, justPlaced, loading, onAccount, onC
                 {order.quote.lines.map((line) => <li key={line.id}><span>{line.quantity} × {line.name}</span><b>{formatMoney(line.price * line.quantity)}</b></li>)}
               </ul>
               <Totals quote={order.quote} />
+              {order.status === "cancelled" && !!order.quote.pointsRedeemed && <div className="points-note"><CircleCheck size={19} /> Đã hoàn {formatNumber(order.quote.pointsRedeemed)} điểm vào tài khoản.</div>}
               {order.status === "completed" && <div className="points-note"><CircleCheck size={19} /> Đã cộng {order.pointsEarned} điểm vào tài khoản.</div>}
               {order.status === "completed" && <button className="button button-primary" type="button" onClick={onReceipt}><ReceiptText size={17} /> Xem phiếu mua hàng</button>}
               {order.status !== "completed" && order.status !== "cancelled" && <div className="points-note"><Star size={19} /> Nhận {order.quote.points} điểm khi đơn hoàn tất.</div>}

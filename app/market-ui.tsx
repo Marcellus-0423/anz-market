@@ -2,7 +2,7 @@
 
 import { Check, Minus, Plus, Search, ShoppingBag, ShoppingBasket, X } from "lucide-react";
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { formatMoney, formatNumber, formatProductSize, formatProductUnitPrice, MAX_QUANTITY, POINTS_GOAL, type Product, type Quote } from "../lib/market";
+import { formatMoney, formatNumber, formatProductSize, formatProductUnitPrice, MAX_QUANTITY, nextPointReward, type Product, type Quote } from "../lib/market";
 
 export function Brand({ footer = false }: { footer?: boolean }) {
   return (
@@ -72,11 +72,12 @@ export function Quantity({ name, value, onChange, onFirstAdd }: {
 }
 
 export function PointsProgress({ points, compact = false }: { points: number; compact?: boolean }) {
-  const remaining = Math.max(0, POINTS_GOAL - points);
+  const { pointsCost, percent } = nextPointReward(points);
+  const remaining = Math.max(0, pointsCost - points);
   return (
     <div className={"points-progress" + (compact ? " points-progress-compact" : "")}>
-      <progress value={Math.min(points, POINTS_GOAL)} max={POINTS_GOAL} aria-label="Tiến độ mở khóa ưu đãi thành viên" />
-      <span>{remaining ? <>Còn <strong>{formatNumber(remaining)} điểm</strong> để mở khóa ưu đãi</> : <><Check size={15} /> Đã mở khóa ưu đãi thành viên</>}</span>
+      <progress value={Math.min(points, pointsCost)} max={pointsCost} aria-label={`Tiến độ đổi mức giảm ${percent}%`} />
+      <span>{remaining ? <>Còn <strong>{formatNumber(remaining)} điểm</strong> để đổi mức giảm {percent}%</> : <><Check size={15} /> Đủ điểm đổi mức giảm {percent}%</>}</span>
     </div>
   );
 }
@@ -130,7 +131,7 @@ export function Totals({ quote, showDelivery = true }: { quote: Quote; showDeliv
   return (
     <dl className="totals">
       <div><dt>Tạm tính</dt><dd>{formatMoney(quote.subtotal)}</dd></div>
-      {quote.discount > 0 && <div className="discount-total"><dt>Giảm giá</dt><dd>−{formatMoney(quote.discount)}</dd></div>}
+      {quote.discount > 0 && <div className="discount-total"><dt>{quote.pointsRedeemed ? `Đổi ${formatNumber(quote.pointsRedeemed)} điểm` : "Giảm giá"}</dt><dd>−{formatMoney(quote.discount)}</dd></div>}
       {showDelivery && <div><dt>Phí giao hàng</dt><dd>{quote.deliveryFee ? formatMoney(quote.deliveryFee) : "Miễn phí"}</dd></div>}
       <div className="grand-total"><dt>Tổng cộng</dt><dd>{formatMoney(quote.total)}</dd></div>
     </dl>

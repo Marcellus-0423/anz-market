@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DEMO_POINTS, formatMoney, memberOffer, POINTS_GOAL, POINTS_SPEND } from "../lib/market";
+import { cardPortal, DEMO_POINTS, formatMoney, formatNumber, pointRewards, POINTS_SPEND, REFERRAL_POINTS } from "../lib/market";
 
 type Language = "vi" | "hu";
 type TermsLink = { href: string; label: string };
@@ -24,6 +24,9 @@ const terms: Record<Language, {
   title: string;
   back: string;
   updated: string;
+  redemptionTitle: string;
+  redemptionIntro: string;
+  redemptionLine: (points: number, percent: number) => string;
   trial: string;
   operator: string;
   address: string;
@@ -33,7 +36,10 @@ const terms: Record<Language, {
   vi: {
     title: "Thể lệ chương trình tích điểm",
     back: "Về trang Tích điểm",
-    updated: "Cập nhật ngày 10/12/2026",
+    updated: "Cập nhật ngày 11/12/2026",
+    redemptionTitle: "Đổi điểm để được giảm giá",
+    redemptionIntro: "Bạn có thể dùng điểm đã tích để giảm trực tiếp trên tiền hàng.",
+    redemptionLine: (points, percent) => `${formatNumber(points)} điểm = giảm ${percent}% tiền hàng`,
     trial: `Website đang ở chế độ trải nghiệm. Khi đăng nhập, tài khoản có ${DEMO_POINTS} điểm mẫu ban đầu. Đơn thử, điểm mẫu và ưu đãi thử chỉ dùng trong bản trải nghiệm. Khi website chuyển sang bán thật, số dư được tính riêng từ các đơn thật đủ điều kiện.`,
     operator: "Đơn vị vận hành",
     address: "Trụ sở tại Hungary",
@@ -54,18 +60,29 @@ const terms: Record<Language, {
         ],
       },
       {
-        heading: "Điều kiện dùng ưu đãi thành viên",
+        heading: "Cách đổi điểm khi đặt hàng trên web",
         paragraphs: [
-          `Khi có ít nhất ${POINTS_GOAL} điểm, bạn có thể dùng mã ${memberOffer.code} để giảm ${formatMoney(memberOffer.discount)} cho đơn có tiền hàng từ ${formatMoney(memberOffer.minimum)} trước khi áp dụng mã, tính riêng tiền hàng và phí giao hàng. Mốc điểm là điều kiện mở khóa. Hệ thống giữ nguyên số điểm đã tích khi bạn dùng mã.`,
-          "Mỗi đơn dùng tối đa một mã. Trong mục Ưu đãi, chọn “Dùng mã” để mở mã QR cho nhân viên quét tại quầy. Để dùng phiếu trên web, bấm “Áp vào đơn đặt hàng” hoặc chọn hay nhập mã ở bước đặt hàng. Mức giảm và tổng tiền được hiển thị trước khi bạn xác nhận đơn.",
+          "Trong mục Tích điểm hoặc khi đặt hàng, chọn một mức đổi phù hợp với số dư của bạn. Mỗi đơn dùng một mức đổi điểm hoặc một mã ưu đãi. Phần trăm giảm tính trên tiền hàng, trước khi cộng phí giao hàng.",
+          "Bạn sẽ thấy số điểm cần dùng, số tiền được giảm và tổng thanh toán trước khi xác nhận. Website trừ điểm khi đặt đơn thành công và hoàn lại điểm đã dùng nếu đơn bị hủy.",
           "Hãy kiểm tra điều kiện riêng, thời hạn nếu có và phạm vi của từng phiếu trong mục Ưu đãi.",
         ],
         links: [{ href: "#uu-dai", label: "Xem các phiếu ưu đãi" }],
       },
       {
+        heading: "Thẻ tại cửa hàng và điểm giới thiệu",
+        paragraphs: [
+          `Mở ứng dụng thẻ ANZ Csoport trên điện thoại để xem thẻ ảo, số dư tại cửa hàng và mã giới thiệu của bạn. Khi người được mời đăng ký bằng mã đó, người giới thiệu nhận ${REFERRAL_POINTS} điểm trên thẻ ANZ Csoport.`,
+        ],
+        links: [
+          { href: cardPortal, label: "Mở ứng dụng thẻ ANZ Csoport" },
+          { href: cardPortal + "/uzletek", label: "Địa chỉ và giờ mở cửa" },
+          { href: cardPortal + "/szabalyzat", label: "Thể lệ thẻ tại cửa hàng" },
+        ],
+      },
+      {
         heading: "Hiệu lực và điều chỉnh điểm",
         paragraphs: [
-          "Điểm chỉ dùng để mở khóa ưu đãi trên tài khoản đã tích điểm. Số dư được lưu theo tài khoản và hiện chưa có thời hạn hết điểm cố định.",
+          "Điểm của đơn web được lưu trên tài khoản đã đặt hàng. Bạn có thể kiểm tra số điểm đã tích, đã đổi và được hoàn trong mục Tích điểm.",
           "Nếu điểm hiển thị sai hoặc đơn mua thật được hoàn tiền hay điều chỉnh, bạn có thể yêu cầu đối chiếu theo số tiền hàng còn đủ điều kiện. Quyền hủy, đổi trả, hoàn tiền và các quyền bắt buộc khác của người tiêu dùng được thực hiện theo quy định áp dụng cho giao dịch.",
         ],
       },
@@ -100,7 +117,10 @@ const terms: Record<Language, {
   hu: {
     title: "A pontgyűjtő program szabályzata",
     back: "Vissza a pontgyűjtéshez",
-    updated: "Frissítve 2026. december 10-én",
+    updated: "Frissítve 2026. december 11-én",
+    redemptionTitle: "Vásároljon nálunk és spóroljon!",
+    redemptionIntro: "Gyűjtött pontjait az alábbi kedvezményekre tudja beváltani:",
+    redemptionLine: (points, percent) => `${points} pont = ${percent}% kedvezmény a vásárlás összegéből`,
     trial: `A weboldal bemutató üzemmódban működik. Bejelentkezés után a fiókban ${DEMO_POINTS} mintapont áll rendelkezésre. A próbarendelések, a mintapontok és a próbakupont érintő kedvezmények kizárólag a bemutató felületen használhatók. Éles értékesítés esetén a jogosító valódi rendelések pontjait külön számítjuk.`,
     operator: "A program üzemeltetője",
     address: "Székhely",
@@ -121,18 +141,29 @@ const terms: Record<Language, {
         ],
       },
       {
-        heading: "A tagi kedvezmény igénybevétele",
+        heading: "Pontbeváltás online rendelésnél",
         paragraphs: [
-          `Legalább ${POINTS_GOAL} ponttal a ${memberOffer.code} kód ${forintsInHungarian.format(memberOffer.discount)} Ft kedvezményt ad, ha a kód alkalmazása előtti áruérték eléri a ${forintsInHungarian.format(memberOffer.minimum)} Ft-ot. A szállítási díj az értékhatárba nem számít bele. A pontküszöb a kedvezmény feltétele, a kód alkalmazásakor a pontszám nem csökken.`,
-          "Rendelésenként legfeljebb egy kód használható fel. A Kedvezmények menüpontban a „Dùng mã” gomb megjeleníti a pénztárnál beolvasható QR-kódot. Online rendeléshez nyomja meg az „Áp vào đơn đặt hàng” gombot, vagy rendeléskor válasszon kupont a listából, illetve írja be a kódot. A kedvezmény és a végösszeg a jóváhagyás előtt látható.",
+          "A Pontgyűjtés menüpontban vagy a rendelés során válassza ki az egyenlegéből elérhető kedvezményt. Rendelésenként egy pontkedvezmény vagy egy kupon használható fel. A százalékos kedvezményt az áruértékből vonjuk le, a szállítási díj hozzáadása előtt.",
+          "A megerősítés előtt láthatja a beváltandó pontokat, a kedvezményt és a fizetendő végösszeget. A pontokat a sikeres rendeléskor vonjuk le. A rendelés törlésekor a beváltott pontokat visszaírjuk a webes egyenlegére.",
           "A kuponok egyedi feltételei, esetleges lejárata és felhasználási köre a Kedvezmények menüpontban található.",
         ],
         links: [{ href: "#uu-dai", label: "Kuponok megtekintése" }],
       },
       {
+        heading: "Bolti törzsvásárlói kártya és ajánlói pontok",
+        paragraphs: [
+          `Az ANZ Csoport mobilalkalmazásában érheti el virtuális kártyáját, bolti pontegyenlegét és saját ajánlókódját. Ha az ajánlott személy ezzel a kóddal regisztrál, Ön ${REFERRAL_POINTS} pontot kap ANZ Csoport kártyájára.`,
+        ],
+        links: [
+          { href: cardPortal, label: "Az ANZ Csoport kártyaalkalmazása" },
+          { href: cardPortal + "/uzletek", label: "Üzletek és nyitvatartás" },
+          { href: cardPortal + "/szabalyzat", label: "Bolti kártyaszabályzat" },
+        ],
+      },
+      {
         heading: "A pontok érvényessége és helyesbítése",
         paragraphs: [
-          "A pontok kizárólag a pontot gyűjtő fiókban, kedvezmények feloldására használhatók. A pontegyenleg a fiókhoz tartozik, és jelenleg nincs rögzített lejárati ideje.",
+          "Az online rendelések pontjait a rendeléshez használt fiókban tartjuk nyilván. A jóváírt, beváltott és visszatérített pontokat a Pontgyűjtés menüpontban tekintheti meg.",
           "Téves pontjóváírás, illetve éles rendelés visszatérítése vagy módosítása esetén a fennmaradó, pontgyűjtésre jogosító áruérték alapján kérhető egyeztetés. Az elállásra, cserére, visszatérítésre és egyéb kötelező fogyasztói jogokra a vásárlásra vonatkozó szabályok irányadók.",
         ],
       },
@@ -180,10 +211,17 @@ export function LoyaltyTerms({ demo }: { demo: boolean }) {
         </div>
       </div>
       <header className="section-heading loyalty-terms-header">
-        <div><h1 id="loyalty-terms-title">{copy.title}</h1><p><time dateTime="2026-12-04">{copy.updated}</time></p></div>
+        <div><h1 id="loyalty-terms-title">{copy.title}</h1><p><time dateTime="2026-12-11">{copy.updated}</time></p></div>
       </header>
       {demo && <p className="loyalty-terms-notice">{copy.trial}</p>}
       <div className="panel loyalty-terms-content">
+        <section>
+          <h2>{copy.redemptionTitle}</h2>
+          <p>{copy.redemptionIntro}</p>
+          <ul className="loyalty-terms-tiers">{pointRewards.map(({ pointsCost, percent }) =>
+            <li key={pointsCost}>{copy.redemptionLine(pointsCost, percent)}</li>
+          )}</ul>
+        </section>
         <section>
           <h2>{copy.operator}</h2>
           <p><strong>{operator.name}</strong></p>
@@ -196,7 +234,9 @@ export function LoyaltyTerms({ demo }: { demo: boolean }) {
           <section key={heading}>
             <h2>{heading}</h2>
             {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-            {links && <ul className="loyalty-terms-links">{links.map(({ href, label }) => <li key={href}><a href={href}>{label}</a></li>)}</ul>}
+            {links && <ul className="loyalty-terms-links">{links.map(({ href, label }) => (
+              <li key={href}><a href={href} target={href.startsWith("#") ? undefined : "_blank"} rel="noopener noreferrer">{label}</a></li>
+            ))}</ul>}
           </section>
         ))}
       </div>

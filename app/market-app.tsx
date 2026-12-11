@@ -324,12 +324,12 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     setFormError("");
     try {
       const requestId = createOrderKey(cart, values.delivery, values.expectedCode);
-      const { order } = await marketRequest<{ order: CustomerOrder }>({ action: "order", cart, ...values, requestId });
+      const { order, points } = await marketRequest<{ order: CustomerOrder; points: number }>({ action: "order", cart, ...values, requestId });
       try {
         sessionStorage.removeItem("anz-market-checkout-request");
         sessionStorage.removeItem(checkoutContactKey);
       } catch { /* The placed order is already saved. */ }
-      setSnapshot((current) => ({ ...current, orders: [order, ...current.orders.filter(({ id }) => id !== order.id)] }));
+      setSnapshot((current) => ({ ...current, points, orders: [order, ...current.orders.filter(({ id }) => id !== order.id)] }));
       setCart({});
       setCode("");
       setPreferredDelivery(null);
@@ -382,7 +382,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const offerActions = {
     onActivate: (offer: Offer) => void changeOffer(offer, true),
     onSave: (offer: Offer) => void changeOffer(offer, false),
-    onUse: setModal,
+    onUse: (offer: Offer) => "pointsCost" in offer ? applyOfferToOrder(offer) : setModal(offer),
     pending,
   };
   const page = route.page;
@@ -472,7 +472,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
               ? <GiftCounter key={JSON.stringify([member.id, snapshot.demo, route.selected])} accountId={member.id} demo={snapshot.demo} initialCode={route.selected} />
               : <section className="page-section"><EmptyState title="Quầy thẻ quà tặng" detail="Đăng nhập bằng tài khoản thu ngân để quét mã của khách."
                   action={<a className="button button-outline" href={member ? "#vi" : signIn} target={member ? undefined : "_top"}>{member ? "Về Ví" : "Đăng nhập"}</a>} /></section>))}
-        {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} />}
+        {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} onRedeem={applyOfferToOrder} />}
         {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
         {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}
         {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} justPlaced={route.selected === placedOrderId} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
