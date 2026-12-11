@@ -91,11 +91,11 @@ export function GiftCardDeck({ cards, accountId, refreshWallet, busy, onPay }: {
     </p>
     <p className="gift-deck-hint" id={hintId}>{cards.length > 1 ? "Chạm để chọn thẻ. Chạm đúp để lật." : "Chạm đúp vào thẻ để lật."}</p>
     <div className="gift-deck-actions">
-      <button type="button" className="button button-outline" aria-pressed={back} onClick={() => show(currentId, !back)}>
-        <FlipHorizontal2 size={18} aria-hidden="true" /> {back ? "Xem mặt trước" : "Lật thẻ xem mã vạch"}
+      <button type="button" className={back ? "button button-outline" : "button button-primary"} aria-pressed={back} onClick={() => show(currentId, !back)}>
+        <FlipHorizontal2 size={18} aria-hidden="true" /> {back ? "Mặt trước" : "Xem mã vạch"}
       </button>
-      {current.balance > 0 && onPay && <button className="button button-primary" type="button"
-        disabled={busy} onClick={() => onPay(current)}><QrCode size={18} aria-hidden="true" /> Thanh toán bằng QR</button>}
+      {current.balance > 0 && onPay && <button className="button button-outline" type="button"
+        disabled={busy} onClick={() => onPay(current)}><QrCode size={18} aria-hidden="true" /> Mã QR</button>}
     </div>
   </div>;
 }

@@ -10,15 +10,32 @@ import { giftRequest, useGiftScanStatus } from "./gift-scan";
 function BarcodeImage({ code, label }: { code: string; label: string }) {
   const digits = giftBarcodeDigits(code);
   const draw = useCallback((svg: SVGSVGElement | null) => {
-    if (svg && digits) JsBarcode(svg, digits, {
+    if (!svg || !svg.parentElement || !digits) return;
+    JsBarcode(svg, digits, {
       format: "CODE128C", width: 1, height: 48, displayValue: false,
       background: "#ffffff", lineColor: "#000000", margin: 0, marginLeft: 12, marginRight: 12,
     });
+    const frame = svg.parentElement;
+    const modules = svg.viewBox.baseVal.width;
+    // Keep every narrow bar the same number of screen pixels, including after rotation.
+    const fit = () => {
+      const density = window.devicePixelRatio || 1;
+      const pixelsPerModule = Math.floor(frame.clientWidth * density / modules);
+      svg.style.width = pixelsPerModule > 0 ? (pixelsPerModule * modules / density) + "px" : "100%";
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(frame);
+    window.addEventListener("resize", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
   }, [digits]);
 
   if (!digits) return <span>Nhập mã {code} tại quầy.</span>;
   return <>
-    <svg ref={draw} className="gift-barcode-image" role="img" aria-label={label} />
+    <span className="gift-barcode-frame"><svg ref={draw} className="gift-barcode-image" role="img" aria-label={label} /></span>
     <span className="gift-barcode-digits" aria-label={"Mã số " + digits}>{digits.match(/.{1,4}/g)?.join(" ")}</span>
   </>;
 }

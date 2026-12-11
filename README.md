@@ -12,7 +12,7 @@ Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điể
 - Trong **Tích điểm → Giới thiệu nhận điểm**, khách đã đăng nhập có mã riêng để sao chép hoặc gửi kèm liên kết đăng ký. Khi bạn bè đăng ký thành viên lần đầu bằng mã đó, người mời nhận 20 điểm vào số dư trên web.
 - Trong **Ưu đãi**, bấm **Dùng mã** để hiện mã QR cho nhân viên quét tại quầy. Mã QR chứa mã phiếu in bên dưới. Để dùng trên web, bấm **Áp vào đơn đặt hàng** hoặc **Chọn mã ưu đãi** khi đặt hàng. Mỗi đơn dùng tối đa một mã đủ điều kiện.
 - Mở một đơn đã hoàn tất trong **Đơn hàng** để xem hoặc in phiếu mua hàng cùng số điểm đã cộng.
-- Trong **Ví**, chọn **Mua thẻ** và đưa mã cho thu ngân. Khi thu ngân xác nhận, thẻ xuất hiện trong Ví. Mặt trước hiển thị mệnh giá gốc. Số dư còn lại nằm ở dòng nhỏ ngay dưới thẻ đang chọn. Chạm đúp vào thẻ hoặc chọn **Lật thẻ xem mã vạch** để thu ngân quét mặt sau. Thu ngân cũng có thể nhập dãy số dưới mã vạch. Chọn **Thanh toán bằng QR** khi dùng camera điện thoại tại quầy.
+- Trong **Ví**, chọn **Mua thẻ** và đưa mã cho thu ngân. Khi thu ngân xác nhận, thẻ xuất hiện trong Ví. Mặt trước hiển thị mệnh giá gốc. Số dư còn lại nằm ở dòng nhỏ ngay dưới thẻ đang chọn. Chạm đúp vào thẻ hoặc chọn **Xem mã vạch** để thu ngân quét mặt sau. Thu ngân cũng có thể nhập dãy số dưới mã vạch. Chọn **Mã QR** khi dùng camera điện thoại tại quầy.
 
 ## Chạy trên máy
 

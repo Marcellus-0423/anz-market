@@ -59,7 +59,8 @@
   text-align: center; color: var(--brand-dark); background: #fff;
 }
 .gift-pass-back strong { font: 600 clamp(1rem, 3vw, 1.25rem)/1.25 var(--font-display); }
-.gift-barcode-image { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
+.gift-barcode-frame { display: block; width: 100%; }
+.gift-barcode-image { display: block; max-width: 100%; height: auto; margin-inline: auto; shape-rendering: crispEdges; }
 .gift-barcode-digits { font: 600 clamp(.75rem, 2.8vw, .95rem)/1.4 ui-monospace, monospace; color: var(--ink); }
 .gift-pass-back small { font-size: .8125rem; color: var(--muted); }
 .gift-pass-back button { pointer-events: auto; min-height: 44px; }
