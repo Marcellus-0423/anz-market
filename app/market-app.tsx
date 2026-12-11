@@ -9,9 +9,10 @@ import {
   type Cart, type CheckoutValues, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderContact, type OrderStatus, type Product,
 } from "../lib/market";
 import { formatDeliveryAddress } from "../lib/checkout-contact";
+import { checkoutDraftKey, saveRecipient } from "../lib/checkout-storage";
 import { useProductFavorites } from "../hooks/use-product-favorites";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
-import { Checkout, checkoutContactKey } from "./market-checkout";
+import { Checkout } from "./market-checkout";
 import { CheckoutOfferPicker } from "./market-checkout-offers";
 import { LoyaltyTerms } from "./market-loyalty-terms";
 import { MemberLookup, MemberSheet, PurchaseReceipt } from "./market-member";
@@ -47,6 +48,7 @@ const routes = [...navigation.map(([id]) => id), "dang-ky", "the-le-tich-diem", 
 const cartKey = "anz-market-cart-v1";
 const offerKey = "anz-market-offer";
 const deliveryKey = "anz-market-delivery";
+const checkoutRequestKey = "anz-market-checkout-request";
 const accountReturnParam = "tai-khoan";
 const initialSnapshot: MarketSnapshot = {
   demo: true, member: null, canManage: false, points: 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
@@ -60,18 +62,22 @@ function readRoute() {
   return { page: routes.includes(page) ? page : "trang-chu", selected };
 }
 
+let pendingOrderRequest: { signature: string; requestId: string } | null = null;
+
 function createOrderKey(cart: Cart, delivery: Delivery, code: string) {
   const signature = JSON.stringify([cart, delivery, code]);
-  const key = "anz-market-checkout-request";
-  const requestId = crypto.randomUUID();
+  if (pendingOrderRequest?.signature === signature) return pendingOrderRequest.requestId;
   try {
-    const previous = JSON.parse(sessionStorage.getItem(key) ?? "null");
-    if (previous?.signature === signature && typeof previous.requestId === "string") return previous.requestId;
-    sessionStorage.setItem(key, JSON.stringify({ signature, requestId }));
-  } catch {
-    // The order can still be submitted when the browser restricts storage.
-  }
-  return requestId;
+    const previous = JSON.parse(sessionStorage.getItem(checkoutRequestKey) ?? "null");
+    if (previous?.signature === signature && typeof previous.requestId === "string") {
+      pendingOrderRequest = { signature, requestId: previous.requestId };
+      return pendingOrderRequest.requestId;
+    }
+  } catch { /* Start a request when there is no readable session draft. */ }
+  pendingOrderRequest = { signature, requestId: crypto.randomUUID() };
+  try { sessionStorage.setItem(checkoutRequestKey, JSON.stringify(pendingOrderRequest)); }
+  catch { /* Keep the same request ID for retries in the open page. */ }
+  return pendingOrderRequest.requestId;
 }
 
 export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
@@ -328,10 +334,15 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     setFormError("");
     try {
       const requestId = createOrderKey(cart, values.delivery, values.expectedCode);
-      const { order, points } = await marketRequest<{ order: CustomerOrder; points: number }>({ action: "order", cart, ...values, requestId });
+      const accountId = snapshot.member?.id ?? null;
+      const { order, contact, points } = await marketRequest<{ order: CustomerOrder; contact: OrderContact; points: number }>({
+        action: "order", cart, ...values, requestId, accountId, demo: snapshot.demo,
+      });
+      saveRecipient(accountId, snapshot.demo, contact, order.delivery);
+      pendingOrderRequest = null;
       try {
-        sessionStorage.removeItem("anz-market-checkout-request");
-        sessionStorage.removeItem(checkoutContactKey);
+        sessionStorage.removeItem(checkoutRequestKey);
+        sessionStorage.removeItem(checkoutDraftKey);
       } catch { /* The placed order is already saved. */ }
       setSnapshot((current) => ({ ...current, points, orders: [order, ...current.orders.filter(({ id }) => id !== order.id)] }));
       setCart({});
@@ -479,12 +490,12 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} signIn={signIn} onMember={openMember} onRedeem={applyOfferToOrder} />}
         {page === "dang-ky" && <MemberProfilePage key={`${snapshot.member?.id ?? "guest"}-${snapshot.demo}`} loading={loading} signedIn={!!snapshot.member} demo={snapshot.demo} signIn={signIn} onSaved={refresh} />}
         {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}
-        {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} justPlaced={route.selected === placedOrderId} onAccount={account} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
+        {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} justPlaced={route.selected === placedOrderId} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
         {page === "thanh-toan" && (!cartReady || (loading && !!route.selected) ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : (
           <Checkout key={JSON.stringify([snapshot.member?.id, snapshot.demo])} path={routeHash} snapshot={snapshot} cart={cart} selectedCode={code}
             onChooseCode={() => setModal("checkout-offers")} onRemoveCode={() => selectCheckoutCode("")}
             delivery={checkoutDelivery} onDelivery={setPreferredDelivery} onQuantity={updateQuantity}
-            signIn={signIn} onOrder={placeOrder} pending={pending === "checkout"} error={formError} />
+            onOrder={placeOrder} pending={pending === "checkout"} error={formError} />
         ))}
         {page === "quan-ly" && (loading
           ? <p role="status" className="loading-panel">Đang kiểm tra tài khoản…</p>
@@ -563,7 +574,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
                 {showInstall && <button type="button" className="dialog-row account-row" onClick={openInstall}><Download size={20} /><b>Thêm vào màn hình chính</b><ChevronRight size={17} /></button>}
                 {snapshot.canManage && <a className="dialog-row" href="#quan-ly" onClick={() => setModal(null)}><Store size={20} /><b>Quản lý đơn hàng</b><ChevronRight size={17} /></a>}
                 <a className="button button-outline account-button" href={signOut} target="_top" onClick={(event) => {
-                  try { sessionStorage.removeItem(checkoutContactKey); } catch { /* Storage is optional. */ }
+                  try { sessionStorage.removeItem(checkoutDraftKey); } catch { /* Storage is optional. */ }
                   if (!push.enabled || window.self !== window.top) return;
                   event.preventDefault();
                   void push.revoke().catch(() => {}).finally(() => window.location.assign(signOut));

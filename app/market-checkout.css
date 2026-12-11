@@ -119,19 +119,18 @@
 .delivery-price { grid-area: price; color: var(--brand); font-weight: 650; font-size: .9rem; }
 .delivery-choice small { grid-area: hint; color: var(--muted); font-size: .875rem; line-height: 1.4; }
 .recipient-card .form-grid { margin-top: 17px; }
+.recipient-hint { margin-top: 6px; color: var(--muted); font-size: .9375rem; }
 .recipient-card label { margin-bottom: 5px; }
 .recipient-card [aria-invalid="true"] { border-color: var(--danger); }
 .recipient-card .field-error { margin-top: 4px; }
 .recipient-copy { margin-top: 12px; overflow-wrap: anywhere; }
 .recipient-copy h3 { margin-bottom: 4px; font-size: 1rem; }
-.recipient-copy p, .checkout-signin p { color: var(--muted); }
+.recipient-copy p { color: var(--muted); }
 .review-note { margin-top: 6px; white-space: pre-line; overflow-wrap: anywhere; }
 .review-payment { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #c5ceda; color: var(--brand-dark); }
 .review-products { margin-top: 4px; }
 .review-products li { display: grid; align-items: center; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 12px; padding-block: 12px; border-top: 1px solid var(--line); }
 .review-products li:last-child { padding-bottom: 0; }
-.checkout-signin { display: flex; align-items: start; gap: 12px; color: var(--brand-dark); }
-.checkout-signin p { margin-top: 4px; font-size: .9375rem; }
 
 @media (min-width: 901px) and (max-width: 980px) {
   .checkout-summary { top: 118px; }

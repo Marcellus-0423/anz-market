@@ -16,6 +16,7 @@ import {
 } from "../../../lib/market";
 import { BIRTHDAY_MONTH_LENGTHS, validPhone, type MemberProfileResponse } from "../../../lib/member-profile";
 import { contactErrors } from "../../../lib/checkout-contact";
+import { guestOrderOwner } from "../../../lib/guest-orders";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,11 @@ async function activatedOffers(customerId: string, demo: boolean) {
 function visibleOrder(order: typeof orders.$inferSelect): CustomerOrder {
   const { id, status, delivery, quote, pointsEarned, createdAt, updatedAt } = order;
   return { id, status, delivery, quote, pointsEarned, createdAt, updatedAt };
+}
+
+async function recentOrders(customerId: string, demo: boolean) {
+  const rows = await getDb().select().from(orders).where(customerOrders(customerId, demo)).orderBy(desc(orders.createdAt)).limit(100);
+  return rows.map(visibleOrder);
 }
 
 export async function GET(request: Request) {
@@ -86,18 +92,22 @@ export async function GET(request: Request) {
     demo, member: null,
     canManage, points: 0, orders: [], savedOffers: [], activatedOffers: [], readOffers: [],
   };
-  if (!user) return reply(snapshot);
+  if (!user) {
+    const guest = await guestOrderOwner(request);
+    if (guest) snapshot.orders = await recentOrders(guest, demo);
+    return reply(snapshot);
+  }
 
   const db = getDb();
   const [recent, activity, points, [profile]] = await Promise.all([
-    db.select().from(orders).where(customerOrders(user.userId, demo)).orderBy(desc(orders.createdAt)).limit(100),
+    recentOrders(user.userId, demo),
     db.select({ code: offerActivity.code, kind: offerActivity.kind }).from(offerActivity)
       .where(customerOffers(user.userId, demo)),
     pointsBalance(user.userId, demo),
     db.select({ name: memberProfiles.name, phone: memberProfiles.phone, email: memberProfiles.email }).from(memberProfiles).where(customerProfile(user.userId, demo)),
   ]);
   return reply({
-    ...snapshot, points, orders: recent.map(visibleOrder),
+    ...snapshot, points, orders: recent,
     member: {
       id: user.userId, name: profile?.name ?? user.fullName ?? "Thành viên ANZ", phone: profile?.phone,
       email: profile?.email ?? (demo ? undefined : user.email), registered: !!profile,
@@ -147,14 +157,14 @@ function contactFor(rawContact: unknown, delivery: Delivery): Contact {
   };
 }
 
-async function createOrder(raw: Record<string, unknown>, customerId: string, demo: boolean) {
+async function createOrder(raw: Record<string, unknown>, customerId: string, demo: boolean, isMember: boolean) {
   const requestId = getText(raw.requestId, 50);
   if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(requestId)) return problem("Mã yêu cầu đặt hàng không hợp lệ.");
   const db = getDb();
   const requestOrder = and(customerOrders(customerId, demo), eq(orders.requestId, requestId));
   const [existing] = await db.select().from(orders).where(requestOrder).limit(1);
   async function orderReply(order: typeof orders.$inferSelect, status = 200) {
-    return reply({ order: visibleOrder(order), points: await pointsBalance(customerId, demo) }, status);
+    return reply({ order: visibleOrder(order), contact: order.contact, points: isMember ? await pointsBalance(customerId, demo) : 0 }, status);
   }
   if (existing) return orderReply(existing);
 
@@ -163,7 +173,8 @@ async function createOrder(raw: Record<string, unknown>, customerId: string, dem
   const [contactError] = Object.values(contactErrors(contact, raw.delivery));
   if (contactError) return problem(contactError);
   const code = getText(raw.code, 30);
-  const quote = getQuote(cleanCart(raw.cart), raw.delivery, code);
+  const quote = getQuote(cleanCart(raw.cart), raw.delivery, code, isMember ? undefined : 0);
+  if (!isMember) quote.points = 0;
   if (!quote.lines.length) return problem("Giỏ hàng đang trống.");
   if (quote.offerError) return problem(quote.offerError);
   if ((typeof raw.expectedTotal === "number" && quote.total !== raw.expectedTotal)
@@ -218,8 +229,7 @@ export async function POST(request: Request) {
   if (Number(request.headers.get("content-length")) > 16_384) return problem("Yêu cầu quá dài.", 413);
 
   const user = await getChatGPTUser();
-  if (!user) return problem("Vui lòng đăng nhập để tiếp tục.", 401);
-  const { demo, canManage } = storeSettings(user.email);
+  const { demo, canManage } = storeSettings(user?.email);
   let input: Record<string, unknown>;
   try {
     const body = await request.text();
@@ -230,7 +240,15 @@ export async function POST(request: Request) {
     return problem("Yêu cầu không hợp lệ.");
   }
 
-  if (input.action === "order") return createOrder(input, user.userId, demo);
+  if (input.action === "order") {
+    if (("accountId" in input && input.accountId !== (user?.userId ?? null)) || ("demo" in input && input.demo !== demo)) {
+      return problem("Phiên đặt hàng đã thay đổi. Hãy xem lại đơn trước khi xác nhận.", 409);
+    }
+    const customerId = user?.userId ?? await guestOrderOwner(request);
+    if (!customerId) return problem("Hãy tải lại trang và thử đặt hàng lại.", 401);
+    return createOrder(input, customerId, demo, !!user);
+  }
+  if (!user) return problem("Vui lòng đăng nhập để tiếp tục.", 401);
   if (typeof input.action === "string" && input.action.startsWith("gift-")) {
     return giftWalletAction(input, { customerId: user.userId, demo, canManage });
   }

@@ -1,6 +1,6 @@
 # ANZ MARKET
 
-Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điểm tích lũy và theo dõi đơn. Danh mục hiển thị giá bán của cửa hàng bằng Ft. Khách có thể điền và sửa thông tin người nhận trước khi xác nhận đơn. Hệ thống lưu đơn thử riêng với đơn thật.
+Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điểm tích lũy và theo dõi đơn. Danh mục hiển thị giá bán của cửa hàng bằng Ft. Khách có thể đặt hàng không cần đăng nhập. Sau khi đặt thành công, trình duyệt nhớ họ tên, số điện thoại, email và địa chỉ giao hàng để khách kiểm tra hoặc sửa ở lần sau. Ghi chú áp dụng riêng cho từng đơn. Hệ thống lưu đơn thử riêng với đơn thật.
 
 ## Dùng trên điện thoại
 
@@ -31,7 +31,7 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 ~~~
 
 4. Chạy npm run dev. Dùng nút đăng nhập để thử tài khoản cục bộ.
-5. Thêm sản phẩm, đặt đơn thử rồi chọn **Mô phỏng hoàn tất đơn** ở trang đơn hàng. Điểm mới xuất hiện trong mục **Tích điểm**.
+5. Để thử tích điểm, đăng nhập, thêm sản phẩm, đặt đơn thử rồi chọn **Mô phỏng hoàn tất đơn** ở trang đơn hàng. Điểm mới xuất hiện trong mục **Tích điểm**.
 
 ## Cấu hình vận hành
 
@@ -42,7 +42,7 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 - Bộ thẻ ANZ MARKET gồm 3.000, 5.000, 10.000 và 20.000 Ft. Có thể đặt `GIFT_CARD_DENOMINATIONS` thành danh sách mệnh giá nguyên theo Ft, phân cách bằng dấu phẩy. Chế độ thử cho phép mô phỏng quét thẻ của chính tài khoản đó.
 - Web Push dùng khóa VAPID P-256 lưu dưới dạng JWK trong biến bí mật Sites WEB_PUSH_JWK. Giữ khóa này ổn định để các thiết bị đã đăng ký tiếp tục nhận thông báo.
 - Trong **Quản lý đơn hàng**, mục **Gửi thông báo ưu đãi** gửi từng mã một lần đến các thiết bị đã chọn nhận ưu đãi. Có thể tiếp tục một đợt gửi đang dở.
-- Tài khoản, ưu đãi đã lưu và đơn hàng được tách theo người dùng. Quyền xem website do cài đặt chia sẻ của Sites quản lý.
+- Khách theo dõi đơn đã đặt trong cùng trình duyệt trên thiết bị đó. Thành viên xem đơn, điểm và ưu đãi theo tài khoản. Quyền xem website do cài đặt chia sẻ của Sites quản lý.
 
 ### Phát hành thẻ Apple Wallet
 

@@ -256,8 +256,8 @@ export function Rewards({ snapshot, loading, signIn, onMember, onRedeem }: { sna
   );
 }
 
-export function Orders({ snapshot, selected, justPlaced, loading, onAccount, onComplete, pending, error, onReceipt, onNotifications, orderNotifications }: {
-  snapshot: MarketSnapshot; selected: string; justPlaced: boolean; loading: boolean; onAccount: () => void;
+export function Orders({ snapshot, selected, justPlaced, loading, onComplete, pending, error, onReceipt, onNotifications, orderNotifications }: {
+  snapshot: MarketSnapshot; selected: string; justPlaced: boolean; loading: boolean;
   onComplete: (order: CustomerOrder) => void; pending: string; error: string;
   onReceipt: () => void; onNotifications: () => void; orderNotifications: boolean;
 }) {
@@ -265,7 +265,7 @@ export function Orders({ snapshot, selected, justPlaced, loading, onAccount, onC
 
   return (
     <section className="page-section orders-page">
-      <div className="section-heading"><div><h1>Đơn hàng của tôi</h1><p>Tra cứu trạng thái, điểm thưởng và phiếu mua hàng.</p></div></div>
+      <div className="section-heading"><div><h1>Đơn hàng của tôi</h1><p>{snapshot.member ? "Tra cứu trạng thái, điểm thưởng và phiếu mua hàng." : "Theo dõi các đơn bạn đã đặt trên thiết bị này."}</p></div></div>
       {justPlaced && order?.status === "new" && (
         <div className="panel order-confirmation">
           <span className="feature-icon"><CircleCheck size={23} aria-hidden="true" /></span>
@@ -295,11 +295,13 @@ export function Orders({ snapshot, selected, justPlaced, loading, onAccount, onC
               </ul>
               <Totals quote={order.quote} />
               {order.status === "cancelled" && !!order.quote.pointsRedeemed && <div className="points-note"><CircleCheck size={19} /> Đã hoàn {formatNumber(order.quote.pointsRedeemed)} điểm vào tài khoản.</div>}
-              {order.status === "completed" && <div className="points-note"><CircleCheck size={19} /> Đã cộng {order.pointsEarned} điểm vào tài khoản.</div>}
+              {snapshot.member && order.status === "completed" && <div className="points-note"><CircleCheck size={19} /> Đã cộng {order.pointsEarned} điểm vào tài khoản.</div>}
               {order.status === "completed" && <button className="button button-primary" type="button" onClick={onReceipt}><ReceiptText size={17} /> Xem phiếu mua hàng</button>}
-              {order.status !== "completed" && order.status !== "cancelled" && <div className="points-note"><Star size={19} /> Nhận {order.quote.points} điểm khi đơn hoàn tất.</div>}
-              {!orderNotifications && order.status !== "completed" && order.status !== "cancelled" && <button className="button button-outline" type="button" onClick={onNotifications}><Bell size={17} /> Báo trạng thái đơn</button>}
-              {snapshot.demo && order.status === "new" && <button className="button button-outline" type="button" disabled={pending === order.id} onClick={() => onComplete(order)}>{pending === order.id ? "Đang cập nhật…" : "Mô phỏng hoàn tất đơn"}</button>}
+              {snapshot.member && order.status !== "completed" && order.status !== "cancelled" && <>
+                <div className="points-note"><Star size={19} /> Nhận {order.quote.points} điểm khi đơn hoàn tất.</div>
+                {!orderNotifications && <button className="button button-outline" type="button" onClick={onNotifications}><Bell size={17} /> Báo trạng thái đơn</button>}
+              </>}
+              {snapshot.member && snapshot.demo && order.status === "new" && <button className="button button-outline" type="button" disabled={pending === order.id} onClick={() => onComplete(order)}>{pending === order.id ? "Đang cập nhật…" : "Mô phỏng hoàn tất đơn"}</button>}
               {error && <p className="field-error" role="alert">{error}</p>}
             </article>
           )}
@@ -312,7 +314,7 @@ export function Orders({ snapshot, selected, justPlaced, loading, onAccount, onC
           </div>
           {!order && <div className="panel order-placeholder"><EmptyState title={selected ? "Không tìm thấy đơn hàng" : "Chọn một đơn hàng"} detail="Mở đơn hàng trong danh sách để xem chi tiết." /></div>}
         </div>
-      ) : <EmptyState title={snapshot.member ? "Bạn chưa có đơn hàng" : "Đăng nhập để xem đơn hàng"} detail={snapshot.member ? "Đơn hàng của bạn sẽ xuất hiện ở đây sau khi đặt." : "Đơn hàng và điểm thưởng được lưu theo tài khoản."} action={snapshot.member ? <a className="button button-primary" href="#cua-hang">Mua sắm ngay</a> : <button className="button button-primary" onClick={onAccount}>Đăng nhập</button>} />}
+      ) : <EmptyState title="Bạn chưa có đơn hàng" detail={snapshot.member ? "Đơn hàng của bạn sẽ xuất hiện ở đây sau khi đặt." : "Đơn đầu tiên bạn đặt trên thiết bị này sẽ xuất hiện ở đây."} action={<a className="button button-primary" href="#cua-hang">Mua sắm ngay</a>} />}
     </section>
   );
 }

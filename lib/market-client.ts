@@ -1,3 +1,5 @@
+import { guestOrderHeader, guestOrderToken } from "./guest-orders";
+
 export class MarketRequestError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -5,12 +7,16 @@ export class MarketRequestError extends Error {
 }
 
 export async function marketRequest<T>(input?: Record<string, unknown>, search = "", signal?: AbortSignal): Promise<T> {
-  const response = await fetch("/api/market" + search, input ? {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-    signal,
-  } : { cache: "no-store", signal });
+  const guestCheckout = input?.action === "order" && input.accountId === null;
+  const headers = new Headers(input ? { "Content-Type": "application/json" } : undefined);
+  if (guestCheckout || (!input && !search)) {
+    const token = await guestOrderToken(guestCheckout);
+    if (token) headers.set(guestOrderHeader, token);
+  }
+  const response = await fetch("/api/market" + search, {
+    ...(input ? { method: "POST", body: JSON.stringify(input) } : { cache: "no-store" }),
+    headers, signal,
+  });
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);
