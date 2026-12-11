@@ -216,7 +216,7 @@ export function usePhoneNotifications(app: BrowserApp, accountId: string | null)
     const endpoint = prepared.subscription.endpoint;
     return run("test", async () => {
       await pushRequest({ action: "test", endpoint });
-      setMessage("Đã gửi thông báo thử. Bạn có thể xem trong trung tâm thông báo.");
+      setMessage("Đã gửi thông báo. Bạn có thể xem trong trung tâm thông báo của thiết bị.");
     });
   }
 
@@ -311,7 +311,7 @@ function NotificationOptions({ push }: { push: PhoneNotifications }) {
       {(push.error || push.message) && <p className={push.error ? "field-error" : "phone-message"} role="status">{push.error || push.message}</p>}
       <div className="phone-actions">
         {(!push.enabled || changed) && <button type="button" className="button button-primary" disabled={!!push.pending || !hasSelection} onClick={() => void push.save(selection)}><Bell size={17} /> {push.pending === "save" ? "Đang lưu…" : push.enabled ? "Lưu thay đổi" : "Bật thông báo"}</button>}
-        {push.enabled && <><button type="button" className="button button-outline" disabled={!!push.pending} onClick={() => void push.test()}>{push.pending === "test" ? "Đang gửi…" : "Gửi thông báo thử"}</button><button type="button" className="button button-outline" disabled={!!push.pending} onClick={() => void push.disable()}><BellOff size={17} /> Tắt trên máy này</button></>}
+        {push.enabled && <><button type="button" className="button button-outline" disabled={!!push.pending} onClick={() => void push.test()}>{push.pending === "test" ? "Đang gửi…" : "Kiểm tra thông báo"}</button><button type="button" className="button button-outline" disabled={!!push.pending} onClick={() => void push.disable()}><BellOff size={17} /> Tắt trên máy này</button></>}
       </div>
     </>
   );

@@ -277,7 +277,6 @@
 .footer-identity, .footer-inner nav { display: flex; flex-direction: column; align-items: flex-start; }
 .brand-footer .brand-mark { width: 45px; height: 40px; padding: 3px; border-radius: 7px; background: #fff; }
 .brand-footer .brand-word { color: #fff; }
-.preview-label { margin-top: 10px; font-size: .8rem; color: #c4d2e3; }
 .footer-inner nav { gap: 5px; font-size: .86rem; color: #d7e1ef; }
 .footer-inner nav strong { color: #fff; font-size: .95rem; margin-bottom: 4px; }
 .footer-inner nav button { color: inherit; background: none; border: 0; padding: 0; }

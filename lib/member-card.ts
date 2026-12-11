@@ -1,20 +1,19 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { memberCards, orders, referralCredits } from "../db/schema";
-import { DEMO_POINTS } from "./market";
 import { creditsFor } from "./member-referrals";
 
-export function pointsBalanceQuery(customerId: string, demo: boolean) {
+export function pointsBalanceQuery(customerId: string) {
   const db = getDb();
   const referralPoints = db.select({ total: sql<number>`coalesce(sum(${referralCredits.points}), 0)` })
-    .from(referralCredits).where(creditsFor(customerId, demo));
+    .from(referralCredits).where(creditsFor(customerId));
   const net = sql`${orders.pointsEarned} - coalesce(json_extract(${orders.quote}, '$.pointsRedeemed'), 0)`;
-  return db.select({ points: sql<number>`${demo ? DEMO_POINTS : 0} + ${referralPoints} + coalesce(sum(${net}), 0)` })
-    .from(orders).where(and(eq(orders.customerId, customerId), eq(orders.demo, demo), ne(orders.status, "cancelled")));
+  return db.select({ points: sql<number>`${referralPoints} + coalesce(sum(${net}), 0)` })
+    .from(orders).where(and(eq(orders.customerId, customerId), eq(orders.demo, false), ne(orders.status, "cancelled")));
 }
 
-export async function pointsBalance(customerId: string, demo: boolean) {
-  const [balance] = await pointsBalanceQuery(customerId, demo);
+export async function pointsBalance(customerId: string) {
+  const [balance] = await pointsBalanceQuery(customerId);
   return balance.points;
 }
 

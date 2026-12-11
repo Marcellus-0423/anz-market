@@ -16,18 +16,18 @@ function PassArt() {
   );
 }
 
-export function MemberOverview({ snapshot, loading }: {
-  snapshot: MarketSnapshot; loading: boolean;
+export function MemberOverview({ snapshot, loading, loadError }: {
+  snapshot: MarketSnapshot; loading: boolean; loadError: string;
 }) {
   return (
     <a className="loyalty-pass member-paper" href="#tich-diem" aria-labelledby="home-member-title home-member-action">
       <PassArt />
       <div className="pass-copy">
         <h2 id="home-member-title"><CreditCard aria-hidden="true" size={20} /> Thẻ điểm ANZ</h2>
-        {loading ? <p className="member-overview-message" role="status">Đang kiểm tra đăng nhập…</p> : snapshot.member ? (
+        {loading || loadError ? <p className="member-overview-message" role="status">{loading ? "Đang tải điểm…" : "Chưa tải được điểm."}</p> : snapshot.member ? (
           <div className="member-overview-balance">
             <p className="member-overview-points">
-              <strong>{formatNumber(snapshot.points)}</strong> <span>{snapshot.demo ? "điểm mẫu" : "điểm"}</span>
+              <strong>{formatNumber(snapshot.points)}</strong> <span>điểm</span>
             </p>
             <PointsProgress points={snapshot.points} compact />
           </div>
@@ -53,7 +53,7 @@ export function MemberSheet({ snapshot, loading, loadError, onRetry, signIn, onC
             <span className="member-ticket-brand">ANZ MARKET</span>
             <h3>{member?.name ?? "Thẻ tích điểm"}</h3>
             {member && <p className="member-ticket-points"><Star size={16} aria-hidden="true" />
-              <span><strong>{formatNumber(snapshot.points)}</strong> {snapshot.demo ? "điểm mẫu" : "điểm tích lũy"}</span>
+              <span><strong>{formatNumber(snapshot.points)}</strong> điểm tích lũy</span>
             </p>}
           </div>
           <PassArt />
@@ -65,7 +65,7 @@ export function MemberSheet({ snapshot, loading, loadError, onRetry, signIn, onC
               <button className="button button-outline" type="button" onClick={onRetry}>Thử lại</button>
             </div>
           ) : member ? (
-            <MemberCardCode key={member.id + ":" + snapshot.demo} signIn={signIn} />
+            <MemberCardCode key={member.id} signIn={signIn} />
           ) : (
             <div className="member-sheet-guest">
               <p>Đăng nhập để mở mã QR của bạn cho nhân viên quét tại quầy.</p>
@@ -136,12 +136,12 @@ function MemberCardCode({ signIn }: { signIn: string }) {
   );
 }
 
-export function PurchaseReceipt({ order, demo }: { order: CustomerOrder; demo: boolean }) {
+export function PurchaseReceipt({ order }: { order: CustomerOrder }) {
   return (
     <div className="purchase-receipt">
       <div className="purchase-receipt-heading">
         <span className="feature-icon"><ReceiptText size={23} /></span>
-        <div><strong>ANZ MARKET</strong><p>{demo ? "Phiếu mua hàng thử" : "Phiếu mua hàng"}</p></div>
+        <div><strong>ANZ MARKET</strong><p>Phiếu mua hàng</p></div>
       </div>
       <dl className="receipt-meta">
         <div><dt>Mã đơn</dt><dd>{order.id}</dd></div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { cardPortal, DEMO_POINTS, formatMoney, formatNumber, pointRewards, POINTS_SPEND, REFERRAL_POINTS } from "../lib/market";
+import { cardPortal, formatMoney, formatNumber, pointRewards, POINTS_SPEND, REFERRAL_POINTS } from "../lib/market";
 
 type Language = "vi" | "hu";
 type TermsLink = { href: string; label: string };
@@ -27,7 +27,6 @@ const terms: Record<Language, {
   redemptionTitle: string;
   redemptionIntro: string;
   redemptionLine: (points: number, percent: number) => string;
-  trial: string;
   operator: string;
   address: string;
   taxNumber: string;
@@ -40,7 +39,6 @@ const terms: Record<Language, {
     redemptionTitle: "Đổi điểm để được giảm giá",
     redemptionIntro: "Bạn có thể dùng điểm đã tích để giảm trực tiếp trên tiền hàng.",
     redemptionLine: (points, percent) => `${formatNumber(points)} điểm = giảm ${percent}% tiền hàng`,
-    trial: `Website đang ở chế độ trải nghiệm. Khi đăng nhập, tài khoản có ${DEMO_POINTS} điểm mẫu ban đầu. Đơn thử, điểm mẫu và ưu đãi thử chỉ dùng trong bản trải nghiệm. Khi website chuyển sang bán thật, số dư được tính riêng từ đơn hàng và lượt giới thiệu đủ điều kiện trong chương trình chính thức.`,
     operator: "Đơn vị vận hành",
     address: "Trụ sở tại Hungary",
     taxNumber: "Mã số thuế",
@@ -126,7 +124,6 @@ const terms: Record<Language, {
     redemptionTitle: "Vásároljon nálunk és spóroljon!",
     redemptionIntro: "Gyűjtött pontjait az alábbi kedvezményekre tudja beváltani:",
     redemptionLine: (points, percent) => `${points} pont = ${percent}% kedvezmény a vásárlás összegéből`,
-    trial: `A weboldal bemutató üzemmódban működik. Bejelentkezés után a fiókban ${DEMO_POINTS} mintapont áll rendelkezésre. A próbarendelések, a mintapontok és a próbakupont érintő kedvezmények kizárólag a bemutató felületen használhatók. Az éles programban a rendelések és az ajánlások pontjait külön egyenlegen tartjuk nyilván.`,
     operator: "A program üzemeltetője",
     address: "Székhely",
     taxNumber: "Adószám",
@@ -207,7 +204,7 @@ const terms: Record<Language, {
   },
 };
 
-export function LoyaltyTerms({ demo }: { demo: boolean }) {
+export function LoyaltyTerms() {
   const [language, setLanguage] = useState<Language>("vi");
   const copy = terms[language];
 
@@ -223,7 +220,6 @@ export function LoyaltyTerms({ demo }: { demo: boolean }) {
       <header className="section-heading loyalty-terms-header">
         <div><h1 id="loyalty-terms-title">{copy.title}</h1><p><time dateTime="2026-12-11">{copy.updated}</time></p></div>
       </header>
-      {demo && <p className="loyalty-terms-notice">{copy.trial}</p>}
       <div className="panel loyalty-terms-content">
         <section>
           <h2>{copy.redemptionTitle}</h2>

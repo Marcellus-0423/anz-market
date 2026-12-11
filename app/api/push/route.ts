@@ -5,7 +5,7 @@ import { getDb } from "../../../db";
 import { pushCampaigns, pushDevices } from "../../../db/schema";
 import { offers } from "../../../lib/market";
 import { asCampaignSummary, deliverToDevice, sendOfferBatch } from "../../../lib/market-push";
-import { storeSettings } from "../../../lib/store-settings";
+import { canManageStore } from "../../../lib/store-settings";
 import { publicVapidKey, readPushDevice, readVapidKey, supportedPushEndpoint } from "../../../lib/web-push";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   const key = readVapidKey(env.WEB_PUSH_JWK);
   if (new URL(request.url).searchParams.has("campaigns")) {
     const user = await getChatGPTUser();
-    if (!storeSettings(user?.email).canManage) return problem("Mục này dành cho tài khoản cửa hàng.", 403);
+    if (!canManageStore(user?.email)) return problem("Mục này dành cho tài khoản cửa hàng.", 403);
     const campaigns = await getDb().select().from(pushCampaigns);
     return reply({ campaigns: campaigns.map(asCampaignSummary) });
   }
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   const key = readVapidKey(env.WEB_PUSH_JWK);
   const origin = new URL(request.url).origin;
   if (input.action === "send-offer") {
-    if (!storeSettings(user.email).canManage) return problem("Mục này dành cho tài khoản cửa hàng.", 403);
+    if (!canManageStore(user.email)) return problem("Mục này dành cho tài khoản cửa hàng.", 403);
     if (!key) return problem("Dịch vụ thông báo chưa sẵn sàng.", 503);
     const offer = offers.find(({ code }) => code === input.code);
     if (!offer) return problem("Không tìm thấy ưu đãi.", 404);
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
       .where(and(owned, lte(pushDevices.lastTestAt, now - 30_000))).returning();
     if (!device) return problem("Hãy bật thông báo trên máy này hoặc chờ 30 giây trước khi thử lại.", 409);
     const sent = await deliverToDevice(key, device, {
-      kind: "test", title: "Thông báo thử · ANZ MARKET", body: "Thiết bị của bạn đã nhận được thông báo từ cửa hàng.", tag: "anz-market-test",
+      kind: "test", title: "ANZ MARKET", body: "Thiết bị của bạn đã nhận được thông báo từ cửa hàng.", tag: "anz-market-test",
     }, origin);
     if (sent === "expired") return problem("Đăng ký thông báo đã hết hạn. Hãy tắt và bật lại trên máy này.", 410);
     if (sent !== "delivered") return problem("Chưa gửi được thông báo thử. Hãy thử lại sau.", 502);

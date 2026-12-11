@@ -5,9 +5,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { readGiftCode, type GiftScan } from "../lib/gift-wallet";
 import { formatMoney } from "../lib/market";
 import { requestError } from "../lib/market-client";
-import { giftRequest, GiftResult, type WalletSession } from "./gift-scan";
+import { giftRequest, GiftResult } from "./gift-scan";
 
-export function GiftCounter({ initialCode, accountId, demo }: WalletSession & { initialCode: string }) {
+export function GiftCounter({ initialCode, accountId }: { initialCode: string; accountId: string }) {
   const [input, setInput] = useState(initialCode);
   const [scan, setScan] = useState<GiftScan | null>(null);
   const [total, setTotal] = useState("");
@@ -20,11 +20,11 @@ export function GiftCounter({ initialCode, accountId, demo }: WalletSession & { 
   useEffect(() => {
     if (!initialCode) return;
     const controller = new AbortController();
-    giftRequest({ accountId, demo }, { action: "gift-scan", code: initialCode }, controller.signal)
+    giftRequest(accountId, { action: "gift-scan", code: initialCode }, controller.signal)
       .then((data) => { if (!controller.signal.aborted) setScan(data); })
       .catch((cause) => { if (!controller.signal.aborted) setError(requestError(cause)); });
     return () => controller.abort();
-  }, [initialCode, accountId, demo, attempt]);
+  }, [initialCode, accountId, attempt]);
 
   function lookup(event: FormEvent) {
     event.preventDefault();
@@ -48,7 +48,7 @@ export function GiftCounter({ initialCode, accountId, demo }: WalletSession & { 
     setWorking(true);
     setError("");
     try {
-      const result = await giftRequest({ accountId, demo }, {
+      const result = await giftRequest(accountId, {
         action: scan.kind === "purchase" ? "gift-issue" : "gift-redeem",
         code: scan.code, billTotal, expectedAmount: amount, requestId: requestId.current,
       });
@@ -62,7 +62,6 @@ export function GiftCounter({ initialCode, accountId, demo }: WalletSession & { 
 
   return <section className="page-section gift-counter">
     <div className="section-heading"><h1>Quầy thẻ quà tặng</h1></div>
-    {demo && <p className="gift-demo">Quầy thử · Chỉ dùng với thẻ thử của tài khoản này.</p>}
     {!scan && <div className="panel gift-counter-panel">
       <h2><ScanLine size={22} aria-hidden="true" /> Quét mã của khách</h2>
       <form className="coupon-field" onSubmit={lookup}>

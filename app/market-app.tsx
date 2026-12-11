@@ -52,7 +52,7 @@ const deliveryKey = "anz-market-delivery";
 const checkoutRequestKey = "anz-market-checkout-request";
 const accountReturnParam = "tai-khoan";
 const initialSnapshot: MarketSnapshot = {
-  demo: true, member: null, canManage: false, points: 0, orders: [], referralCredits: [], savedOffers: [], activatedOffers: [], readOffers: [],
+  demo: false, member: null, canManage: false, points: 0, orders: [], referralCredits: [], savedOffers: [], activatedOffers: [], readOffers: [],
 };
 
 type Modal = "alerts" | "account" | "install" | "push" | "member" | "receipt" | "checkout-offers" | Offer | Product | null;
@@ -81,8 +81,8 @@ function createOrderKey(cart: Cart, delivery: Delivery, code: string) {
   return pendingOrderRequest.requestId;
 }
 
-export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
-  const [snapshot, setSnapshot] = useState(() => ({ ...initialSnapshot, demo: initialDemo }));
+export default function MarketApp() {
+  const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [cart, setCart] = useState<Cart>({});
@@ -126,7 +126,10 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
       setSnapshot({ ...current, activatedOffers: current.activatedOffers ?? [], referralCredits: current.referralCredits ?? [] });
       setLoadError("");
     } catch (error) {
-      if (!signal.aborted) setLoadError(requestError(error));
+      if (!signal.aborted) {
+        setSnapshot(initialSnapshot);
+        setLoadError(requestError(error));
+      }
     } finally {
       if (!signal.aborted) {
         snapshotRequest.current = null;
@@ -337,9 +340,9 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
       const requestId = createOrderKey(cart, values.delivery, values.expectedCode);
       const accountId = snapshot.member?.id ?? null;
       const { order, contact, points } = await marketRequest<{ order: CustomerOrder; contact: OrderContact; points: number }>({
-        action: "order", cart, ...values, requestId, accountId, demo: snapshot.demo,
+        action: "order", cart, ...values, requestId, accountId,
       });
-      saveRecipient(accountId, snapshot.demo, contact, order.delivery);
+      saveRecipient(accountId, contact, order.delivery);
       pendingOrderRequest = null;
       try {
         sessionStorage.removeItem(checkoutRequestKey);
@@ -355,25 +358,6 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
     } catch (error) {
       setFormError(requestError(error));
       if (error instanceof MarketRequestError && (error.status === 409 || error.status === 401)) void refresh();
-    } finally {
-      setPending("");
-    }
-  }
-
-  async function completeOrder(order: CustomerOrder) {
-    if (pending) return;
-    setPending(order.id);
-    setFormError("");
-    try {
-      const { order: updated } = await marketRequest<{ order: CustomerOrder }>({ action: "complete-demo", id: order.id });
-      setSnapshot((current) => ({
-        ...current, points: current.points + updated.pointsEarned - (current.orders.find(({ id }) => id === updated.id)?.pointsEarned ?? 0),
-        orders: current.orders.map((item) => item.id === updated.id ? updated : item),
-      }));
-      tell("Đơn thử đã hoàn tất. Điểm đã được cộng.");
-      void refresh();
-    } catch (error) {
-      setFormError(requestError(error));
     } finally {
       setPending("");
     }
@@ -474,27 +458,27 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
           <a href="#trang-chu">Trang chủ</a><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{pageTitles[page]}</span>
         </nav>}
         {page === "trang-chu" && (
-          <Home snapshot={snapshot} loading={loading}
+          <Home snapshot={snapshot} loading={loading} loadError={loadError}
             phoneAction={(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
             {...productActions} {...offerActions} />
         )}
-        {page === "cua-hang" && <Catalog demo={snapshot.demo} search={deferredSearch} selected={route.selected} {...productActions} />}
+        {page === "cua-hang" && <Catalog search={deferredSearch} selected={route.selected} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
         {(page === "vi" || page === "quay-the") && (loading
           ? <p className="loading-panel" role="status">Đang mở Ví…</p>
           : !loadError && (page === "vi"
-            ? <GiftWalletPage key={JSON.stringify([member?.id, snapshot.demo])} accountId={member?.id ?? null} demo={snapshot.demo} canManage={snapshot.canManage} signIn={signIn} />
-            : member && (snapshot.canManage || snapshot.demo)
-              ? <GiftCounter key={JSON.stringify([member.id, snapshot.demo, route.selected])} accountId={member.id} demo={snapshot.demo} initialCode={route.selected} />
+            ? <GiftWalletPage key={member?.id ?? null} accountId={member?.id ?? null} canManage={snapshot.canManage} signIn={signIn} />
+            : member && snapshot.canManage
+              ? <GiftCounter key={JSON.stringify([member.id, route.selected])} accountId={member.id} initialCode={route.selected} />
               : <section className="page-section"><EmptyState title="Quầy thẻ quà tặng" detail="Đăng nhập bằng tài khoản thu ngân để quét mã của khách."
                   action={<a className="button button-outline" href={member ? "#vi" : signIn} target={member ? undefined : "_top"}>{member ? "Về Ví" : "Đăng nhập"}</a>} /></section>))}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} loadError={loadError} signIn={signIn} onMember={openMember} onRedeem={applyOfferToOrder} />}
-        {page === "dang-ky" && <MemberProfilePage key={JSON.stringify([snapshot.member?.id, snapshot.demo, route.selected])} loading={loading} signedIn={!!snapshot.member}
-          demo={snapshot.demo} signIn={signIn} invitationCode={route.selected.slice(0, 32).toUpperCase()} onSaved={refresh} />}
-        {page === "the-le-tich-diem" && <LoyaltyTerms demo={snapshot.demo} />}
-        {page === "don-hang" && <Orders snapshot={snapshot} loading={loading} selected={route.selected} justPlaced={route.selected === placedOrderId} onComplete={completeOrder} pending={pending} error={formError} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
-        {page === "thanh-toan" && (!cartReady || (loading && !!route.selected) ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : (
-          <Checkout key={JSON.stringify([snapshot.member?.id, snapshot.demo])} path={routeHash} snapshot={snapshot} cart={cart} selectedCode={code}
+        {page === "dang-ky" && !loadError && <MemberProfilePage key={JSON.stringify([member?.id, route.selected])} loading={loading} signedIn={!!member}
+          signIn={signIn} invitationCode={route.selected.slice(0, 32).toUpperCase()} onSaved={refresh} />}
+        {page === "the-le-tich-diem" && <LoyaltyTerms />}
+        {page === "don-hang" && !loadError && <Orders snapshot={snapshot} loading={loading} selected={route.selected} justPlaced={route.selected === placedOrderId} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
+        {page === "thanh-toan" && (!loadError || !route.selected) && (!cartReady || (loading && !!route.selected) ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : (
+          <Checkout key={member?.id ?? null} path={routeHash} snapshot={snapshot} cart={cart} selectedCode={code}
             onChooseCode={() => setModal("checkout-offers")} onRemoveCode={() => selectCheckoutCode("")}
             delivery={checkoutDelivery} onDelivery={setPreferredDelivery} onQuantity={updateQuantity}
             onOrder={placeOrder} pending={pending === "checkout"} error={formError} />
@@ -508,7 +492,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
 
       <footer className="site-footer">
         <div className="container footer-inner">
-          <div className="footer-identity"><Brand footer />{snapshot.demo && <span className="preview-label">Chế độ đặt hàng thử</span>}</div>
+          <div className="footer-identity"><Brand footer /></div>
           <nav aria-label="Mua sắm"><strong>Mua sắm</strong><a href="#cua-hang" onClick={clearSearch}>Cửa hàng</a><a href="#uu-dai">Phiếu ưu đãi</a><a href="#don-hang">Theo dõi đơn hàng</a></nav>
           <nav aria-label="Thành viên"><strong>Thành viên</strong><button type="button" aria-haspopup="dialog" onClick={openMember}>Thẻ QR thành viên</button><a href="#vi">Ví thẻ quà tặng</a><a href="#tich-diem">Điểm tích lũy</a><a href="#the-le-tich-diem">Thể lệ tích điểm</a></nav>
         </div>
@@ -564,7 +548,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
                     <span className="feature-icon"><UserRound size={22} aria-hidden="true" /></span>
                     <div><h3>{member.name}</h3><p>Thành viên ANZ MARKET</p></div>
                   </div>
-                  <p className="account-balance"><Star size={18} aria-hidden="true" /> <strong>{formatNumber(snapshot.points)}</strong> {snapshot.demo ? "điểm mẫu" : "điểm tích lũy"}</p>
+                  <p className="account-balance"><Star size={18} aria-hidden="true" /> <strong>{formatNumber(snapshot.points)}</strong> điểm tích lũy</p>
                 </div>
                 <a className="dialog-row" href="#dang-ky" onClick={() => setModal(null)}><UserRound size={20} /><b>{member.registered ? "Thông tin thành viên" : "Hoàn tất đăng ký thành viên"}</b><ChevronRight size={17} /></a>
                 <button type="button" className="dialog-row account-row" aria-haspopup="dialog" onClick={openMember}><QrCode size={20} /><b>Mở thẻ QR thành viên</b><ChevronRight size={17} /></button>
@@ -600,7 +584,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
           <MemberSheet snapshot={snapshot} loading={loading} loadError={loadError} onRetry={retrySnapshot} signIn={signIn} onClose={() => setModal(null)} />
         </Dialog>
       )}
-      {receipt && <Dialog title="Phiếu mua hàng" onDismiss={() => setModal(null)} printable><PurchaseReceipt order={receipt} demo={snapshot.demo} /></Dialog>}
+      {receipt && <Dialog title="Phiếu mua hàng" onDismiss={() => setModal(null)} printable><PurchaseReceipt order={receipt} /></Dialog>}
       {modal === "checkout-offers" && (
         <Dialog title="Chọn mã ưu đãi" onDismiss={() => setModal(null)}>
           <CheckoutOfferPicker cart={cart} delivery={checkoutDelivery} points={snapshot.points} selectedCode={code} onSelect={selectCheckoutCode} />

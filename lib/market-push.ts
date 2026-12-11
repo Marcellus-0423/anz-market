@@ -19,13 +19,13 @@ export async function deliverToDevice(key: VapidKey, device: DeviceAddress, mess
   return result;
 }
 
-export async function notifyOrderStatus(order: CustomerOrder, customerId: string, demo: boolean, origin: string) {
+export async function notifyOrderStatus(order: CustomerOrder, customerId: string, origin: string) {
   const key = readVapidKey(env.WEB_PUSH_JWK);
   if (!key) return;
   const devices = await getDb().select().from(pushDevices)
     .where(and(eq(pushDevices.customerId, customerId), eq(pushDevices.orders, true)));
   if (!devices.length) return;
-  const title = demo ? "Đơn thử " + orderStatus(order).toLowerCase() : "Đơn hàng " + orderStatus(order).toLowerCase();
+  const title = "Đơn hàng " + orderStatus(order).toLowerCase();
   const body = order.pointsEarned > 0
     ? "Bạn đã được cộng " + formatNumber(order.pointsEarned) + " điểm. Chạm để xem đơn."
     : "Chạm để xem trạng thái đơn trên ANZ MARKET.";

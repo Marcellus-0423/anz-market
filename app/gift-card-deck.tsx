@@ -7,59 +7,57 @@ import { formatDate, formatMoney } from "../lib/market";
 
 const doubleTapMs = 360;
 
-function GiftPass({ card, value, compact, back, onPress, hintId }: {
-  card?: GiftCard; value: number; compact: boolean; back: boolean;
+function GiftPass({ card, compact, back, onPress, hintId }: {
+  card: GiftCard; compact: boolean; back: boolean;
   onPress: (event: MouseEvent<HTMLButtonElement>) => void; hintId: string;
 }) {
-  const amount = formatMoney(card?.balance ?? value);
-  const serial = card ? "•••• " + card.id.slice(-4) : "Thẻ mẫu";
-  const artwork = GIFT_PROGRAM_VALUES.includes(value);
+  const denomination = formatMoney(card.faceValue);
+  const serial = "•••• " + card.id.slice(-4);
+  const artwork = GIFT_PROGRAM_VALUES.includes(card.faceValue);
 
-  return <button type="button" className="gift-pass" data-value={value} data-compact={compact || undefined}
+  return <button type="button" className="gift-pass" data-value={card.faceValue} data-compact={compact || undefined}
     data-back={back || undefined} aria-describedby={hintId} onClick={onPress}>
     <span className="gift-pass-rotor">
       <span className="gift-pass-face gift-pass-front" aria-hidden={back}>
-        {artwork && <img className="gift-pass-ribbon" src={"/market/gift-cards/" + value + ".webp"} alt="" />}
-        <span className="gift-pass-brand">
-          <img src="/market/anz-logo-mobile.svg" width={42} height={30} alt="" />
-          <strong>ANZ MARKET</strong>
-          {compact && <><span className="gift-peek-serial">{serial}</span><b className="gift-peek-balance"><span className="visually-hidden">Số dư </span>{amount}</b></>}
-        </span>
-        {!compact && <>
-          <span className="gift-pass-amount"><span>{card ? "Số dư thẻ" : "Số dư khi phát hành"}</span><b>{amount}</b></span>
-          <span className="gift-pass-serial">{serial}</span>
+        {artwork && !compact ? (
+          <img className="gift-pass-art" src={"/market/gift-cards/" + card.faceValue + ".webp"}
+            width={856} height={540} alt={"Thẻ quà tặng ANZ MARKET " + denomination + ", " + serial} />
+        ) : <>
+          <span className="gift-pass-brand">
+            <img src="/market/anz-logo-mobile.svg" width={42} height={30} alt="" />
+            <strong>ANZ MARKET</strong>
+            {compact && <><span className="gift-pass-serial">{serial}</span><b className="gift-peek-value">{denomination}</b></>}
+          </span>
+          {!compact && <span className="gift-pass-amount"><span>Mệnh giá</span><b>{denomination}</b></span>}
         </>}
-        {compact && <span className="visually-hidden">Mở thẻ</span>}
       </span>
       <span className="gift-pass-face gift-pass-back" aria-hidden={!back}>
-        <span className="gift-pass-title"><Gift size={20} aria-hidden="true" />{card ? "Chi tiết thẻ" : "Chi tiết thẻ mẫu"}</span>
+        <span className="gift-pass-title"><Gift size={20} aria-hidden="true" />Chi tiết thẻ</span>
         <span className="gift-pass-details">
-          <span><span>Mệnh giá ban đầu</span><b>{formatMoney(value)}</b></span>
-          {card ? <>
-            <span><span>Ngày mua</span><b>{formatDate(new Date(card.issuedAt).toISOString())}</b></span>
-            <span><span>Số dư còn lại</span><b>{amount}</b></span>
-          </> : <span><span>Sử dụng tại</span><b>Quầy ANZ MARKET</b></span>}
+          <span><span>Mệnh giá ban đầu</span><b>{denomination}</b></span>
+          <span><span>Ngày mua</span><b>{formatDate(new Date(card.issuedAt).toISOString())}</b></span>
         </span>
         <span className="gift-pass-serial">{serial}</span>
       </span>
     </span>
-    {!compact && <span className="visually-hidden">{back ? "Xem mặt trước" : "Xem mặt sau"}</span>}
+    <span className="visually-hidden">{compact ? "Mở thẻ" : back ? "Xem mặt trước" : "Xem mặt sau"}</span>
   </button>;
 }
 
-export function GiftCardDeck({ cards, previewValue, busy, onPay }: {
-  cards: GiftCard[]; previewValue?: number; busy?: boolean; onPay?: (card: GiftCard) => void;
+export function GiftCardDeck({ cards, busy, onPay }: {
+  cards: GiftCard[]; busy?: boolean; onPay?: (card: GiftCard) => void;
 }) {
   const [view, setView] = useState<{ id: string; back: boolean } | null>(null);
   const lastTap = useRef<{ id: string; time: number; x: number; y: number } | null>(null);
   const openTimer = useRef<number | undefined>(undefined);
   const hintId = useId();
-  const current = cards.find((card) => card.id === view?.id) ?? cards[0];
-  const currentId = current?.id ?? "preview-" + previewValue;
-  const back = view?.id === currentId && view.back;
-  const stack = current ? [...cards.filter((card) => card.id !== current.id).reverse(), current] : [undefined];
-
   useEffect(() => () => window.clearTimeout(openTimer.current), []);
+
+  const current = cards.find((card) => card.id === view?.id) ?? cards[0];
+  if (!current) return null;
+  const currentId = current.id;
+  const back = view?.id === currentId && view.back;
+  const stack = [...cards.filter((card) => card.id !== currentId).reverse(), current];
 
   function show(id: string, showBack: boolean) {
     window.clearTimeout(openTimer.current);
@@ -83,22 +81,21 @@ export function GiftCardDeck({ cards, previewValue, busy, onPay }: {
     if (id !== currentId) openTimer.current = window.setTimeout(() => show(id, false), doubleTapMs);
   }
 
-  if (!current && previewValue === undefined) return null;
   return <div className="gift-deck">
     <div className="gift-stack">
-      {stack.map((card) => {
-        const value = card?.faceValue ?? previewValue!;
-        const id = card?.id ?? currentId;
-        return <GiftPass key={id} card={card} value={value} compact={id !== currentId} back={id === currentId && back}
-          hintId={hintId} onPress={(event) => press(event, id)} />;
-      })}
+      {stack.map((card) => <GiftPass key={card.id} card={card} compact={card.id !== currentId} back={card.id === currentId && back}
+        hintId={hintId} onPress={(event) => press(event, card.id)} />)}
     </div>
+    <p className="gift-deck-balance" role="status">
+      <span>Số dư còn lại <strong>{formatMoney(current.balance)}</strong></span>
+      <span className="gift-pass-serial"><span className="visually-hidden">Thẻ kết thúc bằng </span>•••• {currentId.slice(-4)}</span>
+    </p>
     <p className="gift-deck-hint" id={hintId}>{cards.length > 1 ? "Chạm để chọn thẻ. Chạm đúp để lật." : "Chạm đúp vào thẻ để lật."}</p>
     <div className="gift-deck-actions">
       <button type="button" className="button button-outline" aria-pressed={back} onClick={() => show(currentId, !back)}>
         <FlipHorizontal2 size={18} aria-hidden="true" /> Lật thẻ
       </button>
-      {current && current.balance > 0 && onPay && <button className="button button-primary" type="button"
+      {current.balance > 0 && onPay && <button className="button button-primary" type="button"
         disabled={busy} onClick={() => onPay(current)}><QrCode size={18} aria-hidden="true" /> Thanh toán</button>}
     </div>
   </div>;

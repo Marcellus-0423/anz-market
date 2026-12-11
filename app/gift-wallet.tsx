@@ -6,15 +6,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { GIFT_PROGRAM_VALUES, type GiftCard, type GiftScan, type GiftWallet } from "../lib/gift-wallet";
 import { formatMoney } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
-import { giftRequest, GiftResult, type WalletSession } from "./gift-scan";
+import { giftRequest, GiftResult } from "./gift-scan";
 import { GiftCardDeck } from "./gift-card-deck";
 import { Dialog } from "./market-ui";
 
-function GiftCode({ scan, session, onChange, onComplete, onClose, onRenew, busy, actionError }: {
-  scan: GiftScan; session: WalletSession; onChange: (scan: GiftScan) => void; onComplete: () => void;
+function GiftCode({ scan, accountId, onChange, onComplete, onClose, onRenew, busy, actionError }: {
+  scan: GiftScan; accountId: string; onChange: (scan: GiftScan) => void; onComplete: () => void;
   onClose: () => void; onRenew: () => void; busy: boolean; actionError: string;
 }) {
-  const { accountId, demo } = session;
   const { code, status, expiresAt } = scan;
   const [syncError, setSyncError] = useState("");
   const [expiredLocally, setExpiredLocally] = useState(false);
@@ -28,7 +27,7 @@ function GiftCode({ scan, session, onChange, onComplete, onClose, onRenew, busy,
       checking = true;
       if (expiresAt && Date.now() >= expiresAt) setExpiredLocally(true);
       try {
-        const result = await giftRequest({ accountId, demo }, { action: "gift-scan", code }, controller.signal);
+        const result = await giftRequest(accountId, { action: "gift-scan", code }, controller.signal);
         if (controller.signal.aborted) return;
         setSyncError("");
         if (result.status !== "ready") onChange(result);
@@ -49,7 +48,7 @@ function GiftCode({ scan, session, onChange, onComplete, onClose, onRenew, busy,
       document.removeEventListener("visibilitychange", check);
       window.removeEventListener("pageshow", check);
     };
-  }, [accountId, demo, code, status, expiresAt, onChange, onComplete]);
+  }, [accountId, code, status, expiresAt, onChange, onComplete]);
 
   const purchase = scan.kind === "purchase";
   const path = "/#quay-the/" + code;
@@ -68,15 +67,14 @@ function GiftCode({ scan, session, onChange, onComplete, onClose, onRenew, busy,
             <figcaption>{code}</figcaption>
           </figure>
           {expiresAt && <small>Mã dùng một lần, đến {new Date(expiresAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}.</small>}
-          {demo && <a className="button button-outline" href={path}>Mô phỏng quét tại quầy</a>}
         </>}
       {(actionError || syncError) && <p className="field-error" role="alert">{actionError || syncError}</p>}
     </div>
   </Dialog>;
 }
 
-export function GiftWalletPage({ accountId, demo, canManage, signIn }: {
-  accountId: string | null; demo: boolean; canManage: boolean; signIn: string;
+export function GiftWalletPage({ accountId, canManage, signIn }: {
+  accountId: string | null; canManage: boolean; signIn: string;
 }) {
   const [wallet, setWallet] = useState<GiftWallet | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -95,7 +93,7 @@ export function GiftWalletPage({ accountId, demo, canManage, signIn }: {
     try {
       const current = await marketRequest<GiftWallet>(undefined, "?gift-wallet", controller.signal);
       if (controller.signal.aborted) return;
-      if (current.accountId !== accountId || current.demo !== demo) {
+      if (current.accountId !== accountId) {
         setWallet(null);
         setScan(null);
         setLoadError("Tài khoản vừa thay đổi. Hãy tải lại trang.");
@@ -104,9 +102,12 @@ export function GiftWalletPage({ accountId, demo, canManage, signIn }: {
       setWallet(current);
       setLoadError("");
     } catch (cause) {
-      if (!controller.signal.aborted) setLoadError(requestError(cause));
+      if (!controller.signal.aborted) {
+        setWallet(null);
+        setLoadError(requestError(cause));
+      }
     }
-  }, [accountId, demo]);
+  }, [accountId]);
   useEffect(() => {
     void refresh();
     const resume = () => { if (!document.hidden) void refresh(); };
@@ -130,7 +131,7 @@ export function GiftWalletPage({ accountId, demo, canManage, signIn }: {
       if (!card && purchaseRequest.current?.value !== faceValue) {
         purchaseRequest.current = { value: faceValue!, id: crypto.randomUUID() };
       }
-      const result = await giftRequest({ accountId, demo }, card
+      const result = await giftRequest(accountId, card
         ? { action: "gift-pay-code", cardId: card.id }
         : { action: "gift-buy", faceValue, requestId: purchaseRequest.current!.id });
       setSelectedCard(card);
@@ -153,17 +154,16 @@ export function GiftWalletPage({ accountId, demo, canManage, signIn }: {
 
   return <section className="page-section gift-wallet">
     <div className="section-heading"><h1>Ví</h1>{canManage && <a className="button button-outline" href="#quay-the"><QrCode size={18} /> Quầy thẻ quà tặng</a>}</div>
-    {demo && <p className="gift-demo">Ví thử · Các giao dịch dùng số dư mô phỏng.</p>}
     {loadError && <p className="field-error" role="alert">{loadError} <button type="button" className="text-button underlined" onClick={refresh}>Thử lại</button></p>}
     {!wallet && !loadError && <p role="status" className="loading-panel">Đang mở Ví…</p>}
     {wallet && <div className="gift-wallet-layout">
       <section className="gift-owned">
         <div className="gift-owned-heading">
-          <h2 ref={cardsHeading} tabIndex={-1}><Wallet size={23} aria-hidden="true" />{accountId ? "Thẻ của tôi" : "Xem trước thẻ"}</h2>
-          {accountId && <p className="gift-total"><span>Tổng số dư</span><strong>{formatMoney(active.reduce((sum, card) => sum + card.balance, 0))}</strong></p>}
+          <h2 ref={cardsHeading} tabIndex={-1}><Wallet size={23} aria-hidden="true" />{accountId ? "Thẻ của tôi" : "Ví thẻ quà tặng"}</h2>
+          {wallet.cards.length > 1 && <p className="gift-total"><span>Tổng số dư</span><strong>{formatMoney(active.reduce((sum, card) => sum + card.balance, 0))}</strong></p>}
         </div>
-        {accountId && !wallet.cards.length && <p className="gift-empty">Ví chưa có thẻ quà tặng.</p>}
-        {(active.length > 0 || !spent.length) && <GiftCardDeck cards={active} previewValue={faceValue} busy={busy} onPay={openCode} />}
+        {!wallet.cards.length && <p className="gift-empty">{accountId ? "Ví chưa có thẻ quà tặng." : "Đăng nhập để xem thẻ đã mua và số dư của bạn."}</p>}
+        {active.length > 0 && <GiftCardDeck cards={active} busy={busy} onPay={openCode} />}
         {spent.length > 0 && <details className="gift-spent" open={!active.length}>
           <summary>Thẻ đã dùng hết ({spent.length})</summary>
           <GiftCardDeck cards={spent} />
@@ -190,7 +190,7 @@ export function GiftWalletPage({ accountId, demo, canManage, signIn }: {
       </section>
     </div>}
     {actionError && !scan && <p className="field-error" role="alert">{actionError}</p>}
-    {scan && accountId && <GiftCode key={scan.code} scan={scan} session={{ accountId, demo }} onChange={setScan} onComplete={refresh}
+    {scan && accountId && <GiftCode key={scan.code} scan={scan} accountId={accountId} onChange={setScan} onComplete={refresh}
       onClose={closeCode} onRenew={() => void openCode(selectedCard)} busy={busy} actionError={actionError} />}
   </section>;
 }

@@ -1,7 +1,6 @@
 .gift-wallet { max-width: 1080px; margin-inline: auto; }
 .gift-wallet-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(17rem, .9fr); gap: clamp(18px, 3vw, 36px); align-items: start; }
 .gift-owned, .gift-counter-form, .gift-store-body { display: grid; gap: 14px; min-width: 0; }
-.gift-demo { margin: 0 0 15px; color: var(--muted); font-size: .9rem; }
 .gift-owned { gap: 20px; padding: clamp(18px, 3.2vw, 36px); border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(155deg, #fffdfa, #f8f2e7); }
 .gift-owned-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .gift-owned-heading h2, .gift-store .gift-store-body h2 { color: var(--brand-dark); font: 600 clamp(1.25rem, 2.2vw, 1.6rem)/1.25 var(--font-display); letter-spacing: -.025em; }
@@ -31,7 +30,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; transform-style: preserve-3d; transform: rotateY(0deg);
   transition: transform .56s cubic-bezier(.35,.03,.2,1); pointer-events: none;
 }
-.gift-pass-rotor::before { content: ""; grid-area: 1 / 1; align-self: start; width: 100%; aspect-ratio: 1.7; }
+.gift-pass-rotor::before { content: ""; grid-area: 1 / 1; align-self: start; width: 100%; aspect-ratio: 856 / 540; }
 .gift-pass[data-back] .gift-pass-rotor { transform: rotateY(180deg); }
 @starting-style {
   .gift-pass[data-back] .gift-pass-rotor { transform: rotateY(0deg); }
@@ -44,7 +43,7 @@
   -webkit-backface-visibility: hidden; backface-visibility: hidden;
 }
 .gift-pass-front { transform: rotateY(0deg); background-image: linear-gradient(125deg, #ffffff0c, transparent 58%); }
-.gift-pass-ribbon { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(0 0 0 56%); mask-image: linear-gradient(90deg, transparent 56%, #000 60%); }
+.gift-pass-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .gift-pass-brand, .gift-pass-amount, .gift-pass-serial { position: relative; }
 .gift-pass-brand { display: flex; align-items: center; gap: 8px; font-size: clamp(.85rem, 2vw, 1rem); line-height: 1.2; }
 .gift-pass-brand img { width: 2.6em; height: auto; }
@@ -52,7 +51,7 @@
 .gift-pass-amount { display: grid; justify-items: start; width: fit-content; max-width: 100%; }
 .gift-pass-amount > span { font-size: .9rem; font-weight: 500; }
 .gift-pass-amount b { font-size: clamp(1.8rem, 4.3vw, 3.05rem); line-height: 1.16; letter-spacing: -.045em; overflow-wrap: anywhere; }
-.gift-pass-serial, .gift-peek-serial { font: 600 .875rem/1.3 ui-monospace, monospace; letter-spacing: .05em; }
+.gift-pass-serial { font: 600 .875rem/1.3 ui-monospace, monospace; letter-spacing: .05em; }
 .gift-pass-back { transform: rotateY(180deg); color: var(--brand-dark); background: #fffaf0; border-top: 6px solid var(--pass-paper); }
 .gift-pass-title { display: flex; align-items: center; gap: 8px; font: 600 1.22rem/1.3 var(--font-display); }
 .gift-pass-details { display: grid; gap: .35rem; padding-block: .6rem; border-block: 1px solid var(--line); }
@@ -61,11 +60,13 @@
 .gift-pass-details b { font-variant-numeric: tabular-nums; }
 .gift-pass[data-compact] .gift-pass-face { min-height: 62px; padding-block: 10px 22px; justify-content: center; }
 .gift-pass[data-compact] .gift-pass-rotor { transition: none; }
-.gift-pass[data-compact] .gift-pass-rotor::before, .gift-pass[data-compact] .gift-pass-back, .gift-pass[data-compact] .gift-pass-ribbon { display: none; }
+.gift-pass[data-compact] .gift-pass-rotor::before, .gift-pass[data-compact] .gift-pass-back { display: none; }
 .gift-pass[data-compact] .gift-pass-brand { flex-wrap: wrap; gap: 4px 8px; }
 .gift-pass[data-compact] .gift-pass-brand img { width: 28px; }
 .gift-pass[data-compact] .gift-pass-brand strong { font-size: .85rem; }
-.gift-peek-balance { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.gift-peek-value { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+.gift-deck-balance { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; margin-top: .6rem; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.gift-deck-balance strong { color: var(--brand-dark); font-variant-numeric: tabular-nums; }
 .gift-deck-hint { margin: 14px 0 10px; text-align: center; }
 .gift-deck-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .gift-deck-actions .button { flex: 1 1 7rem; }

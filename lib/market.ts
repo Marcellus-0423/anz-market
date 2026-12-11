@@ -69,7 +69,6 @@ export const hasFreshProduce = products.some((product) => product.category === "
 const productsById = new Map(products.map((product) => [product.id, product]));
 
 export const POINTS_SPEND = 100;
-export const DEMO_POINTS = 240;
 export const DELIVERY_FEE = 1290;
 export const FREE_DELIVERY_MINIMUM = 12000;
 export const MAX_QUANTITY = 50;
@@ -154,7 +153,7 @@ export type CustomerOrder = {
 };
 
 export type MarketSnapshot = {
-  demo: boolean;
+  demo: false;
   member: { id: string; name: string; phone?: string; email?: string; registered: boolean; referralCode: string } | null;
   canManage: boolean;
   points: number;

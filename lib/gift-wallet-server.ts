@@ -5,7 +5,7 @@ import { giftCards, giftPayments } from "../db/schema";
 import { GIFT_PROGRAM_VALUES, GIFT_CODE_PATTERN, type GiftScan, type GiftWallet } from "./gift-wallet";
 import { problem, reply } from "./market-response";
 
-type Scope = { customerId: string; demo: boolean; canManage: boolean };
+type Scope = { customerId: string; canManage: boolean };
 type Input = Record<string, unknown>;
 
 const paymentLifetime = 5 * 60 * 1000;
@@ -25,21 +25,21 @@ function newCode(kind: "M" | "T") {
   return "ANZ-" + kind + "-" + hex.match(/.{4}/g)!.join("-");
 }
 
-function owner(customerId: string, demo: boolean) {
-  return and(eq(giftCards.customerId, customerId), eq(giftCards.demo, demo));
+function owner(customerId: string) {
+  return and(eq(giftCards.customerId, customerId), eq(giftCards.demo, false));
 }
 
-export async function getGiftWallet(customerId: string | undefined, demo: boolean): Promise<GiftWallet> {
+export async function getGiftWallet(customerId: string | undefined): Promise<GiftWallet> {
   const rows = customerId ? await getDb().select({
     id: giftCards.id, faceValue: giftCards.faceValue, balance: available, issuedAt: giftCards.issuedAt,
-  }).from(giftCards).where(and(owner(customerId, demo), isNotNull(giftCards.issuedAt)))
+  }).from(giftCards).where(and(owner(customerId), isNotNull(giftCards.issuedAt)))
     .orderBy(desc(giftCards.issuedAt), giftCards.id) : [];
-  return { accountId: customerId ?? null, demo, denominations: denominations(), cards: rows.map((row) => ({ ...row, issuedAt: row.issuedAt! })) };
+  return { accountId: customerId ?? null, demo: false, denominations: denominations(), cards: rows.map((row) => ({ ...row, issuedAt: row.issuedAt! })) };
 }
 
 async function readScan(code: string, scope: Scope): Promise<GiftScan | null> {
   const db = getDb();
-  const access = scope.canManage ? eq(giftCards.demo, scope.demo) : owner(scope.customerId, scope.demo);
+  const access = scope.canManage ? eq(giftCards.demo, false) : owner(scope.customerId);
   const fields = { faceValue: giftCards.faceValue, balance: available };
   if (code.startsWith("ANZ-M-")) {
     const [row] = await db.select({ ...fields, issuedAt: giftCards.issuedAt }).from(giftCards)
@@ -64,10 +64,10 @@ async function preparePurchase(input: Input, scope: Scope) {
     return problem("Mã yêu cầu mua thẻ không hợp lệ.");
   }
   const db = getDb();
-  await db.insert(giftCards).values({ id: newCode("M"), requestId, faceValue, customerId: scope.customerId, demo: scope.demo })
+  await db.insert(giftCards).values({ id: newCode("M"), requestId, faceValue, customerId: scope.customerId, demo: false })
     .onConflictDoNothing();
   const [card] = await db.select({ id: giftCards.id, value: giftCards.faceValue }).from(giftCards)
-    .where(and(owner(scope.customerId, scope.demo), or(eq(giftCards.requestId, requestId),
+    .where(and(owner(scope.customerId), or(eq(giftCards.requestId, requestId),
       and(eq(giftCards.faceValue, faceValue), isNull(giftCards.issuedAt)))))
     .orderBy(desc(eq(giftCards.requestId, requestId))).limit(1);
   if (!card || card.value !== faceValue) return problem("Yêu cầu mua thẻ đã thay đổi. Hãy mở lại Ví.", 409);
@@ -78,7 +78,7 @@ async function preparePayment(cardId: unknown, scope: Scope) {
   if (typeof cardId !== "string") return problem("Hãy chọn thẻ quà tặng.");
   const db = getDb();
   const [card] = await db.select({ balance: available }).from(giftCards)
-    .where(and(owner(scope.customerId, scope.demo), eq(giftCards.id, cardId), isNotNull(giftCards.issuedAt)));
+    .where(and(owner(scope.customerId), eq(giftCards.id, cardId), isNotNull(giftCards.issuedAt)));
   if (!card) return problem("Không tìm thấy thẻ trong Ví.", 404);
   if (card.balance <= 0) return problem("Thẻ này đã hết số dư.", 409);
   const now = Date.now();
@@ -96,7 +96,7 @@ async function preparePayment(cardId: unknown, scope: Scope) {
 }
 
 export async function giftWalletAction(input: Input, scope: Scope) {
-  if (input.accountId !== scope.customerId || input.demo !== scope.demo) {
+  if (input.accountId !== scope.customerId) {
     return problem("Phiên tài khoản đã thay đổi. Hãy tải lại trang.", 409);
   }
   if (input.action === "gift-buy") return preparePurchase(input, scope);
@@ -104,7 +104,7 @@ export async function giftWalletAction(input: Input, scope: Scope) {
 
   const { code } = input;
   if (typeof code !== "string" || !GIFT_CODE_PATTERN.test(code)) return problem("Mã thẻ quà tặng không hợp lệ.");
-  if (input.action !== "gift-scan" && !scope.canManage && !scope.demo) return problem("Cần tài khoản thu ngân để xác nhận.", 403);
+  if (input.action !== "gift-scan" && !scope.canManage) return problem("Cần tài khoản thu ngân để xác nhận.", 403);
   const scan = await readScan(code, scope);
   if (!scan) return problem("Không tìm thấy mã. Hãy yêu cầu khách mở lại mã trong Ví.", 404);
   if (input.action === "gift-scan") return reply(scan);

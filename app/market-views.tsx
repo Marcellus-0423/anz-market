@@ -8,7 +8,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useState, type ReactNode } from "react";
 import {
   formatDate, formatMoney, formatNumber, hasFreshProduce, offers, orderStatus, produceOffer,
-  type CustomerOrder, type MarketSnapshot, type Offer,
+  type MarketSnapshot, type Offer,
 } from "../lib/market";
 import { Catalog, type ProductActions } from "./market-catalog";
 import { MemberOverview } from "./market-member";
@@ -17,14 +17,14 @@ import { EmptyState, Totals } from "./market-ui";
 type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer) => void; onUse: (offer: Offer) => void; pending: string };
 export const offerIcons = { leaf: Leaf, truck: Truck, gift: Gift };
 
-export function Home({ snapshot, loading, phoneAction, onClearSearch, cart, favorites, onFavorite, onProduct, onAdd, onQuantity, ...offerActions }: {
-  snapshot: MarketSnapshot; loading: boolean; phoneAction: ReactNode; onClearSearch: () => void;
+export function Home({ snapshot, loading, loadError, phoneAction, onClearSearch, cart, favorites, onFavorite, onProduct, onAdd, onQuantity, ...offerActions }: {
+  snapshot: MarketSnapshot; loading: boolean; loadError: string; phoneAction: ReactNode; onClearSearch: () => void;
 } & ProductActions & OfferActions) {
   return (
     <>
       <h1 className="visually-hidden">ANZ MARKET</h1>
       <div className="storefront-intro">
-        <MemberOverview snapshot={snapshot} loading={loading} />
+        <MemberOverview snapshot={snapshot} loading={loading} loadError={loadError} />
         {phoneAction}
         <section className="market-promo" aria-labelledby="market-promo-title">
           <div className={hasFreshProduce ? "promo-picture produce-picture" : "promo-picture"} aria-hidden="true" />
@@ -44,7 +44,7 @@ export function Home({ snapshot, loading, phoneAction, onClearSearch, cart, favo
             )}
           </div>
         </section>
-        <Catalog featured demo={snapshot.demo} cart={cart} favorites={favorites} onFavorite={onFavorite}
+        <Catalog featured cart={cart} favorites={favorites} onFavorite={onFavorite}
           onProduct={onProduct} onAdd={onAdd} onQuantity={onQuantity} onClearSearch={onClearSearch} />
       </div>
       <section className="home-coupons" aria-labelledby="home-coupons-title">
@@ -143,9 +143,8 @@ export function Offers({ snapshot, ...actions }: { snapshot: MarketSnapshot } & 
   );
 }
 
-export function Orders({ snapshot, selected, justPlaced, loading, onComplete, pending, error, onReceipt, onNotifications, orderNotifications }: {
+export function Orders({ snapshot, selected, justPlaced, loading, onReceipt, onNotifications, orderNotifications }: {
   snapshot: MarketSnapshot; selected: string; justPlaced: boolean; loading: boolean;
-  onComplete: (order: CustomerOrder) => void; pending: string; error: string;
   onReceipt: () => void; onNotifications: () => void; orderNotifications: boolean;
 }) {
   const order = snapshot.orders.find(({ id }) => id === selected);
@@ -157,7 +156,7 @@ export function Orders({ snapshot, selected, justPlaced, loading, onComplete, pe
         <div className="panel order-confirmation">
           <span className="feature-icon"><CircleCheck size={23} aria-hidden="true" /></span>
           <div role="status">
-            <h2>{snapshot.demo ? "Đã lưu đơn thử" : "Đã gửi đơn hàng"}</h2>
+            <h2>Đã gửi đơn hàng</h2>
             <p>{order.id} · {formatMoney(order.quote.total)}</p>
           </div>
           <a className="button button-outline" href="#cua-hang">Mua tiếp</a>
@@ -188,8 +187,6 @@ export function Orders({ snapshot, selected, justPlaced, loading, onComplete, pe
                 <div className="points-note"><Star size={19} /> Nhận {order.quote.points} điểm khi đơn hoàn tất.</div>
                 {!orderNotifications && <button className="button button-outline" type="button" onClick={onNotifications}><Bell size={17} /> Báo trạng thái đơn</button>}
               </>}
-              {snapshot.member && snapshot.demo && order.status === "new" && <button className="button button-outline" type="button" disabled={pending === order.id} onClick={() => onComplete(order)}>{pending === order.id ? "Đang cập nhật…" : "Mô phỏng hoàn tất đơn"}</button>}
-              {error && <p className="field-error" role="alert">{error}</p>}
             </article>
           )}
           <div className="panel orders-list" aria-label="Các đơn hàng">

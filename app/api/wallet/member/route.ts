@@ -4,7 +4,6 @@ import { getChatGPTUser, chatGPTSignInPath } from "../../../chatgpt-auth";
 import { getDb } from "../../../../db";
 import { memberProfiles } from "../../../../db/schema";
 import { getOrCreateMemberCard, pointsBalance } from "../../../../lib/member-card";
-import { storeSettings } from "../../../../lib/store-settings";
 import { walletIssuer } from "../../../../lib/wallet/issuer";
 
 export const dynamic = "force-dynamic";
@@ -23,18 +22,17 @@ export async function GET(request: Request) {
   }
   const issuer = walletIssuer(env);
   if (!issuer) return unavailable();
-  const { demo } = storeSettings(user.email);
   try {
     const [card, points, [profile], { createMemberPass }] = await Promise.all([
       getOrCreateMemberCard(user.userId),
-      pointsBalance(user.userId, demo),
+      pointsBalance(user.userId),
       getDb().select({ name: memberProfiles.name }).from(memberProfiles)
-        .where(and(eq(memberProfiles.customerId, user.userId), eq(memberProfiles.demo, demo))),
+        .where(and(eq(memberProfiles.customerId, user.userId), eq(memberProfiles.demo, false))),
       import("../../../../lib/wallet/member-pass"),
     ]);
     if (!card) return unavailable();
     const pass = createMemberPass(issuer, {
-      code: card.code, origin: new URL(request.url).origin, name: profile?.name || user.fullName || "Thành viên ANZ", points, demo,
+      code: card.code, origin: new URL(request.url).origin, name: profile?.name || user.fullName || "Thành viên ANZ", points,
     });
     return new Response(new Uint8Array(pass), { headers: {
       ...privateHeaders, "Content-Type": "application/vnd.apple.pkpass", "Content-Disposition": 'inline; filename="ANZ-MARKET.pkpass"',

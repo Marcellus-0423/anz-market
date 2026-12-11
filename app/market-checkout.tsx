@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleCheck, CreditCard, FlaskConical, MapPin, Pencil, ReceiptText, ShoppingBasket, Star, Store, Ticket, Trash2, Truck, UserRound } from "lucide-react";
+import { Check, CircleCheck, CreditCard, MapPin, Pencil, ReceiptText, ShoppingBasket, Star, Store, Ticket, Trash2, Truck, UserRound } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getQuote,
@@ -169,12 +169,12 @@ export function Checkout({
   delivery: Delivery; onDelivery: (value: Delivery) => void; onQuantity: (id: string, value: number) => void;
   onOrder: (values: CheckoutValues) => void; pending: boolean; error: string;
 }) {
-  const { member, demo } = snapshot;
+  const { member } = snapshot;
   const memberId = member?.id ?? null;
-  const [saved] = useState(() => readSavedRecipient(memberId, demo));
-  const [draft, setDraft] = useState(() => readContactDraft(memberId, demo));
+  const [saved] = useState(() => readSavedRecipient(memberId));
+  const [draft, setDraft] = useState(() => readContactDraft(memberId));
   const recipient = { ...saved, ...draft };
-  const profileName = (!demo || member?.registered) && member?.name !== "Thành viên ANZ" ? member?.name : "";
+  const profileName = member?.name !== "Thành viên ANZ" ? member?.name : "";
   const contact: Contact = {
     name: recipient.name ?? profileName ?? "",
     phone: recipient.phone ?? member?.phone ?? "",
@@ -205,9 +205,9 @@ export function Checkout({
 
   useEffect(() => {
     if (!Object.keys(draft).length) return;
-    try { sessionStorage.setItem(checkoutDraftKey, JSON.stringify({ memberId, demo, contact: draft })); }
+    try { sessionStorage.setItem(checkoutDraftKey, JSON.stringify({ memberId, contact: draft })); }
     catch { /* Keep the draft in memory if storage is unavailable. */ }
-  }, [memberId, demo, draft]);
+  }, [memberId, draft]);
 
   function changeContact(field: keyof Contact, value: string) {
     setDraft(current => ({ ...current, [field]: value }));
@@ -253,7 +253,6 @@ export function Checkout({
         </nav>}
         <div className="checkout-title-row">
           <h1 id="checkout-title" ref={heading} tabIndex={-1}>{steps[step].title}</h1>
-          {snapshot.demo && count > 0 && <span className="checkout-demo"><FlaskConical size={14} aria-hidden="true" /> Đơn thử</span>}
         </div>
       </header>
       <form className={"checkout-layout" + (count ? "" : " checkout-empty")} onSubmit={submit} noValidate>
@@ -312,7 +311,7 @@ export function Checkout({
                 <div className="checkout-action-row">
                   <div className="checkout-action-total"><span>{isCart ? "Tạm tính" : "Tổng cộng"}</span><strong>{formatMoney(isCart ? quote.subtotal : quote.total)}</strong></div>
                   <button className="button button-primary" type="submit" disabled={pending}>
-                    {isCart ? "Chọn cách nhận hàng" : isDelivery ? "Kiểm tra đơn hàng" : pending ? "Đang gửi đơn…" : snapshot.demo ? "Đặt đơn thử" : "Xác nhận đặt hàng"}
+                    {isCart ? "Chọn cách nhận hàng" : isDelivery ? "Kiểm tra đơn hàng" : pending ? "Đang gửi đơn…" : "Xác nhận đặt hàng"}
                   </button>
                 </div>
               </div>

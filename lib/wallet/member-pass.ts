@@ -12,7 +12,7 @@ const icons = Object.fromEntries([["icon.png", icon], ["icon@2x.png", icon2x], [
 ));
 
 export function createMemberPass(issuer: NonNullable<ReturnType<typeof walletIssuer>>, member: {
-  origin: string; code: string; name: string; points: number; demo: boolean;
+  origin: string; code: string; name: string; points: number;
 }) {
   const pass = new PKPass(icons, issuer.certificates, {
     formatVersion: 1,
@@ -21,7 +21,7 @@ export function createMemberPass(issuer: NonNullable<ReturnType<typeof walletIss
     serialNumber: member.code,
     organizationName: "ANZ MARKET",
     logoText: "ANZ MARKET",
-    description: member.demo ? "Thẻ thành viên ANZ MARKET dùng thử" : "Thẻ thành viên ANZ MARKET",
+    description: "Thẻ thành viên ANZ MARKET",
     backgroundColor: "rgb(23, 58, 52)",
     foregroundColor: "rgb(255, 255, 255)",
     labelColor: "rgb(210, 235, 219)",
@@ -29,7 +29,7 @@ export function createMemberPass(issuer: NonNullable<ReturnType<typeof walletIss
   });
   const storeCard = new PassType("storeCard");
   storeCard.primaryFields.push({
-    key: "points", label: member.demo ? "Điểm mẫu lúc lưu" : "Điểm lúc lưu",
+    key: "points", label: "Điểm lúc lưu",
     value: member.points, numberStyle: "PKNumberStyleDecimal",
   });
   storeCard.secondaryFields.push({ key: "name", label: "Thành viên", value: member.name });

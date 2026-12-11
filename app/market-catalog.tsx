@@ -122,8 +122,8 @@ function CategoryMenu({ group, subcategory, onClearSearch, featured }: {
   );
 }
 
-const ProductCard = memo(function ProductCard({ product, quantity, favorite, demo, onFavorite, onProduct, onAdd, onQuantity }: {
-  product: Product; quantity: number; favorite: boolean | null; demo: boolean;
+const ProductCard = memo(function ProductCard({ product, quantity, favorite, onFavorite, onProduct, onAdd, onQuantity }: {
+  product: Product; quantity: number; favorite: boolean | null;
 } & Omit<ProductActions, "cart" | "favorites">) {
   const discount = product.before ? Math.round((1 - product.price / product.before) * 100) : 0;
   const hasSharedName = hasSharedProductName(product);
@@ -159,14 +159,14 @@ const ProductCard = memo(function ProductCard({ product, quantity, favorite, dem
         </div>
         <ProductMeasurement product={product} />
       </div>
-      <span className="product-availability">{demo ? "Có thể đặt thử" : "Có thể đặt hàng"}</span>
+      <span className="product-availability">Có thể đặt hàng</span>
       <Quantity name={selectionName} value={quantity}
         onFirstAdd={() => onAdd(product)} onChange={(value) => onQuantity(product.id, value)} />
     </article>
   );
 });
 
-function ProductResults({ items, cart, favorites, ...actions }: ProductActions & { items: readonly Product[]; demo: boolean }) {
+function ProductResults({ items, cart, favorites, ...actions }: ProductActions & { items: readonly Product[] }) {
   const [requestedPage, setPage] = useState(1);
   const results = useRef<HTMLDivElement>(null);
   const lastPage = Math.ceil(items.length / PAGE_SIZE);
@@ -197,7 +197,7 @@ function ProductResults({ items, cart, favorites, ...actions }: ProductActions &
 }
 
 export const Catalog = memo(function Catalog({ featured = false, search = "", selected = "", favorites, onClearSearch, ...actions }: ProductActions & {
-  featured?: boolean; search?: string; selected?: string; demo: boolean; onClearSearch: () => void;
+  featured?: boolean; search?: string; selected?: string; onClearSearch: () => void;
 }) {
   const [sort, setSort] = useState("suggested");
   const [showNew, setShowNew] = useState(false);

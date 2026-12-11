@@ -8,7 +8,6 @@ import { BIRTHDAY_MONTH_LENGTHS, type MemberProfile, type MemberProfileResponse 
 type ProfilePageProps = {
   loading: boolean;
   signedIn: boolean;
-  demo: boolean;
   signIn: string;
   invitationCode: string;
   onSaved: () => void;
@@ -16,11 +15,11 @@ type ProfilePageProps = {
 
 const birthdayDays = Array.from({ length: 31 }, (_, index) => index + 1);
 
-export function MemberProfilePage({ loading, signedIn, demo, signIn, invitationCode, onSaved }: ProfilePageProps) {
+export function MemberProfilePage({ loading, signedIn, signIn, invitationCode, onSaved }: ProfilePageProps) {
   return (
     <section className="page-section profile-page">
       {loading ? <p className="loading-panel" role="status">Đang kiểm tra đăng nhập…</p> : signedIn ? (
-        <ProfileEditor demo={demo} signIn={signIn} invitationCode={invitationCode} onSaved={onSaved} />
+        <ProfileEditor signIn={signIn} invitationCode={invitationCode} onSaved={onSaved} />
       ) : <ProfileSignIn signIn={signIn} invitationCode={invitationCode} />}
     </section>
   );
@@ -40,7 +39,7 @@ function ProfileSignIn({ signIn, invitationCode }: Pick<ProfilePageProps, "signI
   );
 }
 
-function ProfileEditor({ demo, signIn, invitationCode, onSaved }: Pick<ProfilePageProps, "demo" | "signIn" | "invitationCode" | "onSaved">) {
+function ProfileEditor({ signIn, invitationCode, onSaved }: Pick<ProfilePageProps, "signIn" | "invitationCode" | "onSaved">) {
   const [record, setRecord] = useState<MemberProfileResponse | null>(null);
   const [error, setError] = useState<{ message: string; expired: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -65,8 +64,7 @@ function ProfileEditor({ demo, signIn, invitationCode, onSaved }: Pick<ProfilePa
           {record && <p>{record.registered ? "Cập nhật thông tin liên hệ và sinh nhật của bạn." : "Điền thông tin để hoàn tất hồ sơ thành viên ANZ."}</p>}
         </div>
       </div>
-      {demo && <p className="profile-demo">Bản trải nghiệm. Hãy dùng thông tin mẫu khi điền hồ sơ.</p>}
-      {record ? <ProfileForm record={record} demo={demo} signIn={signIn} invitationCode={invitationCode} onSaved={(result) => { setRecord(result); onSaved(); }} /> : error ? (
+      {record ? <ProfileForm record={record} signIn={signIn} invitationCode={invitationCode} onSaved={(result) => { setRecord(result); onSaved(); }} /> : error ? (
         <div className="panel profile-entry">
           <p role="alert">{error.message}</p>
           <button type="button" className="button button-outline" onClick={() => { setError(null); setAttempt((value) => value + 1); }}>Thử lại</button>
@@ -76,8 +74,8 @@ function ProfileEditor({ demo, signIn, invitationCode, onSaved }: Pick<ProfilePa
   );
 }
 
-function ProfileForm({ record, demo, signIn, invitationCode, onSaved }: {
-  record: MemberProfileResponse; demo: boolean; signIn: string; invitationCode: string; onSaved: (result: MemberProfileResponse) => void;
+function ProfileForm({ record, signIn, invitationCode, onSaved }: {
+  record: MemberProfileResponse; signIn: string; invitationCode: string; onSaved: (result: MemberProfileResponse) => void;
 }) {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ type: "saved" | "error" | "expired"; message: string } | null>(null);
@@ -100,7 +98,7 @@ function ProfileForm({ record, demo, signIn, invitationCode, onSaved }: {
     setNotice(null);
     try {
       const saved = await marketRequest<MemberProfileResponse>({
-        action: "save-profile", accountId: record.accountId, demo: record.demo, profile: { ...nextProfile, referralCode },
+        action: "save-profile", accountId: record.accountId, profile: { ...nextProfile, referralCode },
       });
       onSaved(saved);
       const message = registered ? "Đã lưu thay đổi." : "Đã hoàn tất đăng ký thành viên.";
@@ -117,17 +115,17 @@ function ProfileForm({ record, demo, signIn, invitationCode, onSaved }: {
     <form className="panel profile-form" onSubmit={submit} onChange={() => setNotice(null)}>
       <fieldset className="form-grid profile-fields" disabled={saving}>
         <label className="full-field">Họ và tên <span>(bắt buộc)</span>
-          <input name="name" autoComplete={demo ? "off" : "name"} defaultValue={profile.name} maxLength={100} required />
+          <input name="name" autoComplete="name" defaultValue={profile.name} maxLength={100} required />
         </label>
         <label>Số điện thoại <span>(không bắt buộc)</span>
-          <input type="tel" name="phone" autoComplete={demo ? "off" : "tel"} defaultValue={profile.phone} maxLength={32} placeholder="+36 …" />
+          <input type="tel" name="phone" autoComplete="tel" defaultValue={profile.phone} maxLength={32} placeholder="+36 …" />
         </label>
         <label>Email liên hệ <span>(bắt buộc)</span>
-          <input type="email" name="email" autoComplete={demo ? "off" : "email"} autoCapitalize="none" spellCheck={false} defaultValue={profile.email} maxLength={254} required />
+          <input type="email" name="email" autoComplete="email" autoCapitalize="none" spellCheck={false} defaultValue={profile.email} maxLength={254} required />
         </label>
         {!registered && <label className="full-field">Mã giới thiệu của bạn bè <span>(không bắt buộc)</span>
           <input name="referralCode" defaultValue={invitationCode} autoComplete="off" autoCapitalize="characters" spellCheck={false}
-            maxLength={32} placeholder="ANZ-1234ABCD" />
+            maxLength={32} placeholder="Nhập mã giới thiệu" />
         </label>}
         <fieldset className="profile-birthday full-field" aria-describedby="profile-birthday-help">
           <legend>Sinh nhật <span>(không bắt buộc)</span></legend>

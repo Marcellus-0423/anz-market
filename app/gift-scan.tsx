@@ -5,10 +5,8 @@ import { formatMoney } from "../lib/market";
 import { marketRequest } from "../lib/market-client";
 import type { GiftScan } from "../lib/gift-wallet";
 
-export type WalletSession = { accountId: string; demo: boolean };
-
-export function giftRequest(session: WalletSession, input: Record<string, unknown>, signal?: AbortSignal) {
-  return marketRequest<GiftScan>({ ...input, ...session }, "", signal);
+export function giftRequest(accountId: string, input: Record<string, unknown>, signal?: AbortSignal) {
+  return marketRequest<GiftScan>({ ...input, accountId }, "", signal);
 }
 
 export function GiftResult({ scan, previous = false }: { scan: GiftScan; previous?: boolean }) {

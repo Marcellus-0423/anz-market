@@ -125,7 +125,6 @@ main:focus { outline: none; }
 .loyalty-terms-languages { display: flex; flex-wrap: wrap; gap: 6px; }
 .loyalty-terms-languages .category-chip { min-height: 44px; }
 .loyalty-terms-header { margin-top: 20px; }
-.loyalty-terms-notice { margin-bottom: 14px; padding: 12px 15px; border: 1px solid var(--control-line); border-radius: 12px; color: var(--brand-dark); background: var(--soft); }
 .loyalty-terms-content { padding: clamp(14px, 4vw, 28px); overflow-wrap: anywhere; }
 .loyalty-terms-content section + section { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
 .loyalty-terms-content section p { margin-top: 9px; }
@@ -139,7 +138,6 @@ main:focus { outline: none; }
 .profile-page .section-heading > div { min-width: 0; }
 .profile-entry { display: grid; justify-items: start; gap: 12px; }
 .profile-entry .button { min-width: min(230px, 100%); }
-.profile-demo { margin-bottom: 12px; padding: 10px 13px; border-radius: 10px; color: var(--brand-dark); background: var(--soft); }
 .profile-form { display: grid; gap: 14px; }
 .profile-fields, .profile-birthday { min-width: 0; padding: 0; margin: 0; border: 0; }
 .profile-birthday legend { padding: 0; font-size: .875rem; font-weight: 700; }

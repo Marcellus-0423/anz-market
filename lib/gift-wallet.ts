@@ -10,7 +10,7 @@ export type GiftCard = {
 
 export type GiftWallet = {
   accountId: string | null;
-  demo: boolean;
+  demo: false;
   denominations: number[];
   cards: GiftCard[];
 };

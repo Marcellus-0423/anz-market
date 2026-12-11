@@ -6,14 +6,13 @@ import {
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import {
-  DEMO_POINTS, formatDate, formatMoney, formatNumber, nextPointReward, pointRewards,
+  formatDate, formatMoney, formatNumber, nextPointReward, pointRewards,
   POINTS_SPEND, type MarketSnapshot, type Offer,
 } from "../lib/market";
 import { ReferralInvite } from "./market-referral";
 
 type PassProps = {
   points?: number;
-  demo: boolean;
   loading: boolean;
   loadError: string;
   signIn: string;
@@ -68,7 +67,7 @@ function RewardMilestones({ points }: { points?: number }) {
   );
 }
 
-function RewardsPass({ points, demo, loading, loadError, signIn, onMember }: PassProps) {
+function RewardsPass({ points, loading, loadError, signIn, onMember }: PassProps) {
   return (
     <article className="rewards-pass" aria-labelledby="rewards-pass-title">
       <div className="rewards-pass-face">
@@ -79,7 +78,7 @@ function RewardsPass({ points, demo, loading, loadError, signIn, onMember }: Pas
           {loading || loadError ? (
             <p className="rewards-pass-status" role="status">{loading ? "Đang tải điểm…" : "Chưa tải được số điểm."}</p>
           ) : points !== undefined ? (
-            <p className="rewards-balance"><strong>{formatNumber(points)}</strong> {demo ? "điểm mẫu" : "điểm"}</p>
+            <p className="rewards-balance"><strong>{formatNumber(points)}</strong> điểm</p>
           ) : (
             <>
               <p className="rewards-earn-title">Tích 1 điểm</p>
@@ -141,7 +140,7 @@ function RewardOptions({ points, onRedeem }: { points?: number; onRedeem: (offer
   );
 }
 
-function RewardsHistory({ orders, referralCredits, demo }: Pick<MarketSnapshot, "orders" | "referralCredits" | "demo">) {
+function RewardsHistory({ orders, referralCredits }: Pick<MarketSnapshot, "orders" | "referralCredits">) {
   const transactions = orders.flatMap((order) => {
     const entries: { id: string; label: string; at: string; amount: number; href?: string }[] = [];
     const href = "#don-hang/" + order.id;
@@ -158,7 +157,7 @@ function RewardsHistory({ orders, referralCredits, demo }: Pick<MarketSnapshot, 
 
   return (
     <>
-      {transactions.length || demo ? (
+      {transactions.length > 0 ? (
         <ul className="rewards-history">
           {transactions.map(({ id, label, at, amount, href }) => {
             const Row = href ? "a" : "div";
@@ -173,11 +172,6 @@ function RewardsHistory({ orders, referralCredits, demo }: Pick<MarketSnapshot, 
               </li>
             );
           })}
-          {demo && <li className="rewards-entry">
-            <span className="rewards-entry-icon"><Star size={18} aria-hidden="true" /></span>
-            <span className="rewards-entry-info"><strong>Điểm trải nghiệm</strong><small>Dữ liệu mẫu</small></span>
-            <b className="rewards-credit">+{formatNumber(DEMO_POINTS)} điểm</b>
-          </li>}
         </ul>
       ) : <p className="rewards-history-empty">Chưa có giao dịch điểm. Điểm sẽ xuất hiện khi đơn hàng hoàn tất hoặc bạn giới thiệu thành viên thành công.</p>}
       <a className="text-button underlined rewards-orders" href="#don-hang"><ReceiptText size={17} aria-hidden="true" /> Xem đơn hàng</a>
@@ -205,7 +199,7 @@ function EarningGuide() {
   );
 }
 
-export function Rewards({ snapshot, loading, loadError, signIn, onMember, onRedeem }: Omit<PassProps, "points" | "demo"> & {
+export function Rewards({ snapshot, loading, loadError, signIn, onMember, onRedeem }: Omit<PassProps, "points"> & {
   snapshot: MarketSnapshot;
   onRedeem: (offer: Offer) => void;
 }) {
@@ -219,7 +213,7 @@ export function Rewards({ snapshot, loading, loadError, signIn, onMember, onRede
         <a className="text-button rewards-terms" href="#the-le-tich-diem"><FileText size={17} aria-hidden="true" /> Thể lệ</a>
       </header>
       <div className="rewards-layout">
-        <RewardsPass points={points} demo={snapshot.demo} loading={loading} loadError={loadError} signIn={signIn} onMember={onMember} />
+        <RewardsPass points={points} loading={loading} loadError={loadError} signIn={signIn} onMember={onMember} />
         <div className="rewards-activity">
           {points === undefined ? (
             <><h2 className="rewards-section-title">Đổi điểm giảm giá</h2>{options}</>
@@ -230,7 +224,7 @@ export function Rewards({ snapshot, loading, loadError, signIn, onMember, onRede
                 <TabsTrigger value="history"><History size={18} aria-hidden="true" /> Lịch sử điểm</TabsTrigger>
               </TabsList>
               <TabsContent value="redeem">{options}</TabsContent>
-              <TabsContent value="history"><RewardsHistory orders={snapshot.orders} referralCredits={snapshot.referralCredits} demo={snapshot.demo} /></TabsContent>
+              <TabsContent value="history"><RewardsHistory orders={snapshot.orders} referralCredits={snapshot.referralCredits} /></TabsContent>
             </Tabs>
           )}
         </div>

@@ -2,20 +2,20 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "../db";
 import { referralCodes, referralCredits } from "../db/schema";
 
-export function creditsFor(customerId: string, demo: boolean) {
-  return and(eq(referralCredits.referrerId, customerId), eq(referralCredits.demo, demo));
+export function creditsFor(customerId: string) {
+  return and(eq(referralCredits.referrerId, customerId), eq(referralCredits.demo, false));
 }
 
-export async function getReferralCode(customerId: string, demo: boolean) {
+export async function getReferralCode(customerId: string) {
   const db = getDb();
-  const owner = and(eq(referralCodes.customerId, customerId), eq(referralCodes.demo, demo));
+  const owner = and(eq(referralCodes.customerId, customerId), eq(referralCodes.demo, false));
   const fields = { code: referralCodes.code };
   for (let attempt = 0; attempt < 4; attempt++) {
     const [existing] = await db.select(fields).from(referralCodes).where(owner);
     if (existing) return existing.code;
 
     const code = "ANZ-" + crypto.randomUUID().slice(0, 8).toUpperCase();
-    const [created] = await db.insert(referralCodes).values({ customerId, demo, code })
+    const [created] = await db.insert(referralCodes).values({ customerId, demo: false, code })
       .onConflictDoNothing().returning(fields);
     if (created) return created.code;
   }
