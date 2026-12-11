@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
+import { Check, Minus, Plus, Search, ShoppingBag, ShoppingBasket, X } from "lucide-react";
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { formatMoney, formatNumber, formatProductSize, formatProductUnitPrice, MAX_QUANTITY, POINTS_GOAL, type Product, type Quote } from "../lib/market";
 
@@ -51,7 +51,7 @@ export function Quantity({ name, value, onChange, onFirstAdd }: {
   const plus = useRef<HTMLButtonElement>(null);
   const empty = value === 0;
   const addLabel = "Thêm vào giỏ";
-  const IncreaseIcon = empty ? ShoppingBag : Plus;
+  const IncreaseIcon = empty ? ShoppingBasket : Plus;
   return (
     <div className={empty ? "quantity quantity-empty" : "quantity"} role="group" aria-label={"Số lượng " + name}>
       {!empty && <>

@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Baby, Check, ChevronDown, Coffee, Cookie, CookingPot, CupSoda, HeartPulse, LayoutGrid, NotebookPen,
+  Baby, Check, ChevronDown, Coffee, Cookie, CookingPot, CupSoda, Heart, HeartPulse, LayoutGrid, NotebookPen,
   PawPrint, PlugZap, Scroll, SlidersHorizontal, SoapDispenserDroplet, Sparkles, SprayCan, Tag, ToyBrick, Wheat, Wine,
   type LucideIcon,
 } from "lucide-react";
@@ -15,6 +15,8 @@ import { EmptyState, ProductArt, ProductMeasurement, Quantity } from "./market-u
 
 export type ProductActions = {
   cart: Cart;
+  favorites: ReadonlySet<string> | null;
+  onFavorite: (id: string, saved: boolean) => void;
   onProduct: (product: Product) => void;
   onAdd: (product: Product) => void;
   onQuantity: (id: string, quantity: number) => void;
@@ -120,9 +122,9 @@ function CategoryMenu({ group, subcategory, onClearSearch, featured }: {
   );
 }
 
-const ProductCard = memo(function ProductCard({ product, quantity, onProduct, onAdd, onQuantity }: {
-  product: Product; quantity: number;
-} & Omit<ProductActions, "cart">) {
+const ProductCard = memo(function ProductCard({ product, quantity, favorite, demo, onFavorite, onProduct, onAdd, onQuantity }: {
+  product: Product; quantity: number; favorite: boolean | null; demo: boolean;
+} & Omit<ProductActions, "cart" | "favorites">) {
   const discount = product.before ? Math.round((1 - product.price / product.before) * 100) : 0;
   const hasSharedName = hasSharedProductName(product);
   const name = product.displayName ?? product.name;
@@ -132,12 +134,6 @@ const ProductCard = memo(function ProductCard({ product, quantity, onProduct, on
   const priceId = "product-price-" + product.id;
   return (
     <article className="product-card">
-      <h3 className="product-info">
-        <button type="button" className="product-link" onClick={() => onProduct(product)}
-          aria-label={"Xem " + accessibleName} aria-describedby={priceId}>
-          {name}
-        </button>
-      </h3>
       <div className="product-stage">
         <ProductArt photo={product.photo} />
         <div className="product-tags">
@@ -146,6 +142,16 @@ const ProductCard = memo(function ProductCard({ product, quantity, onProduct, on
           {hasSharedName && <span className="product-sku">{product.id}</span>}
         </div>
       </div>
+      <h3 className="product-info">
+        <button type="button" className="product-link" onClick={() => onProduct(product)}
+          aria-label={"Xem " + accessibleName} aria-haspopup="dialog" aria-describedby={priceId}>
+          <span className="product-name">{name}</span>
+        </button>
+      </h3>
+      <button type="button" className="product-favorite" aria-label={"Yêu thích " + selectionName}
+        disabled={favorite === null} aria-pressed={favorite ?? false} onClick={() => onFavorite(product.id, !favorite)}>
+        <Heart size={18} strokeWidth={1.7} fill={favorite ? "currentColor" : "none"} aria-hidden="true" />
+      </button>
       <div className="product-bottom" id={priceId}>
         <div className="product-prices">
           <strong>{formatNumber(product.price)}<small>{"\u00a0"}Ft</small></strong>
@@ -153,22 +159,22 @@ const ProductCard = memo(function ProductCard({ product, quantity, onProduct, on
         </div>
         <ProductMeasurement product={product} />
       </div>
+      <span className="product-availability">{demo ? "Có thể đặt thử" : "Có thể đặt hàng"}</span>
       <Quantity name={selectionName} value={quantity}
         onFirstAdd={() => onAdd(product)} onChange={(value) => onQuantity(product.id, value)} />
     </article>
   );
 });
 
-function ProductResults({ items, cart, ...actions }: ProductActions & { items: readonly Product[] }) {
-  const [pagination, setPagination] = useState({ items, page: 1 });
-  const page = pagination.items === items ? pagination.page : 1;
-  if (pagination.items !== items) setPagination({ items, page });
+function ProductResults({ items, cart, favorites, ...actions }: ProductActions & { items: readonly Product[]; demo: boolean }) {
+  const [requestedPage, setPage] = useState(1);
   const results = useRef<HTMLDivElement>(null);
   const lastPage = Math.ceil(items.length / PAGE_SIZE);
+  const page = Math.min(requestedPage, lastPage);
   const shown = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   function goToPage(next: number) {
-    setPagination({ items, page: next });
+    setPage(next);
     results.current?.focus({ preventScroll: true });
     results.current?.scrollIntoView({ block: "start" });
   }
@@ -176,7 +182,8 @@ function ProductResults({ items, cart, ...actions }: ProductActions & { items: r
   return (
     <>
       <div className="product-grid" ref={results} tabIndex={-1} aria-label={"Sản phẩm trang " + page}>
-        {shown.map((product) => <ProductCard key={product.id} product={product} quantity={cart[product.id] ?? 0} {...actions} />)}
+        {shown.map((product) => <ProductCard key={product.id} product={product} quantity={cart[product.id] ?? 0}
+          favorite={favorites?.has(product.id) ?? null} {...actions} />)}
       </div>
       {lastPage > 1 && (
         <nav className="product-pagination" aria-label="Trang sản phẩm">
@@ -189,8 +196,8 @@ function ProductResults({ items, cart, ...actions }: ProductActions & { items: r
   );
 }
 
-export const Catalog = memo(function Catalog({ featured = false, search = "", selected = "", onClearSearch, ...actions }: ProductActions & {
-  featured?: boolean; search?: string; selected?: string; onClearSearch: () => void;
+export const Catalog = memo(function Catalog({ featured = false, search = "", selected = "", favorites, onClearSearch, ...actions }: ProductActions & {
+  featured?: boolean; search?: string; selected?: string; demo: boolean; onClearSearch: () => void;
 }) {
   const [sort, setSort] = useState("suggested");
   const [showNew, setShowNew] = useState(false);
@@ -198,50 +205,60 @@ export const Catalog = memo(function Catalog({ featured = false, search = "", se
   const subcategory = group?.subcategories.find(({ id }) => id === selected);
   const sections = subcategory?.sections ?? group?.sections;
   const term = normalizeSearch(search);
+  const favoritesOnly = selected === "yeu-thich";
+  const savedSelection = favoritesOnly ? favorites : null;
+  const showCategories = !term && !favoritesOnly;
   const showingNew = showNew && arrivals.length > 0;
   const highlights = showingNew ? arrivals : discounted;
   const items = useMemo(() => {
     if (featured) return (highlights.length ? highlights : products).slice(0, FEATURED_PRODUCT_LIMIT);
-    const matches = term ? searchProducts(term) : sections
-      ? products.filter((product) => sections.some((section) => section === product.category))
-      : products;
+    let matches = products;
+    if (term) matches = searchProducts(term);
+    else if (favoritesOnly) matches = savedSelection?.size ? products.filter((product) => savedSelection.has(product.id)) : [];
+    else if (sections) matches = products.filter((product) => sections.some((section) => section === product.category));
     if (sort === "suggested") return matches;
     const direction = sort === "price-up" ? 1 : -1;
     return [...matches].sort((a, b) => (a.price - b.price) * direction);
-  }, [sections, featured, highlights, sort, term]);
+  }, [sections, featured, highlights, sort, term, favoritesOnly, savedSelection]);
   const shelfTitle = showingNew ? "Hàng mới về" : discounted.length ? "Ưu đãi tuần này" : "Sản phẩm nổi bật";
-  const catalogClass = featured ? "catalog featured-catalog" : term ? "catalog catalog-search" : "catalog page-section";
+  const catalogClass = featured ? "catalog featured-catalog" : showCategories ? "catalog page-section" : "catalog catalog-search";
 
   return (
     <div className={catalogClass}>
-      {!featured && !term && <div className="section-heading catalog-heading market-banner"><h1>Cửa hàng</h1></div>}
-      {!term && <CategoryMenu group={group} subcategory={subcategory?.id} featured={featured} onClearSearch={onClearSearch} />}
+      {!featured && showCategories && <div className="section-heading catalog-heading market-banner"><h1>Cửa hàng</h1></div>}
+      {showCategories && <CategoryMenu group={group} subcategory={subcategory?.id} featured={featured} onClearSearch={onClearSearch} />}
       <section className="product-shelf" aria-labelledby="product-heading">
         <div className="shelf-heading products-heading">
           <div className="shelf-title">
             {featured && <span className="shelf-symbol" aria-hidden="true"><Tag size={20} /></span>}
             <div>
-              {term ? <h1 id="product-heading">Kết quả tìm kiếm</h1>
+              {!showCategories ? <h1 id="product-heading">{term ? "Kết quả tìm kiếm" : "Sản phẩm yêu thích"}</h1>
                 : <h2 id="product-heading">{featured ? shelfTitle : subcategory?.name ?? group?.name ?? "Tất cả sản phẩm"}</h2>}
               {!featured && <p className="result-count" role="status">{formatNumber(items.length)} sản phẩm{term && <> cho “{search.trim()}”</>}</p>}
             </div>
           </div>
-          {featured && arrivals.length > 0 && (
-            <div className="shelf-switch" role="group" aria-label="Chọn nhóm sản phẩm">
-              <button type="button" aria-pressed={!showingNew} onClick={() => setShowNew(false)}>Đang giảm</button>
-              <button type="button" aria-pressed={showingNew} onClick={() => setShowNew(true)}>Hàng mới</button>
-            </div>
-          )}
-          {!featured && items.length > 0 && (
-            <label className="sort-picker"><SlidersHorizontal size={15} aria-hidden="true" />
-              <select aria-label="Sắp xếp sản phẩm" value={sort} onChange={(event) => setSort(event.target.value)}>
-                <option value="suggested">{term ? "Liên quan nhất" : "Gợi ý"}</option><option value="price-up">Giá tăng dần</option><option value="price-down">Giá giảm dần</option>
-              </select><ChevronDown size={15} aria-hidden="true" />
-            </label>
-          )}
+          <div className="shelf-tools">
+            {favoritesOnly ? <a className="section-link" href="#cua-hang" onClick={onClearSearch}>Tất cả sản phẩm</a>
+              : <a className="section-link" href="#cua-hang/yeu-thich" onClick={onClearSearch}><Heart size={16} aria-hidden="true" /> Yêu thích</a>}
+            {featured && arrivals.length > 0 && (
+              <div className="shelf-switch" role="group" aria-label="Chọn nhóm sản phẩm">
+                <button type="button" aria-pressed={!showingNew} onClick={() => setShowNew(false)}>Đang giảm</button>
+                <button type="button" aria-pressed={showingNew} onClick={() => setShowNew(true)}>Hàng mới</button>
+              </div>
+            )}
+            {!featured && items.length > 0 && (
+              <label className="sort-picker"><SlidersHorizontal size={15} aria-hidden="true" />
+                <select aria-label="Sắp xếp sản phẩm" value={sort} onChange={(event) => setSort(event.target.value)}>
+                  <option value="suggested">{term ? "Liên quan nhất" : "Gợi ý"}</option><option value="price-up">Giá tăng dần</option><option value="price-down">Giá giảm dần</option>
+                </select><ChevronDown size={15} aria-hidden="true" />
+              </label>
+            )}
+          </div>
         </div>
         {items.length ? (
-          <ProductResults items={items} {...actions} />
+          <ProductResults key={JSON.stringify([featured, selected, term, sort, showingNew])} items={items} favorites={favorites} {...actions} />
+        ) : favoritesOnly ? (
+          <div className="empty-state"><Heart size={26} aria-hidden="true" /><p>Chạm vào trái tim trên sản phẩm để lưu vào đây.</p></div>
         ) : <EmptyState title="Chưa tìm thấy sản phẩm" detail="Thử một phần tên sản phẩm, mã hàng hoặc mã vạch." icon="search"
           action={<a className="button button-outline" href="#cua-hang" onClick={onClearSearch}>Xem tất cả sản phẩm</a>} />}
       </section>

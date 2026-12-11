@@ -17,7 +17,7 @@ import { EmptyState, Totals } from "./market-ui";
 type OfferActions = { onActivate: (offer: Offer) => void; onSave: (offer: Offer) => void; onUse: (offer: Offer) => void; pending: string };
 export const offerIcons = { leaf: Leaf, truck: Truck, gift: Gift };
 
-export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, cart, onProduct, onAdd, onQuantity, ...offerActions }: {
+export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, cart, favorites, onFavorite, onProduct, onAdd, onQuantity, ...offerActions }: {
   snapshot: MarketSnapshot; loading: boolean; phoneAction: ReactNode; onMember: () => void; onClearSearch: () => void;
 } & ProductActions & OfferActions) {
   return (
@@ -44,7 +44,8 @@ export function Home({ snapshot, loading, phoneAction, onMember, onClearSearch, 
             )}
           </div>
         </section>
-        <Catalog featured cart={cart} onProduct={onProduct} onAdd={onAdd} onQuantity={onQuantity} onClearSearch={onClearSearch} />
+        <Catalog featured demo={snapshot.demo} cart={cart} favorites={favorites} onFavorite={onFavorite}
+          onProduct={onProduct} onAdd={onAdd} onQuantity={onQuantity} onClearSearch={onClearSearch} />
       </div>
       <section className="home-coupons" aria-labelledby="home-coupons-title">
         <div className="shelf-heading">

@@ -9,6 +9,7 @@ import {
   type Cart, type CheckoutValues, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderContact, type OrderStatus, type Product,
 } from "../lib/market";
 import { formatDeliveryAddress } from "../lib/checkout-contact";
+import { useProductFavorites } from "../hooks/use-product-favorites";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
 import { Checkout, checkoutContactKey } from "./market-checkout";
 import { CheckoutOfferPicker } from "./market-checkout-offers";
@@ -74,6 +75,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [cart, setCart] = useState<Cart>({});
+  const { favorites, onFavorite } = useProductFavorites();
   const [cartReady, setCartReady] = useState(false);
   const [route, setRoute] = useState({ page: "trang-chu", selected: "" });
   const [modal, setModal] = useState<Modal>(null);
@@ -376,7 +378,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
   const signOut = "/signout-with-chatgpt?return_to=" + encodeURIComponent(accountReturn);
   const returnPath = modal === "member" ? `/?${accountReturnParam}=the-qr` : modal === "account" ? accountReturn : "/";
   const signIn = "/signin-with-chatgpt?return_to=" + encodeURIComponent(returnPath + routeHash);
-  const productActions = { cart, onProduct: setModal, onAdd: addProduct, onQuantity: updateQuantity, onClearSearch: clearSearch };
+  const productActions = { cart, favorites, onFavorite, onProduct: setModal, onAdd: addProduct, onQuantity: updateQuantity, onClearSearch: clearSearch };
   const offerActions = {
     onActivate: (offer: Offer) => void changeOffer(offer, true),
     onSave: (offer: Offer) => void changeOffer(offer, false),
@@ -460,7 +462,7 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
             phoneAction={(showInstall || !push.enabled) && <PhoneAction showInstall={showInstall} onInstall={openInstall} onNotify={openNotificationSettings} />}
             onMember={openMember} {...productActions} {...offerActions} />
         )}
-        {page === "cua-hang" && <Catalog search={deferredSearch} selected={route.selected} {...productActions} />}
+        {page === "cua-hang" && <Catalog demo={snapshot.demo} search={deferredSearch} selected={route.selected} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
         {(page === "vi" || page === "quay-the") && (loading
           ? <p className="loading-panel" role="status">Đang mở Ví…</p>
