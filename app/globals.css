@@ -413,7 +413,7 @@ main:focus { outline: none; }
   .mobile-cart-button strong { display: block; font-variant-numeric: tabular-nums; }
   .mobile-tabs {
     min-height: var(--mobile-tabs-height); pointer-events: auto;
-    display: grid; grid-template-columns: repeat(6, minmax(44px, auto)); align-content: start; align-items: stretch;
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, 1fr); align-content: start; align-items: stretch;
     padding: 3px max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
     background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -3px 18px color-mix(in srgb, var(--brand-dark) 6%, transparent);
   }
@@ -517,11 +517,9 @@ main:focus { outline: none; }
 .member-card-status .field-error { margin: 0; }
 .member-sheet-guest { justify-items: stretch; }
 .member-sheet-guest p { margin: 0 auto 2px; max-width: 30ch; }
-.member-sheet-links { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding-top: 9px; }
-.member-sheet-links a { display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 54px; padding: 5px 2px; border-radius: 12px; color: var(--brand-dark); font-size: .875rem; font-weight: 600; line-height: 1.35; text-align: center; }
-.member-sheet-links a:hover { background: var(--accent-hover); }
+.member-points-link { display: flex; min-height: 48px; margin-top: 12px; }
 .member-dialog:has(.member-scan[data-enlarged]) { width: min(36rem, calc(100% - 28px)); max-height: calc(100dvh - 16px); background: #fff; }
-.member-dialog:has(.member-scan[data-enlarged]) :is(.member-ticket-cover, .member-sheet-links),
+.member-dialog:has(.member-scan[data-enlarged]) :is(.member-ticket-cover, .member-points-link),
 .member-ticket-body:has(.member-scan[data-enlarged])::before, .member-ticket-body:has(.member-scan[data-enlarged])::after { display: none; }
 .member-ticket:has(.member-scan[data-enlarged]), .member-ticket-body:has(.member-scan[data-enlarged]) { border: 0; box-shadow: none; }
 .member-scan[data-enlarged] { padding-inline: 0; }
@@ -539,7 +537,6 @@ main:focus { outline: none; }
   .member-scan { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 5px 9px 10px; }
   .member-qr svg { width: min(100%, 13rem, max(9rem, calc(100dvh - 171px))); }
   .member-scan[data-enlarged] .member-qr svg { width: min(100%, max(10rem, calc(100dvh - 118px))); }
-  .member-sheet-links a { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; }
 }
 
 .purchase-receipt { padding: 16px; }

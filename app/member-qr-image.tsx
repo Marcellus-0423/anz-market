@@ -3,11 +3,8 @@
 import { Download } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { useRef } from "react";
-import "./member-wallet.css";
 
-export type MemberCardData = { code: string; qr: string; walletAvailable: boolean };
-
-export function MemberWallet({ card }: { card: MemberCardData }) {
+export function SaveQrImage({ qr }: { qr: string }) {
   const qrCanvas = useRef<HTMLCanvasElement>(null);
 
   async function saveQrImage() {
@@ -34,21 +31,10 @@ export function MemberWallet({ card }: { card: MemberCardData }) {
     link.remove();
   }
 
-  if (card.walletAvailable) {
-    return (
-      <div className="member-wallet">
-        <a className="member-wallet-badge" href="/api/wallet/member" target="_top">
-          <img src="/market/add-to-apple-wallet.svg" alt="Thêm vào Ví Apple" width="139" height="44" />
-        </a>
-        <p>Trên iPhone, chạm Thêm để lưu thẻ.</p>
-      </div>
-    );
-  }
   return (
-    <div className="member-wallet">
-      <p>ANZ MARKET chưa bật tính năng thêm thẻ vào Ví Apple.</p>
-      <QRCodeCanvas ref={qrCanvas} value={card.qr} size={368} marginSize={4} level="M" style={{ display: "none" }} aria-hidden="true" />
+    <>
+      <QRCodeCanvas ref={qrCanvas} value={qr} size={368} marginSize={4} level="M" style={{ display: "none" }} aria-hidden="true" />
       <button type="button" className="button button-outline" onClick={saveQrImage}><Download size={18} aria-hidden="true" /> Lưu ảnh QR</button>
-    </div>
+    </>
   );
 }

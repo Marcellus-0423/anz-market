@@ -34,7 +34,6 @@ const mobileNavigation = [
   ["trang-chu", "Quầy hàng", Store],
   navigation[2],
   ["member", "Thẻ QR", QrCode],
-  navigation[3],
   navigation[4],
   ["don-hang", "Đơn hàng", ReceiptText],
 ] as const;
@@ -514,7 +513,8 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         </a>
         <nav className="mobile-tabs" aria-label="Điều hướng trên điện thoại">
           {mobileNavigation.map(([id, label, Icon]) => id === "member" ? (
-            <button key={id} type="button" className="mobile-member-tab" aria-haspopup="dialog" onClick={openMember}>
+            <button key={id} type="button" className="mobile-member-tab" aria-haspopup="dialog"
+              aria-current={page === "tich-diem" || page === "the-le-tich-diem" ? "location" : undefined} onClick={openMember}>
               <span className="mobile-tab-icon"><Icon size={20} strokeWidth={2} aria-hidden="true" /></span><span>{label}</span>
             </button>
           ) : (

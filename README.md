@@ -8,7 +8,7 @@ Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điể
 - Trên iPhone và iPad, mở ANZ MARKET từ biểu tượng vừa thêm trước khi bật thông báo.
 - Mở chuông thông báo rồi chọn **Thông báo trên điện thoại**. Bạn có thể chọn trạng thái đơn hàng, ưu đãi hoặc cả hai. Mỗi thiết bị có nút gửi thử và tắt riêng.
 - Chạm **Thẻ QR** ở thanh dưới hoặc **Mở thẻ QR** trên trang chủ để đưa thẻ cho nhân viên quét. Có thể chọn **Phóng to mã QR** hoặc đọc mã thẻ bên dưới. Nhân viên có quyền tra cứu có thể mở liên kết từ mã QR, dùng máy quét hoặc nhập mã trong **Tra cứu thẻ thành viên**.
-- Trong thẻ thành viên, chạm **Thêm vào Ví Apple** trên iPhone rồi xác nhận **Thêm**. Thẻ Wallet hiển thị đúng mã quét tại quầy, số điểm tại thời điểm lưu và liên kết xem điểm hiện tại. Khi cửa hàng chưa bật phát hành thẻ, khách có thể quét thẻ trên web hoặc chạm **Lưu ảnh QR** để dùng tại quầy.
+- Trong **Thẻ QR**, chạm **Xem tích điểm** để xem số dư, tiến độ đổi điểm và lịch sử tích điểm sau khi đăng nhập. Chạm **Lưu ảnh QR** để lưu mã thẻ dùng tại quầy.
 - Trong **Ưu đãi**, bấm **Dùng mã** để hiện mã QR cho nhân viên quét tại quầy. Mã QR chứa mã phiếu in bên dưới. Để dùng trên web, bấm **Áp vào đơn đặt hàng** hoặc **Chọn mã ưu đãi** khi đặt hàng. Mỗi đơn dùng tối đa một mã đủ điều kiện.
 - Mở một đơn đã hoàn tất trong **Đơn hàng** để xem hoặc in phiếu mua hàng cùng số điểm đã cộng.
 - Trong **Ví**, chọn **Mua thẻ** và đưa mã cho thu ngân. Khi thu ngân xác nhận, thẻ xuất hiện trong Ví với số dư còn lại ở mặt trước. Chạm vào thẻ muốn xem, rồi chạm đúp hoặc chọn **Lật thẻ** để xem mệnh giá ban đầu và ngày mua. Chọn **Thanh toán** để mở mã QR của thẻ đang xem.
@@ -52,4 +52,4 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 - `APPLE_WALLET_SIGNER_KEY` chứa khóa riêng RSA dạng PEM khớp với chứng chỉ. Nếu khóa được mã hóa, đặt thêm `APPLE_WALLET_KEY_PASSPHRASE`.
 - Máy chủ đọc Pass Type ID và Team ID từ chứng chỉ, dùng chứng chỉ trung gian WWDR G4 đi kèm. Khi Apple đổi bên ký, có thể cung cấp chứng chỉ trung gian PEM tương ứng qua `APPLE_WALLET_WWDR_CERT`. [Chứng chỉ trung gian Apple](https://developer.apple.com/help/account/certificates/wwdr-intermediate-certificates/)
 
-Mở lại thẻ thành viên sau khi cấu hình. Trên iPhone, kiểm tra bản xem trước trong Ví và quét mã tại quầy bằng tài khoản nhân viên.
+Sau khi cấu hình, đăng nhập trên iPhone và mở `/api/wallet/member` để kiểm tra bản xem trước trong Ví. Dùng tài khoản nhân viên để kiểm tra mã quét tại quầy.
