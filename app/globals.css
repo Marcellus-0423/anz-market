@@ -368,7 +368,7 @@ main:focus { outline: none; }
   html {
     --mobile-tabs-height: calc(max(61px, 3.8125rem) + env(safe-area-inset-bottom));
     --mobile-cart-height: max(48px, 3rem);
-    --mobile-dock-gap: 8px;
+    --mobile-dock-gap: 16px;
     --mobile-dock-height: calc(var(--mobile-tabs-height) + var(--mobile-cart-height) + var(--mobile-dock-gap));
     scroll-padding-block-end: calc(var(--mobile-dock-height) + 8px);
   }
@@ -424,6 +424,20 @@ main:focus { outline: none; }
   .mobile-tabs > [aria-current] { color: var(--brand); font-weight: 800; }
   .mobile-tab-icon { position: relative; display: grid; place-items: center; width: 44px; height: 27px; border-radius: 18px; }
   .mobile-tabs > [aria-current] .mobile-tab-icon { background: var(--soft-hover); }
+  .mobile-tabs .mobile-member-tab { color: var(--brand-dark); font-weight: 800; }
+  .mobile-tabs .mobile-member-tab .mobile-tab-icon {
+    width: 48px;
+    height: 48px;
+    margin-top: -21px; /* Keep the label aligned with the 27px icons on either side. */
+    border: 1px solid #d59a1c;
+    border-radius: 50%;
+    background: #ffcf39;
+    color: var(--brand-dark);
+    box-shadow: 0 0 0 3px var(--surface), 0 2px 8px #60411830;
+  }
+  .mobile-member-tab svg { width: 26px; height: 26px; }
+  .mobile-member-tab[aria-current] .mobile-tab-icon { border-color: var(--brand-dark); }
+  .mobile-tabs .mobile-member-tab:active .mobile-tab-icon { background: #ffc021; }
   .market-dialog {
     position: fixed; inset: auto 0 0; width: 100%; max-height: calc(100dvh - max(25px, env(safe-area-inset-top)));
     margin: 0; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom);
@@ -563,9 +577,6 @@ main:focus { outline: none; }
   .loyalty-coupon-meta { flex-wrap: wrap; }
   .panel { padding: 14px; }
   .orders-layout .order-detail { grid-row: 1; }
-  .mobile-tabs .mobile-member-tab { color: var(--brand); font-weight: 800; }
-  .mobile-tabs .mobile-member-tab .mobile-tab-icon { width: 45px; background: var(--accent); color: var(--brand-dark); }
-  .mobile-tabs .mobile-member-tab:active .mobile-tab-icon { background: var(--accent-hover); }
 }
 
 @media (max-width: 355px) {

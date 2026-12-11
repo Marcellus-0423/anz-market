@@ -406,8 +406,7 @@
   .footer-identity { grid-column: 1 / -1; }
   .footer-inner nav a, .footer-inner nav button { min-height: 34px; display: inline-flex; align-items: center; }
   .mobile-tabs { box-shadow: 0 -3px 15px #63451e0c; }
-  .mobile-tabs > [aria-current] .mobile-tab-icon { background: var(--mint); }
-  .mobile-tabs .mobile-member-tab:not([aria-current]) .mobile-tab-icon { background: var(--butter); }
+  .mobile-tabs > a[aria-current] .mobile-tab-icon { background: var(--mint); }
 }
 
 @media (max-width: 365px) {
