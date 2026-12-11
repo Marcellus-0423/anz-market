@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   manifest: "/site.webmanifest",
   appleWebApp: { capable: true, title: "ANZ MARKET", statusBarStyle: "default" },
   other: { "color-scheme": "light" },
-  icons: { icon: "/market-icon.svg", apple: { url: "/market/app-icon-180.png", sizes: "180x180" } },
+  icons: { icon: "/market-icon.svg?v=2", apple: { url: "/market/app-icon-180.png?v=2", sizes: "180x180" } },
 };
 
 export const viewport: Viewport = {

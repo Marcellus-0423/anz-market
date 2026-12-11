@@ -25,7 +25,7 @@ self.addEventListener("push", (event) => {
   const tag = typeof payload.tag === "string" ? payload.tag.slice(0, 80) : "anz-market";
   event.waitUntil(self.registration.showNotification(title, {
     body,
-    icon: "/market/app-icon-192.png",
+    icon: "/market/app-icon-192.png?v=2",
     tag,
     data: { link },
   }));
