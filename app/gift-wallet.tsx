@@ -5,8 +5,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GIFT_PROGRAM_VALUES, type GiftCard, type GiftScan, type GiftWallet } from "../lib/gift-wallet";
 import { formatMoney } from "../lib/market";
-import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
-import { giftRequest, GiftResult } from "./gift-scan";
+import { marketRequest, requestError } from "../lib/market-client";
+import { giftRequest, GiftResult, useGiftScanStatus } from "./gift-scan";
 import { GiftCardDeck } from "./gift-card-deck";
 import { Dialog } from "./market-ui";
 
@@ -15,47 +15,14 @@ function GiftCode({ scan, accountId, onChange, onComplete, onClose, onRenew, bus
   onClose: () => void; onRenew: () => void; busy: boolean; actionError: string;
 }) {
   const { code, status, expiresAt } = scan;
-  const [syncError, setSyncError] = useState("");
-  const [expiredLocally, setExpiredLocally] = useState(false);
-
-  useEffect(() => {
-    if (status !== "ready") return;
-    const controller = new AbortController();
-    let checking = false;
-    async function check() {
-      if (checking || document.hidden) return;
-      checking = true;
-      if (expiresAt && Date.now() >= expiresAt) setExpiredLocally(true);
-      try {
-        const result = await giftRequest(accountId, { action: "gift-scan", code }, controller.signal);
-        if (controller.signal.aborted) return;
-        setSyncError("");
-        if (result.status !== "ready") onChange(result);
-        if (result.status === "done") onComplete();
-      } catch (cause) {
-        if (!controller.signal.aborted) {
-          if (cause instanceof MarketRequestError && cause.status === 404) setExpiredLocally(true);
-          setSyncError(requestError(cause));
-        }
-      } finally { checking = false; }
-    }
-    const timer = window.setInterval(() => void check(), 3000);
-    document.addEventListener("visibilitychange", check);
-    window.addEventListener("pageshow", check);
-    return () => {
-      controller.abort();
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", check);
-      window.removeEventListener("pageshow", check);
-    };
-  }, [accountId, code, status, expiresAt, onChange, onComplete]);
+  const { expired, syncError } = useGiftScanStatus(scan, accountId, onChange, onComplete);
 
   const purchase = scan.kind === "purchase";
   const path = "/#quay-the/" + code;
   return <Dialog title={purchase ? "Mã mua thẻ" : "Mã thanh toán"} onDismiss={onClose}>
     <div className="gift-code">
       {status === "done" ? <><GiftResult scan={scan} /><button className="button button-primary" type="button" onClick={onClose}>Về Ví</button></>
-        : status === "expired" || expiredLocally ? <>
+        : expired ? <>
           <p role="status">Mã đã hết hạn. Mở mã mới để tiếp tục tại quầy.</p>
           <button className="button button-primary" type="button" onClick={onRenew} disabled={busy}>{busy ? "Đang lấy mã…" : "Lấy mã mới"}</button>
         </> : <>
@@ -163,10 +130,10 @@ export function GiftWalletPage({ accountId, canManage, signIn }: {
           {wallet.cards.length > 1 && <p className="gift-total"><span>Tổng số dư</span><strong>{formatMoney(active.reduce((sum, card) => sum + card.balance, 0))}</strong></p>}
         </div>
         {!wallet.cards.length && <p className="gift-empty">{accountId ? "Ví chưa có thẻ quà tặng." : "Đăng nhập để xem thẻ đã mua và số dư của bạn."}</p>}
-        {active.length > 0 && <GiftCardDeck cards={active} busy={busy} onPay={openCode} />}
-        {spent.length > 0 && <details className="gift-spent" open={!active.length}>
+        {accountId && active.length > 0 && <GiftCardDeck cards={active} accountId={accountId} refreshWallet={refresh} busy={busy} onPay={openCode} />}
+        {accountId && spent.length > 0 && <details className="gift-spent" open={!active.length}>
           <summary>Thẻ đã dùng hết ({spent.length})</summary>
-          <GiftCardDeck cards={spent} />
+          <GiftCardDeck cards={spent} accountId={accountId} refreshWallet={refresh} />
         </details>}
       </section>
       <section className="gift-store panel">

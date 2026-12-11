@@ -65,7 +65,7 @@ export function GiftCounter({ initialCode, accountId }: { initialCode: string; a
     {!scan && <div className="panel gift-counter-panel">
       <h2><ScanLine size={22} aria-hidden="true" /> Quét mã của khách</h2>
       <form className="coupon-field" onSubmit={lookup}>
-        <input aria-label="Mã thẻ quà tặng" placeholder="Quét QR hoặc nhập mã" autoComplete="off" autoCapitalize="characters"
+        <input aria-label="Mã thẻ quà tặng" placeholder="Quét mã vạch, QR hoặc nhập mã" autoComplete="off" autoCapitalize="characters"
           spellCheck={false} value={input} onChange={(event) => setInput(event.target.value)} />
         <button className="button button-primary" type="submit">Tra mã</button>
       </form>

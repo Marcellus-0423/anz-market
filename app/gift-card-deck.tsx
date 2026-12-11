@@ -1,22 +1,25 @@
 "use client";
 
-import { FlipHorizontal2, Gift, QrCode } from "lucide-react";
-import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { FlipHorizontal2, QrCode } from "lucide-react";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { GIFT_PROGRAM_VALUES, type GiftCard } from "../lib/gift-wallet";
-import { formatDate, formatMoney } from "../lib/market";
+import { formatMoney } from "../lib/market";
+import { GiftBarcodeBack } from "./gift-barcode-back";
 
 const doubleTapMs = 360;
 
-function GiftPass({ card, compact, back, onPress, hintId }: {
+function GiftPass({ card, compact, back, onPress, hintId, children }: {
   card: GiftCard; compact: boolean; back: boolean;
-  onPress: (event: MouseEvent<HTMLButtonElement>) => void; hintId: string;
+  onPress: (event: MouseEvent<HTMLButtonElement>) => void; hintId: string; children?: ReactNode;
 }) {
   const denomination = formatMoney(card.faceValue);
   const serial = "•••• " + card.id.slice(-4);
   const artwork = GIFT_PROGRAM_VALUES.includes(card.faceValue);
 
-  return <button type="button" className="gift-pass" data-value={card.faceValue} data-compact={compact || undefined}
-    data-back={back || undefined} aria-describedby={hintId} onClick={onPress}>
+  const action = compact ? "Mở thẻ" : back ? "Xem mặt trước" : "Xem mã vạch";
+  return <div className="gift-pass" data-value={card.faceValue} data-compact={compact || undefined} data-back={back || undefined}>
+    <button className="gift-pass-toggle" type="button" aria-describedby={hintId} onClick={onPress}
+      aria-label={action + ", thẻ " + denomination + " kết thúc bằng " + card.id.slice(-4)} />
     <span className="gift-pass-rotor">
       <span className="gift-pass-face gift-pass-front" aria-hidden={back}>
         {artwork && !compact ? (
@@ -32,20 +35,14 @@ function GiftPass({ card, compact, back, onPress, hintId }: {
         </>}
       </span>
       <span className="gift-pass-face gift-pass-back" aria-hidden={!back}>
-        <span className="gift-pass-title"><Gift size={20} aria-hidden="true" />Chi tiết thẻ</span>
-        <span className="gift-pass-details">
-          <span><span>Mệnh giá ban đầu</span><b>{denomination}</b></span>
-          <span><span>Ngày mua</span><b>{formatDate(new Date(card.issuedAt).toISOString())}</b></span>
-        </span>
-        <span className="gift-pass-serial">{serial}</span>
+        {children}
       </span>
     </span>
-    <span className="visually-hidden">{compact ? "Mở thẻ" : back ? "Xem mặt trước" : "Xem mặt sau"}</span>
-  </button>;
+  </div>;
 }
 
-export function GiftCardDeck({ cards, busy, onPay }: {
-  cards: GiftCard[]; busy?: boolean; onPay?: (card: GiftCard) => void;
+export function GiftCardDeck({ cards, accountId, refreshWallet, busy, onPay }: {
+  cards: GiftCard[]; accountId: string; refreshWallet: () => void; busy?: boolean; onPay?: (card: GiftCard) => void;
 }) {
   const [view, setView] = useState<{ id: string; back: boolean } | null>(null);
   const lastTap = useRef<{ id: string; time: number; x: number; y: number } | null>(null);
@@ -84,7 +81,9 @@ export function GiftCardDeck({ cards, busy, onPay }: {
   return <div className="gift-deck">
     <div className="gift-stack">
       {stack.map((card) => <GiftPass key={card.id} card={card} compact={card.id !== currentId} back={card.id === currentId && back}
-        hintId={hintId} onPress={(event) => press(event, card.id)} />)}
+        hintId={hintId} onPress={(event) => press(event, card.id)}>
+        {card.id === currentId && back && <GiftBarcodeBack card={card} accountId={accountId} refreshWallet={refreshWallet} />}
+      </GiftPass>)}
     </div>
     <p className="gift-deck-balance" role="status">
       <span>Số dư còn lại <strong>{formatMoney(current.balance)}</strong></span>
@@ -93,10 +92,10 @@ export function GiftCardDeck({ cards, busy, onPay }: {
     <p className="gift-deck-hint" id={hintId}>{cards.length > 1 ? "Chạm để chọn thẻ. Chạm đúp để lật." : "Chạm đúp vào thẻ để lật."}</p>
     <div className="gift-deck-actions">
       <button type="button" className="button button-outline" aria-pressed={back} onClick={() => show(currentId, !back)}>
-        <FlipHorizontal2 size={18} aria-hidden="true" /> Lật thẻ
+        <FlipHorizontal2 size={18} aria-hidden="true" /> {back ? "Xem mặt trước" : "Lật thẻ xem mã vạch"}
       </button>
       {current.balance > 0 && onPay && <button className="button button-primary" type="button"
-        disabled={busy} onClick={() => onPay(current)}><QrCode size={18} aria-hidden="true" /> Thanh toán</button>}
+        disabled={busy} onClick={() => onPay(current)}><QrCode size={18} aria-hidden="true" /> Thanh toán bằng QR</button>}
     </div>
   </div>;
 }

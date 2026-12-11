@@ -1,12 +1,58 @@
 "use client";
 
 import { CircleCheck } from "lucide-react";
+import { useEffect, useState } from "react";
 import { formatMoney } from "../lib/market";
-import { marketRequest } from "../lib/market-client";
+import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
 import type { GiftScan } from "../lib/gift-wallet";
 
 export function giftRequest(accountId: string, input: Record<string, unknown>, signal?: AbortSignal) {
   return marketRequest<GiftScan>({ ...input, accountId }, "", signal);
+}
+
+export function useGiftScanStatus(scan: GiftScan | null, accountId: string, onChange: (result: GiftScan) => void, onComplete: () => void) {
+  const code = scan?.code;
+  const status = scan?.status;
+  const expiresAt = scan?.expiresAt;
+  const [unavailable, setUnavailable] = useState("");
+  const [failure, setFailure] = useState<{ code: string; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!code || status !== "ready") return;
+    const controller = new AbortController();
+    let checking = false;
+    const check = async () => {
+      if (checking || document.hidden) return;
+      checking = true;
+      try {
+        const result = await giftRequest(accountId, { action: "gift-scan", code }, controller.signal);
+        if (controller.signal.aborted) return;
+        setFailure(null);
+        if (result.status !== "ready") onChange(result);
+        if (result.status === "done") onComplete();
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        if (cause instanceof MarketRequestError && cause.status === 404) setUnavailable(code);
+        setFailure({ code, message: requestError(cause) });
+      } finally { checking = false; }
+    };
+    const timer = window.setInterval(check, 3000);
+    const deadline = expiresAt ? window.setTimeout(() => setUnavailable(code), Math.max(0, expiresAt - Date.now())) : undefined;
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("pageshow", check);
+    return () => {
+      controller.abort();
+      window.clearTimeout(deadline);
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("pageshow", check);
+    };
+  }, [accountId, code, status, expiresAt, onChange, onComplete]);
+
+  return {
+    expired: status === "expired" || code === unavailable || (expiresAt != null && expiresAt <= Date.now()),
+    syncError: failure && failure.code === code ? failure.message : "",
+  };
 }
 
 export function GiftResult({ scan, previous = false }: { scan: GiftScan; previous?: boolean }) {
