@@ -23,10 +23,10 @@ function GiftPass({ card, value, compact, back, onPress, hintId }: {
         <span className="gift-pass-brand">
           <img src="/market/anz-logo-mobile.svg" width={42} height={30} alt="" />
           <strong>ANZ MARKET</strong>
-          {compact && <><span className="gift-peek-serial">{serial}</span><b className="gift-peek-balance">{amount}</b></>}
+          {compact && <><span className="gift-peek-serial">{serial}</span><b className="gift-peek-balance"><span className="visually-hidden">Số dư </span>{amount}</b></>}
         </span>
         {!compact && <>
-          <span className="gift-pass-amount"><span>{card ? "Số dư thẻ" : "Mệnh giá thẻ mẫu"}</span><b>{amount}</b></span>
+          <span className="gift-pass-amount"><span>{card ? "Số dư thẻ" : "Số dư khi phát hành"}</span><b>{amount}</b></span>
           <span className="gift-pass-serial">{serial}</span>
         </>}
         {compact && <span className="visually-hidden">Mở thẻ</span>}
@@ -43,6 +43,7 @@ function GiftPass({ card, value, compact, back, onPress, hintId }: {
         <span className="gift-pass-serial">{serial}</span>
       </span>
     </span>
+    {!compact && <span className="visually-hidden">{back ? "Xem mặt trước" : "Xem mặt sau"}</span>}
   </button>;
 }
 
@@ -92,7 +93,7 @@ export function GiftCardDeck({ cards, previewValue, busy, onPay }: {
           hintId={hintId} onPress={(event) => press(event, id)} />;
       })}
     </div>
-    <p className="gift-deck-hint" id={hintId}>Chạm đúp vào thẻ để lật.</p>
+    <p className="gift-deck-hint" id={hintId}>{cards.length > 1 ? "Chạm để chọn thẻ. Chạm đúp để lật." : "Chạm đúp vào thẻ để lật."}</p>
     <div className="gift-deck-actions">
       <button type="button" className="button button-outline" aria-pressed={back} onClick={() => show(currentId, !back)}>
         <FlipHorizontal2 size={18} aria-hidden="true" /> Lật thẻ

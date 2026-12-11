@@ -11,7 +11,7 @@ Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điể
 - Trong thẻ thành viên, chạm **Thêm vào Ví Apple** trên iPhone rồi xác nhận **Thêm**. Thẻ Wallet hiển thị đúng mã quét tại quầy, số điểm tại thời điểm lưu và liên kết xem điểm hiện tại. Khi cửa hàng chưa bật phát hành thẻ, khách có thể quét thẻ trên web hoặc chạm **Lưu ảnh QR** để dùng tại quầy.
 - Trong **Ưu đãi**, bấm **Dùng mã** để hiện mã QR cho nhân viên quét tại quầy. Mã QR chứa mã phiếu in bên dưới. Để dùng trên web, bấm **Áp vào đơn đặt hàng** hoặc **Chọn mã ưu đãi** khi đặt hàng. Mỗi đơn dùng tối đa một mã đủ điều kiện.
 - Mở một đơn đã hoàn tất trong **Đơn hàng** để xem hoặc in phiếu mua hàng cùng số điểm đã cộng.
-- Trong **Ví**, chọn **Mua thẻ** và đưa mã cho thu ngân. Khi thu ngân xác nhận đã thu tiền, thẻ xuất hiện trong tài khoản cùng mệnh giá và số dư. Để trả tiền hàng, chọn **Thanh toán** trên thẻ rồi đưa mã QR cho nhân viên quét.
+- Trong **Ví**, chọn **Mua thẻ** và đưa mã cho thu ngân. Khi thu ngân xác nhận, thẻ xuất hiện trong Ví với số dư còn lại ở mặt trước. Chạm vào thẻ muốn xem, rồi chạm đúp hoặc chọn **Lật thẻ** để xem mệnh giá ban đầu và ngày mua. Chọn **Thanh toán** để mở mã QR của thẻ đang xem.
 
 ## Chạy trên máy
 
