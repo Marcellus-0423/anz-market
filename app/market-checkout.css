@@ -146,10 +146,11 @@
 @media (max-width: 700px) {
   body:has(.checkout-page) .service-strip, body:has(.checkout-page) .market-search { display: none; }
   body:has(.checkout-page) .header-inner { padding-block: 4px; }
-  body:has(.checkout-actions) .mobile-tabs { display: none; }
+  body:has(.checkout-actions) .mobile-dock { display: none; }
   body:has(.checkout-actions) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .main-content:has(.checkout-actions) { min-height: calc(100svh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-  html:has(.checkout-page) { scroll-padding-block: calc(58px + env(safe-area-inset-top)) calc(88px + env(safe-area-inset-bottom)); }
+  html:has(.checkout-page) { scroll-padding-block-start: calc(58px + env(safe-area-inset-top)); }
+  html:has(.checkout-actions) { scroll-padding-block-end: calc(88px + env(safe-area-inset-bottom)); }
   .checkout-page { --checkout-pad: 15px; }
   .checkout-top { gap: 7px; margin: 0 0 16px; }
   .checkout-title-row h1 { font-size: clamp(1.65rem, 6.8vw, 2.1rem); }

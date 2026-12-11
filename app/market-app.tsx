@@ -31,7 +31,12 @@ const navigation = [
   ["vi", "Ví", Wallet],
 ] as const;
 const mobileNavigation = [
-  ["trang-chu", "Quầy hàng", Store], navigation[2], ["member", "Thẻ QR", QrCode], ["vi", "Ví", Wallet], ["don-hang", "Đơn hàng", ReceiptText],
+  ["trang-chu", "Quầy hàng", Store],
+  navigation[2],
+  ["member", "Thẻ QR", QrCode],
+  navigation[3],
+  navigation[4],
+  ["don-hang", "Đơn hàng", ReceiptText],
 ] as const;
 const pageTitles: Record<string, string> = {
   "vi": "Ví", "quay-the": "Quầy thẻ quà tặng",
@@ -497,25 +502,28 @@ export default function MarketApp({ initialDemo }: { initialDemo: boolean }) {
         </div>
       </footer>
 
-      <nav className="mobile-tabs" aria-label="Điều hướng trên điện thoại">
-        {mobileNavigation.map(([id, label, Icon]) => id === "member" ? (
-          <button key={id} type="button" className={"mobile-member-tab" + (page === "tich-diem" ? " mobile-current" : "")} aria-haspopup="dialog" onClick={openMember}>
-            <span className="mobile-tab-icon"><Icon size={20} strokeWidth={2} aria-hidden="true" /></span><span>{label}</span>
-          </button>
-        ) : (
-          <a key={id} href={"#" + id} aria-current={page === id || (id === "trang-chu" && page === "cua-hang") ? "page" : undefined} onClick={() => setModal(null)}>
-            <span className="mobile-tab-icon"><Icon size={20} strokeWidth={1.85} /></span><span>{label}</span>
-          </a>
-        ))}
-        <a href={cartHref} aria-disabled={!cartHref || undefined} className={"mobile-cart-tab" + (page === "thanh-toan" ? " mobile-current" : "")}
-          data-filled={totalQuantity > 0 ? true : undefined} aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} aria-current={page === "thanh-toan" ? "page" : undefined}
+      <div className="mobile-dock">
+        <a className="button button-primary mobile-cart-button" href={cartHref} aria-disabled={!cartHref || undefined}
+          aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} aria-current={page === "thanh-toan" ? "page" : undefined}
           aria-describedby={totalQuantity > 0 ? "mobile-cart-subtotal" : undefined}>
-          {totalQuantity > 0 ? (
-            <><span className="mobile-cart-items"><ShoppingBag size={15} aria-hidden="true" /> Giỏ · {formatNumber(totalQuantity)}</span>
-              <strong className="mobile-cart-subtotal" id="mobile-cart-subtotal">{formatMoney(cartQuote.subtotal)}</strong></>
-          ) : <><span className="mobile-tab-icon"><ShoppingBag size={20} strokeWidth={1.85} aria-hidden="true" /></span><span>Giỏ hàng</span></>}
+          <ShoppingBag size={21} strokeWidth={1.85} aria-hidden="true" />
+          <span>
+            Giỏ hàng{totalQuantity > 0 && " · " + formatNumber(totalQuantity)}
+            {totalQuantity > 0 && <strong id="mobile-cart-subtotal">{formatMoney(cartQuote.subtotal)}</strong>}
+          </span>
         </a>
-      </nav>
+        <nav className="mobile-tabs" aria-label="Điều hướng trên điện thoại">
+          {mobileNavigation.map(([id, label, Icon]) => id === "member" ? (
+            <button key={id} type="button" className="mobile-member-tab" aria-haspopup="dialog" onClick={openMember}>
+              <span className="mobile-tab-icon"><Icon size={20} strokeWidth={2} aria-hidden="true" /></span><span>{label}</span>
+            </button>
+          ) : (
+            <a key={id} href={"#" + id} aria-current={page === id || (id === "trang-chu" && page === "cua-hang") ? "page" : undefined} onClick={() => setModal(null)}>
+              <span className="mobile-tab-icon"><Icon size={20} strokeWidth={1.85} aria-hidden="true" /></span><span>{label}</span>
+            </a>
+          ))}
+        </nav>
+      </div>
 
       {modal === "alerts" && (
         <Dialog title="Thông báo" onDismiss={() => setModal(null)}>

@@ -322,7 +322,7 @@
 }
 
 @media (max-width: 700px) {
-  html { scroll-padding-block: calc(112px + env(safe-area-inset-top)) calc(68px + env(safe-area-inset-bottom)); }
+  html { scroll-padding-block-start: calc(112px + env(safe-area-inset-top)); }
   .container { width: calc(100% - 32px); }
   .service-strip .container { justify-content: center; min-height: 26px; }
   .service-strip span { font-size: .71rem; }

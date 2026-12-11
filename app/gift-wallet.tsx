@@ -1,12 +1,13 @@
 "use client";
 
-import { Gift, LogIn, QrCode, Wallet } from "lucide-react";
+import { Check, Gift, LogIn, QrCode, Wallet } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GIFT_PROGRAM_VALUES, type GiftCard, type GiftScan, type GiftWallet } from "../lib/gift-wallet";
-import { formatDate, formatMoney } from "../lib/market";
+import { formatMoney } from "../lib/market";
 import { MarketRequestError, marketRequest, requestError } from "../lib/market-client";
 import { giftRequest, GiftResult, type WalletSession } from "./gift-scan";
+import { GiftCardDeck } from "./gift-card-deck";
 import { Dialog } from "./market-ui";
 
 function GiftCode({ scan, session, onChange, onComplete, onClose, onRenew, busy, actionError }: {
@@ -72,24 +73,6 @@ function GiftCode({ scan, session, onChange, onComplete, onClose, onRenew, busy,
       {(actionError || syncError) && <p className="field-error" role="alert">{actionError || syncError}</p>}
     </div>
   </Dialog>;
-}
-
-function WalletCard({ card, busy, onPay }: { card: GiftCard; busy: boolean; onPay: (card: GiftCard) => void }) {
-  return <article className="gift-card">
-    <div className="gift-card-head">{GIFT_PROGRAM_VALUES.includes(card.faceValue)
-      ? <img className="gift-thumbnail" src={"/market/gift-cards/" + card.faceValue + ".webp"} alt="" width={76} height={48} loading="lazy" />
-      : <Gift size={20} aria-hidden="true" />}
-      <span>Thẻ quà tặng</span><small>•••• {card.id.slice(-4)}</small>
-    </div>
-    <dl className="gift-card-values">
-      <div><dt>Mệnh giá</dt><dd>{formatMoney(card.faceValue)}</dd></div>
-      <div><dt>Số dư</dt><dd>{formatMoney(card.balance)}</dd></div>
-    </dl>
-    <div className="gift-card-foot"><small>Ngày mua {formatDate(new Date(card.issuedAt).toISOString())}</small>
-      {card.balance > 0 ? <button className="button button-primary" type="button" onClick={() => onPay(card)} disabled={busy}><QrCode size={18} /> Thanh toán</button>
-        : <small>Đã dùng hết</small>}
-    </div>
-  </article>;
 }
 
 export function GiftWalletPage({ accountId, demo, canManage, signIn }: {
@@ -173,36 +156,36 @@ export function GiftWalletPage({ accountId, demo, canManage, signIn }: {
     {demo && <p className="gift-demo">Ví thử · Các giao dịch dùng số dư mô phỏng.</p>}
     {loadError && <p className="field-error" role="alert">{loadError} <button type="button" className="text-button underlined" onClick={refresh}>Thử lại</button></p>}
     {!wallet && !loadError && <p role="status" className="loading-panel">Đang mở Ví…</p>}
-    {wallet && <div className="gift-wallet-layout" data-empty={!wallet.cards.length || undefined}>
-      <div className="gift-owned">
-        <div className="gift-summary">
-          <span className="gift-wallet-icon"><Wallet size={28} aria-hidden="true" /></span>
-          <div>{accountId ? <><span>Tổng số dư thẻ quà tặng</span><strong>{formatMoney(active.reduce((sum, card) => sum + card.balance, 0))}</strong></>
-            : <><h2>Ví thẻ quà tặng</h2><p>Xem số dư và mở mã thanh toán của bạn.</p>
-              <a className="button button-outline gift-sign-in" target="_top" href={signIn}><LogIn size={17} /> Đăng nhập để mở Ví</a></>}</div>
+    {wallet && <div className="gift-wallet-layout">
+      <section className="gift-owned">
+        <div className="gift-owned-heading">
+          <h2 ref={cardsHeading} tabIndex={-1}><Wallet size={23} aria-hidden="true" />{accountId ? "Thẻ của tôi" : "Xem trước thẻ"}</h2>
+          {accountId && <p className="gift-total"><span>Tổng số dư</span><strong>{formatMoney(active.reduce((sum, card) => sum + card.balance, 0))}</strong></p>}
         </div>
-        {accountId && <section className="gift-owned-list"><h2 ref={cardsHeading} tabIndex={-1}>Thẻ của tôi</h2>
-          {active.length ? active.map((card) => <WalletCard key={card.id} card={card} busy={busy} onPay={openCode} />)
-            : <p>{spent.length ? "Bạn đã dùng hết số dư các thẻ." : "Ví chưa có thẻ quà tặng."}</p>}
-          {spent.length > 0 && <details className="gift-spent"><summary>Thẻ đã dùng hết ({spent.length})</summary>
-            {spent.map((card) => <WalletCard key={card.id} card={card} busy={busy} onPay={openCode} />)}</details>}
-        </section>}
-      </div>
+        {accountId && !wallet.cards.length && <p className="gift-empty">Ví chưa có thẻ quà tặng.</p>}
+        {(active.length > 0 || !spent.length) && <GiftCardDeck cards={active} previewValue={faceValue} busy={busy} onPay={openCode} />}
+        {spent.length > 0 && <details className="gift-spent" open={!active.length}>
+          <summary>Thẻ đã dùng hết ({spent.length})</summary>
+          <GiftCardDeck cards={spent} />
+        </details>}
+      </section>
       <section className="gift-store panel">
-        {faceValue && GIFT_PROGRAM_VALUES.includes(faceValue)
-          ? <img className="gift-cover" src={"/market/gift-cards/" + faceValue + ".webp"} alt={"Thẻ quà tặng ANZ MARKET " + formatMoney(faceValue)} width={856} height={540} />
-          : <div className="gift-display"><span>ANZ MARKET</span><strong>Thẻ quà tặng</strong><Gift size={52} aria-hidden="true" /></div>}
         <div className="gift-store-body">
           <h2>Mua thẻ tại quầy</h2>
-          <p>Thẻ tự thêm vào Ví sau khi nhân viên xác nhận đã thu tiền.</p>
+          <p>Chọn mệnh giá và thanh toán tại quầy. Thẻ sẽ xuất hiện trong Ví khi thu ngân xác nhận.</p>
           <fieldset className="gift-denominations"><legend>Mệnh giá</legend>
             {wallet.denominations.map((value) => <label key={value}>
               <input type="radio" name="gift-face-value" value={value} checked={faceValue === value} onChange={() => setChoice(value)} />
-              <span>{formatMoney(value)}</span>
+              <span className="gift-option">
+                {GIFT_PROGRAM_VALUES.includes(value)
+                  ? <img src={"/market/gift-cards/" + value + ".webp"} alt="" width={76} height={48} />
+                  : <Gift size={28} aria-hidden="true" />}
+                <b>{formatMoney(value)}</b><Check className="gift-option-check" size={16} aria-hidden="true" />
+              </span>
             </label>)}
           </fieldset>
           {accountId ? <button type="button" className="button button-primary" disabled={busy} onClick={() => void openCode(null)}><Gift size={18} /> Mua thẻ</button>
-            : <a className="button button-primary" target="_top" href={signIn}><LogIn size={18} /> Đăng nhập để mua thẻ</a>}
+            : <a className="button button-primary" target="_top" href={signIn}><LogIn size={18} /> Đăng nhập để mở Ví</a>}
         </div>
       </section>
     </div>}
