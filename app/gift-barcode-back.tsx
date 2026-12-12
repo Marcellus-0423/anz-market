@@ -1,13 +1,15 @@
 "use client";
 
+import { useLanguage } from "./language";
 import JsBarcode from "jsbarcode";
 import { useCallback, useEffect, useState } from "react";
 import { giftBarcodeDigits, type GiftCard, type GiftScan } from "../lib/gift-wallet";
-import { formatMoney } from "../lib/market";
+
 import { MarketRequestError, requestError } from "../lib/market-client";
 import { giftRequest, useGiftScanStatus } from "./gift-scan";
 
 function BarcodeImage({ code, label }: { code: string; label: string }) {
+  const { t } = useLanguage();
   const digits = giftBarcodeDigits(code);
   const draw = useCallback((svg: SVGSVGElement | null) => {
     if (!svg || !svg.parentElement || !digits) return;
@@ -33,16 +35,17 @@ function BarcodeImage({ code, label }: { code: string; label: string }) {
     };
   }, [digits]);
 
-  if (!digits) return <span>Nhập mã {code} tại quầy.</span>;
+  if (!digits) return <span>{t("Nhập mã")} {code} {t("tại quầy.")}</span>;
   return <>
-    <span className="gift-barcode-frame"><svg ref={draw} className="gift-barcode-image" role="img" aria-label={label} /></span>
-    <span className="gift-barcode-digits" aria-label={"Mã số " + digits}>{digits.match(/.{1,4}/g)?.join(" ")}</span>
+    <span className="gift-barcode-frame"><svg ref={draw} className="gift-barcode-image" preserveAspectRatio="none" role="img" aria-label={label} /></span>
+    <span className="gift-barcode-digits" aria-label={t("Mã số ") + digits}>{digits.match(/.{1,4}/g)?.join(" ")}</span>
   </>;
 }
 
 export function GiftBarcodeBack({ card, accountId, refreshWallet }: {
   card: GiftCard; accountId: string; refreshWallet: () => void;
 }) {
+  const { t, formatMoney, locale } = useLanguage();
   const { id } = card;
   const spent = card.balance === 0;
   const [scan, setScan] = useState<GiftScan | null>(null);
@@ -74,21 +77,20 @@ export function GiftBarcodeBack({ card, accountId, refreshWallet }: {
   }
 
   if (spent) return <>
-    <strong>Thẻ đã dùng hết</strong>
-    <BarcodeImage code={id} label="Mã vạch tra cứu thẻ đã dùng hết" />
+    <BarcodeImage code={id} label={t("Mã vạch tra cứu thẻ đã dùng hết")} />
+    <small>{t("Thẻ đã dùng hết")}</small>
   </>;
   if (scan?.status === "done") return <strong role="status">
-    Đã thanh toán{scan.receipt ? " " + formatMoney(scan.receipt.amount) : ""}
+    {t("Đã thanh toán")}{scan.receipt ? " " + formatMoney(scan.receipt.amount) : ""}
   </strong>;
   if (expired || error) return <>
-    <span role="status">{expired ? "Mã thanh toán đã hết hạn." : error}</span>
-    <button className="button button-outline" type="button" onClick={retry}>{expired ? "Lấy mã mới" : "Thử lại"}</button>
+    <span role="status">{expired ? t("Mã thanh toán đã hết hạn.") : error}</span>
+    <button className="button button-outline" type="button" onClick={retry}>{expired ? t("Lấy mã mới") : t("Thử lại")}</button>
   </>;
-  if (!scan) return <span role="status">Đang lấy mã vạch…</span>;
+  if (!scan) return <span role="status">{t("Đang lấy mã vạch…")}</span>;
   return <>
-    <strong>Mã vạch thanh toán</strong>
-    <BarcodeImage code={scan.code} label="Mã vạch để thu ngân quét thanh toán" />
-    {scan.expiresAt && <small>Dùng một lần đến {new Date(scan.expiresAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</small>}
-    {syncError && <small role="status">{syncError}</small>}
+    <BarcodeImage code={scan.code} label={t("Mã vạch để thu ngân quét thanh toán")} />
+    {scan.expiresAt && <small>{t("Dùng một lần đến @", new Date(scan.expiresAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }))}</small>}
+    {syncError && <small role="status">{t(syncError)}</small>}
   </>;
 }

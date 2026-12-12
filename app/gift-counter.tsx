@@ -1,13 +1,15 @@
 "use client";
 
+import { useLanguage } from "./language";
 import { ScanLine } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { readGiftCode, type GiftScan } from "../lib/gift-wallet";
-import { formatMoney } from "../lib/market";
+
 import { requestError } from "../lib/market-client";
 import { giftRequest, GiftResult } from "./gift-scan";
 
 export function GiftCounter({ initialCode, accountId }: { initialCode: string; accountId: string }) {
+  const { t, formatMoney } = useLanguage();
   const [input, setInput] = useState(initialCode);
   const [scan, setScan] = useState<GiftScan | null>(null);
   const [total, setTotal] = useState("");
@@ -29,7 +31,7 @@ export function GiftCounter({ initialCode, accountId }: { initialCode: string; a
   function lookup(event: FormEvent) {
     event.preventDefault();
     const code = readGiftCode(input);
-    if (!code) { setError("Quét mã trong Ví hoặc nhập đầy đủ mã mua thẻ hay mã thanh toán."); return; }
+    if (!code) { setError(t("Quét mã trong Ví hoặc nhập đầy đủ mã mua thẻ hay mã thanh toán.")); return; }
     setError("");
     setScan(null);
     setConfirmed(false);
@@ -61,41 +63,41 @@ export function GiftCounter({ initialCode, accountId }: { initialCode: string; a
   }
 
   return <section className="page-section gift-counter">
-    <div className="section-heading"><h1>Quầy thẻ quà tặng</h1></div>
+    <div className="section-heading"><h1>{t("Quầy thẻ quà tặng")}</h1></div>
     {!scan && <div className="panel gift-counter-panel">
-      <h2><ScanLine size={22} aria-hidden="true" /> Quét mã của khách</h2>
+      <h2><ScanLine size={22} aria-hidden="true" /> {t("Quét mã của khách")}</h2>
       <form className="coupon-field" onSubmit={lookup}>
-        <input aria-label="Mã thẻ quà tặng" placeholder="Quét mã vạch, QR hoặc nhập mã" autoComplete="off" autoCapitalize="characters"
+        <input aria-label={t("Mã thẻ quà tặng")} placeholder={t("Quét mã vạch, QR hoặc nhập mã")} autoComplete="off" autoCapitalize="characters"
           spellCheck={false} value={input} onChange={(event) => setInput(event.target.value)} />
-        <button className="button button-primary" type="submit">Tra mã</button>
+        <button className="button button-primary" type="submit">{t("Tra mã")}</button>
       </form>
-      {initialCode && !error && <p role="status">Đang kiểm tra mã…</p>}
+      {initialCode && !error && <p role="status">{t("Đang kiểm tra mã…")}</p>}
     </div>}
     {scan && <div className="panel gift-counter-panel">
       {scan.status === "done" ? <GiftResult scan={scan} previous={!confirmed} /> : scan.status === "expired" ? (
-        <p role="status">Mã đã hết hạn. Hãy yêu cầu khách mở mã thanh toán mới trong Ví.</p>
+        <p role="status">{t("Mã đã hết hạn. Hãy yêu cầu khách mở mã thanh toán mới trong Ví.")}</p>
       ) : <form onSubmit={confirm} className="gift-counter-form">
-        <h2>{scan.kind === "purchase" ? "Bán thẻ quà tặng" : "Thanh toán bằng thẻ quà tặng"}</h2>
+        <h2>{scan.kind === "purchase" ? t("Bán thẻ quà tặng") : t("Thanh toán bằng thẻ quà tặng")}</h2>
         {scan.kind === "purchase" ? <>
-          <dl className="totals"><div className="grand-total"><dt>Cần thu tại quầy</dt><dd>{formatMoney(scan.faceValue)}</dd></div></dl>
-          <p>Thẻ sẽ vào Ví của khách ngay khi bạn xác nhận đã thu tiền.</p>
+          <dl className="totals"><div className="grand-total"><dt>{t("Cần thu tại quầy")}</dt><dd>{formatMoney(scan.faceValue)}</dd></div></dl>
+          <p>{t("Thẻ sẽ vào Ví của khách ngay khi bạn xác nhận đã thu tiền.")}</p>
         </> : <>
-          <dl className="totals"><div><dt>Số dư thẻ</dt><dd>{formatMoney(scan.balance)}</dd></div></dl>
-          <label className="gift-field">Tổng hóa đơn (Ft)
-            <input inputMode="numeric" pattern="[0-9]+" required value={total} onChange={(event) => setTotal(event.target.value)} placeholder="Nhập số tiền trên hóa đơn" />
+          <dl className="totals"><div><dt>{t("Số dư thẻ")}</dt><dd>{formatMoney(scan.balance)}</dd></div></dl>
+          <label className="gift-field">{t("Tổng hóa đơn (Ft)")}
+            <input inputMode="numeric" pattern="[0-9]+" required value={total} onChange={(event) => setTotal(event.target.value)} placeholder={t("Nhập số tiền trên hóa đơn")} />
           </label>
           {validBill && <dl className="totals" aria-live="polite">
-            <div><dt>Trả từ thẻ</dt><dd>{formatMoney(amount)}</dd></div>
-            <div><dt>Còn phải thu</dt><dd>{formatMoney(billTotal - amount)}</dd></div>
+            <div><dt>{t("Trả từ thẻ")}</dt><dd>{formatMoney(amount)}</dd></div>
+            <div><dt>{t("Còn phải thu")}</dt><dd>{formatMoney(billTotal - amount)}</dd></div>
           </dl>}
         </>}
         <button className="button button-primary" type="submit" disabled={working || (scan.kind === "payment" && !amount)}>
-          {working ? "Đang xác nhận…" : scan.kind === "purchase" ? "Đã thu tiền · Phát hành thẻ" : "Xác nhận thanh toán"}
+          {working ? t("Đang xác nhận…") : scan.kind === "purchase" ? t("Đã thu tiền · Phát hành thẻ") : t("Xác nhận thanh toán")}
         </button>
       </form>}
-      <a className="button button-outline" href="#quay-the">Quét mã khác</a>
+      <a className="button button-outline" href="#quay-the">{t("Quét mã khác")}</a>
     </div>}
-    {error && <p role="alert" className="field-error">{error}</p>}
-    <a className="button button-outline" href="#vi">Về Ví</a>
+    {error && <p role="alert" className="field-error">{t(error)}</p>}
+    <a className="button button-outline" href="#vi">{t("Về Ví")}</a>
   </section>;
 }

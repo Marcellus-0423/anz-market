@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "./language";
 import { Bell, BellOff, Download, Share2, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CampaignSummary, PushPreferences } from "../lib/notification-types";
@@ -91,6 +92,7 @@ type Prepared = {
 };
 
 export function usePhoneNotifications(app: BrowserApp, accountId: string | null) {
+  const { t } = useLanguage();
   const [supported, setSupported] = useState<boolean | null>(null);
   const [worker, setWorker] = useState<ServiceWorkerRegistration | null>(null);
   const [workerError, setWorkerError] = useState(false);
@@ -189,7 +191,7 @@ export function usePhoneNotifications(app: BrowserApp, accountId: string | null)
         action: "register", device: subscription.toJSON(), ...chosen,
       });
       setDevice((current) => current?.accountId === prepared.accountId ? { ...current, preferences: result.preferences } : current);
-      setMessage("Đã lưu cài đặt thông báo trên thiết bị này.");
+      setMessage(t("Đã lưu cài đặt thông báo trên thiết bị này."));
     });
   }
 
@@ -207,7 +209,7 @@ export function usePhoneNotifications(app: BrowserApp, accountId: string | null)
   function disable() {
     return run("disable", async () => {
       await revoke();
-      setMessage("Đã tắt thông báo ANZ MARKET trên thiết bị này.");
+      setMessage(t("Đã tắt thông báo ANZ MARKET trên thiết bị này."));
     });
   }
 
@@ -216,7 +218,7 @@ export function usePhoneNotifications(app: BrowserApp, accountId: string | null)
     const endpoint = prepared.subscription.endpoint;
     return run("test", async () => {
       await pushRequest({ action: "test", endpoint });
-      setMessage("Đã gửi thông báo. Bạn có thể xem trong trung tâm thông báo của thiết bị.");
+      setMessage(t("Đã gửi thông báo. Bạn có thể xem trong trung tâm thông báo của thiết bị."));
     });
   }
 
@@ -227,19 +229,21 @@ export function usePhoneNotifications(app: BrowserApp, accountId: string | null)
 }
 
 export function PhoneAction({ showInstall, onInstall, onNotify }: { showInstall: boolean; onInstall: () => void; onNotify: () => void }) {
+  const { t } = useLanguage();
   const Icon = showInstall ? Download : Bell;
   return (
     <button className="phone-action" type="button" onClick={showInstall ? onInstall : onNotify}>
       <span className="feature-icon"><Icon size={20} aria-hidden="true" /></span>
       <span>
-        <strong>{showInstall ? "Thêm vào màn hình chính" : "Bật thông báo trên điện thoại"}</strong>
-        <small>{showInstall ? "Mở nhanh ANZ MARKET như một ứng dụng" : "Theo dõi đơn hàng và ưu đãi"}</small>
+        <strong>{showInstall ? t("Thêm vào màn hình chính") : t("Bật thông báo trên điện thoại")}</strong>
+        <small>{showInstall ? t("Mở nhanh ANZ MARKET như một ứng dụng") : t("Theo dõi đơn hàng và ưu đãi")}</small>
       </span>
     </button>
   );
 }
 
 export function InstallGuide({ app }: { app: BrowserApp }) {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   async function copyLink() {
@@ -253,16 +257,16 @@ export function InstallGuide({ app }: { app: BrowserApp }) {
 
   return (
     <div className="phone-dialog">
-      {app.embedded && <div className="install-note"><Smartphone size={21} /><div><p>Mở ANZ MARKET bằng Safari hoặc Chrome trên điện thoại để thêm biểu tượng.</p><button type="button" className="text-button underlined" onClick={copyLink}>{copied ? "Đã sao chép đường dẫn" : "Sao chép đường dẫn"}</button></div></div>}
+      {app.embedded && <div className="install-note"><Smartphone size={21} /><div><p>{t("Mở ANZ MARKET bằng Safari hoặc Chrome trên điện thoại để thêm biểu tượng.")}</p><button type="button" className="text-button underlined" onClick={copyLink}>{copied ? t("Đã sao chép đường dẫn") : t("Sao chép đường dẫn")}</button></div></div>}
       <ol className="install-steps">
         {app.ios ? <>
-          <li>Trong Safari, chạm <strong>Chia sẻ</strong> <Share2 size={16} aria-hidden="true" />.</li>
-          <li>Chọn <strong>Thêm vào MH chính</strong>, rồi chạm <strong>Thêm</strong>. Nếu có mục <strong>Mở dưới dạng ứng dụng web</strong>, giữ mục đó bật.</li>
+          <li>{t("Trong Safari, chạm")} <strong>{t("Chia sẻ")}</strong> <Share2 size={16} aria-hidden="true" />.</li>
+          <li>{t("Chọn")} <strong>{t("Thêm vào MH chính")}</strong>{t(", rồi chạm")} <strong>{t("Thêm")}</strong>{t(". Nếu có mục")} <strong>{t("Mở dưới dạng ứng dụng web")}</strong>{t(", giữ mục đó bật.")}</li>
         </> : <>
-          <li>Mở menu của trình duyệt trên điện thoại.</li>
-          <li>Chọn <strong>Cài đặt ứng dụng</strong> hoặc <strong>Thêm vào màn hình chính</strong> rồi xác nhận.</li>
+          <li>{t("Mở menu của trình duyệt trên điện thoại.")}</li>
+          <li>{t("Chọn")} <strong>{t("Cài đặt ứng dụng")}</strong> {t("hoặc")} <strong>{t("Thêm vào màn hình chính")}</strong> {t("rồi xác nhận.")}</li>
         </>}
-        <li>Mở biểu tượng <strong>ANZ MARKET</strong> trên màn hình chính.</li>
+        <li>{t("Mở biểu tượng")} <strong>ANZ MARKET</strong> {t("trên màn hình chính.")}</li>
       </ol>
     </div>
   );
@@ -273,23 +277,24 @@ type PhoneNotifications = ReturnType<typeof usePhoneNotifications>;
 export function NotificationSettings({ app, push, signedIn, onInstall, signIn }: {
   app: BrowserApp; push: PhoneNotifications; signedIn: boolean; onInstall: () => void; signIn: string;
 }) {
+  const { t } = useLanguage();
   let content;
   if (!signedIn) {
-    content = <><p>Đăng nhập để chọn thông báo cho tài khoản của bạn.</p><a className="button button-primary" href={signIn} target="_top">Đăng nhập</a></>;
+    content = <><p>{t("Đăng nhập để chọn thông báo cho tài khoản của bạn.")}</p><a className="button button-primary" href={signIn} target="_top">{t("Đăng nhập")}</a></>;
   } else if (app.ios && !app.standalone) {
-    content = <><p>Trên iPhone và iPad, hãy thêm ANZ MARKET vào màn hình chính rồi mở bằng biểu tượng đó để bật thông báo.</p><button type="button" className="button button-primary" onClick={onInstall}><Download size={18} /> Thêm vào màn hình chính</button></>;
+    content = <><p>{t("Trên iPhone và iPad, hãy thêm ANZ MARKET vào màn hình chính rồi mở bằng biểu tượng đó để bật thông báo.")}</p><button type="button" className="button button-primary" onClick={onInstall}><Download size={18} /> {t("Thêm vào màn hình chính")}</button></>;
   } else if (app.embedded) {
-    content = <><p>Mở ANZ MARKET bằng Safari hoặc Chrome để bật thông báo trên điện thoại.</p><button type="button" className="button button-outline" onClick={onInstall}>Cách mở trên điện thoại</button></>;
+    content = <><p>{t("Mở ANZ MARKET bằng Safari hoặc Chrome để bật thông báo trên điện thoại.")}</p><button type="button" className="button button-outline" onClick={onInstall}>{t("Cách mở trên điện thoại")}</button></>;
   } else if (push.supported === false) {
-    content = <p>Trình duyệt này chỉ hiển thị thông báo trong website. Thử mở ANZ MARKET bằng trình duyệt trên điện thoại.</p>;
+    content = <p>{t("Trình duyệt này chỉ hiển thị thông báo trong website. Thử mở ANZ MARKET bằng trình duyệt trên điện thoại.")}</p>;
   } else if (push.permission === "denied") {
-    content = <><p>Thông báo đang bị chặn. Bạn có thể cho phép lại trong mục Thông báo của điện thoại hoặc quyền của website trong trình duyệt.</p><button type="button" className="button button-outline" onClick={push.retry}>Kiểm tra lại</button></>;
+    content = <><p>{t("Thông báo đang bị chặn. Bạn có thể cho phép lại trong mục Thông báo của điện thoại hoặc quyền của website trong trình duyệt.")}</p><button type="button" className="button button-outline" onClick={push.retry}>{t("Kiểm tra lại")}</button></>;
   } else if (push.workerError || push.state === "error") {
-    content = <><p role="status">{push.error || "Chưa kết nối được thông báo."}</p><button type="button" className="button button-outline" onClick={push.retry}>Thử lại</button></>;
+    content = <><p role="status">{push.error && t(push.error) || t("Chưa kết nối được thông báo.")}</p><button type="button" className="button button-outline" onClick={push.retry}>{t("Thử lại")}</button></>;
   } else if (push.state === "unavailable") {
-    content = <p>Dịch vụ thông báo đang tạm thời chưa sẵn sàng.</p>;
+    content = <p>{t("Dịch vụ thông báo đang tạm thời chưa sẵn sàng.")}</p>;
   } else if (push.state !== "ready") {
-    content = <p role="status">Đang kiểm tra thiết bị…</p>;
+    content = <p role="status">{t("Đang kiểm tra thiết bị…")}</p>;
   } else {
     content = <NotificationOptions key={(push.preferences?.orders ? "order" : "") + (push.preferences?.offers ? "offer" : "")} push={push} />;
   }
@@ -297,27 +302,29 @@ export function NotificationSettings({ app, push, signedIn, onInstall, signIn }:
 }
 
 function NotificationOptions({ push }: { push: PhoneNotifications }) {
+  const { t } = useLanguage();
   const [selection, setSelection] = useState(push.preferences ?? initialPreferences);
   const hasSelection = selection.orders || selection.offers;
   const changed = selection.orders !== push.preferences?.orders || selection.offers !== push.preferences?.offers;
 
   return (
     <>
-      <p>Chọn thông báo bạn muốn nhận, kể cả khi đã đóng website.</p>
+      <p>{t("Chọn thông báo bạn muốn nhận, kể cả khi đã đóng website.")}</p>
       <div className="notification-options">
-        <label><input type="checkbox" checked={selection.orders} onChange={(event) => setSelection({ ...selection, orders: event.target.checked })} disabled={!!push.pending} /><span><b>Trạng thái đơn hàng</b><small>Khi cửa hàng cập nhật hoặc hoàn tất đơn.</small></span></label>
-        <label><input type="checkbox" checked={selection.offers} onChange={(event) => setSelection({ ...selection, offers: event.target.checked })} disabled={!!push.pending} /><span><b>Ưu đãi từ cửa hàng</b><small>Khi ANZ MARKET gửi chương trình ưu đãi.</small></span></label>
+        <label><input type="checkbox" checked={selection.orders} onChange={(event) => setSelection({ ...selection, orders: event.target.checked })} disabled={!!push.pending} /><span><b>{t("Trạng thái đơn hàng")}</b><small>{t("Khi cửa hàng cập nhật hoặc hoàn tất đơn.")}</small></span></label>
+        <label><input type="checkbox" checked={selection.offers} onChange={(event) => setSelection({ ...selection, offers: event.target.checked })} disabled={!!push.pending} /><span><b>{t("Ưu đãi từ cửa hàng")}</b><small>{t("Khi ANZ MARKET gửi chương trình ưu đãi.")}</small></span></label>
       </div>
-      {(push.error || push.message) && <p className={push.error ? "field-error" : "phone-message"} role="status">{push.error || push.message}</p>}
+      {(push.error || push.message) && <p className={push.error ? "field-error" : "phone-message"} role="status">{t(push.error || push.message)}</p>}
       <div className="phone-actions">
-        {(!push.enabled || changed) && <button type="button" className="button button-primary" disabled={!!push.pending || !hasSelection} onClick={() => void push.save(selection)}><Bell size={17} /> {push.pending === "save" ? "Đang lưu…" : push.enabled ? "Lưu thay đổi" : "Bật thông báo"}</button>}
-        {push.enabled && <><button type="button" className="button button-outline" disabled={!!push.pending} onClick={() => void push.test()}>{push.pending === "test" ? "Đang gửi…" : "Kiểm tra thông báo"}</button><button type="button" className="button button-outline" disabled={!!push.pending} onClick={() => void push.disable()}><BellOff size={17} /> Tắt trên máy này</button></>}
+        {(!push.enabled || changed) && <button type="button" className="button button-primary" disabled={!!push.pending || !hasSelection} onClick={() => void push.save(selection)}><Bell size={17} /> {push.pending === "save" ? t("Đang lưu…") : push.enabled ? t("Lưu thay đổi") : t("Bật thông báo")}</button>}
+        {push.enabled && <><button type="button" className="button button-outline" disabled={!!push.pending} onClick={() => void push.test()}>{push.pending === "test" ? t("Đang gửi…") : t("Kiểm tra thông báo")}</button><button type="button" className="button button-outline" disabled={!!push.pending} onClick={() => void push.disable()}><BellOff size={17} /> {t("Tắt trên máy này")}</button></>}
       </div>
     </>
   );
 }
 
 export function OfferCampaigns() {
+  const { t } = useLanguage();
   const [campaigns, setCampaigns] = useState<CampaignSummary[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -351,12 +358,12 @@ export function OfferCampaigns() {
 
   return (
     <section className="panel offer-dispatch">
-      <h2>Gửi thông báo ưu đãi</h2>
-      <p>Thông báo được gửi đến thiết bị đã chọn nhận ưu đãi.</p>
-      {error && <p className="field-error" role="alert">{error}</p>}
+      <h2>{t("Gửi thông báo ưu đãi")}</h2>
+      <p>{t("Thông báo được gửi đến thiết bị đã chọn nhận ưu đãi.")}</p>
+      {error && <p className="field-error" role="alert">{t(error)}</p>}
       {offers.map((offer) => {
         const campaign = campaigns.find(({ code }) => code === offer.code);
-        return <div className="dispatch-row" key={offer.code}><div><b>{offer.title}</b>{campaign && <small>{campaign.delivered} đã gửi{campaign.failed > 0 ? " · " + campaign.failed + " chưa gửi được" : ""}</small>}</div><button type="button" className="button button-outline" disabled={loading || !!busy || !!campaign?.done} onClick={() => void send(offer.code)}>{campaign?.done ? "Đã gửi" : busy === offer.code ? "Đang gửi…" : campaign ? "Gửi tiếp" : "Gửi ưu đãi"}</button></div>;
+        return <div className="dispatch-row" key={offer.code}><div><b>{t(offer.title)}</b>{campaign && <small>{campaign.delivered} {t("đã gửi")}{campaign.failed > 0 ? " · " + campaign.failed + t(" chưa gửi được") : ""}</small>}</div><button type="button" className="button button-outline" disabled={loading || !!busy || !!campaign?.done} onClick={() => void send(offer.code)}>{campaign?.done ? t("Đã gửi") : busy === offer.code ? t("Đang gửi…") : campaign ? t("Gửi tiếp") : t("Gửi ưu đãi")}</button></div>;
       })}
     </section>
   );

@@ -1,7 +1,7 @@
 import { env, waitUntil } from "cloudflare:workers";
-import { and, desc, eq, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
-import { getChatGPTUser } from "../../chatgpt-auth";
+import { getChatGPTUser, type ChatGPTUser } from "../../chatgpt-auth";
 import { getDb } from "../../../db";
 import { memberCards, memberProfiles, offerActivity, orders, referralCodes, referralCredits } from "../../../db/schema";
 import { notifyOrderStatus } from "../../../lib/market-push";
@@ -12,10 +12,12 @@ import { getOrCreateMemberCard, memberCardQr, pointsBalance, pointsBalanceQuery 
 import { creditsFor, getReferralCode } from "../../../lib/member-referrals";
 import { walletIssuer } from "../../../lib/wallet/issuer";
 import {
-  cleanCart, formatNumber, getQuote, MEMBER_CODE_PATTERN, nextStatuses, offers, REFERRAL_CODE_PATTERN, REFERRAL_POINTS,
+  cleanCart, formatNumber, getQuote, nextStatuses, offers, REFERRAL_CODE_PATTERN, REFERRAL_POINTS,
   type Contact, type CustomerOrder, type Delivery, type MarketSnapshot, type OrderStatus,
 } from "../../../lib/market";
-import { BIRTHDAY_MONTH_LENGTHS, validPhone, type MemberProfileResponse } from "../../../lib/member-profile";
+import { BIRTHDAY_MONTH_LENGTHS, readMemberCode, validPhone, type MemberProfileResponse } from "../../../lib/member-profile";
+import { previewMemberLink, saveLinkedProfile } from "../../../lib/member-link";
+import { sellerAvailable } from "../../../lib/nexdo-seller";
 import { contactErrors } from "../../../lib/checkout-contact";
 import { guestOrderOwner } from "../../../lib/guest-orders";
 
@@ -63,18 +65,19 @@ export async function GET(request: Request) {
 
   if (query.has("profile")) {
     if (!user) return problem("Đăng nhập để xem thông tin thành viên.", 401);
-    const [existing] = await getDb().select(profileFields).from(memberProfiles).where(customerProfile(user.userId));
-    const profile = existing ?? {
+    const [existing] = await getDb().select({ profile: profileFields, sellerId: memberProfiles.sellerCustomerId })
+      .from(memberProfiles).where(customerProfile(user.userId));
+    const profile = existing?.profile ?? {
       name: user.fullName ?? "", phone: "", email: user.email,
       birthdayDay: null, birthdayMonth: null,
     };
-    return reply({ profile, registered: !!existing, accountId: user.userId, demo: false } satisfies MemberProfileResponse);
+    return reply({ profile, registered: !!existing, linked: !!existing?.sellerId, accountId: user.userId, demo: false } satisfies MemberProfileResponse);
   }
 
   if (query.has("member-code")) {
     if (!canManage) return problem("Mục này dành cho tài khoản cửa hàng.", 403);
-    const code = getText(query.get("member-code"), 40).toUpperCase();
-    if (!MEMBER_CODE_PATTERN.test(code)) return problem("Mã thẻ thành viên không hợp lệ.");
+    const code = readMemberCode(query.get("member-code"));
+    if (!code) return problem("Mã thẻ thành viên không hợp lệ.");
     const [card] = await getDb().select().from(memberCards).where(eq(memberCards.code, code));
     if (!card) return problem("Không tìm thấy thẻ thành viên.", 404);
     const [points, activated] = await Promise.all([
@@ -90,7 +93,7 @@ export async function GET(request: Request) {
   }
 
   const snapshot: MarketSnapshot = {
-    demo: false, member: null,
+    demo: false, member: null, memberSyncAvailable: sellerAvailable(),
     canManage, points: 0, orders: [], referralCredits: [], savedOffers: [], activatedOffers: [], readOffers: [],
   };
   if (!user) {
@@ -139,17 +142,36 @@ const memberProfileInput = z.object({
   || birthdayDay !== null && birthdayMonth !== null && birthdayDay <= BIRTHDAY_MONTH_LENGTHS[birthdayMonth - 1]
 ), "Hãy chọn ngày và tháng sinh nhật hợp lệ, hoặc để trống cả hai.");
 
-async function saveMemberProfile(input: unknown, customerId: string) {
-  const parsed = memberProfileInput.safeParse(input);
+async function saveMemberProfile(input: Record<string, unknown>, user: ChatGPTUser) {
+  const customerId = user.userId;
+  const parsed = memberProfileInput.safeParse(input.profile);
   if (!parsed.success) return problem(parsed.error.issues[0]?.message ?? "Hãy kiểm tra thông tin thành viên.");
   const { referralCode, ...profile } = parsed.data;
   const db = getDb();
+  const [existing] = await db.select({ sellerId: memberProfiles.sellerCustomerId, profile: profileFields })
+    .from(memberProfiles).where(customerProfile(customerId));
+  if ("pendingLink" in input || existing?.sellerId) {
+    if (referralCode) return problem("Mã giới thiệu chỉ áp dụng khi đăng ký thành viên lần đầu.", 409);
+    // A lost response after a successful link must not submit another edit to Seller.
+    if (existing?.sellerId && input.pendingLink && typeof input.pendingLink === "object" && "cardCode" in input.pendingLink
+      && Object.entries(profile).every(([key, value]) => existing.profile[key as keyof typeof profile] === value)) {
+      const [card] = await db.select().from(memberCards).where(eq(memberCards.customerId, customerId));
+      if (card && card.code === readMemberCode(input.pendingLink.cardCode)) {
+        return reply({ profile, registered: true, linked: true, accountId: customerId, demo: false } satisfies MemberProfileResponse);
+      }
+    }
+    if (!!existing?.sellerId !== (input.linked === true)) return problem("Phiên đã thay đổi. Hãy tải lại trang trước khi lưu.", 409);
+    return saveLinkedProfile(user, profile, input.pendingLink, existing?.sellerId ?? null);
+  }
   const insertProfile = db.insert(memberProfiles).values({ ...profile, customerId, demo: false });
   const saved = (value: typeof profile, referralPoints?: number) => reply({
     profile: value, registered: true, accountId: customerId, demo: false, referralPoints,
   } satisfies MemberProfileResponse);
   if (!referralCode) {
-    await insertProfile.onConflictDoUpdate({ target: [memberProfiles.customerId, memberProfiles.demo], set: profile });
+    const [written] = await insertProfile.onConflictDoUpdate({
+      target: [memberProfiles.customerId, memberProfiles.demo], set: profile, setWhere: isNull(memberProfiles.sellerCustomerId),
+    }).returning({ id: memberProfiles.customerId });
+    if (!written) return problem("Phiên đã thay đổi. Hãy tải lại trang trước khi lưu.", 409);
     return saved(profile);
   }
 
@@ -290,9 +312,9 @@ export async function POST(request: Request) {
       code: card.code, qr: memberCardQr(new URL(request.url).origin, card.code), walletAvailable: !!walletIssuer(env),
     }, card.created ? 201 : 200);
   }
-  if (input.action === "save-profile") {
+  if (input.action === "save-profile" || input.action === "lookup-profile") {
     if (input.accountId !== user.userId) return problem("Phiên đã thay đổi. Hãy tải lại trang trước khi lưu.", 409);
-    return saveMemberProfile(input.profile, user.userId);
+    return input.action === "lookup-profile" ? previewMemberLink(user, input.cardCode) : saveMemberProfile(input, user);
   }
   if (input.action === "update-order") {
     if (!canManage) return problem("Bạn không có quyền cập nhật đơn này.", 403);

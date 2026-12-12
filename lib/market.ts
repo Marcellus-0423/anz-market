@@ -153,6 +153,7 @@ export type CustomerOrder = {
 };
 
 export type MarketSnapshot = {
+  memberSyncAvailable?: boolean;
   demo: false;
   member: { id: string; name: string; phone?: string; email?: string; registered: boolean; referralCode: string } | null;
   canManage: boolean;
@@ -189,22 +190,22 @@ export function formatMoney(amount: number) {
   return formatNumber(amount) + "\u00a0Ft";
 }
 
-export function formatProductSize({ packaging, size }: Product) {
+export function formatProductSize({ packaging, size }: Product, number = formatNumber) {
   if (!size || !Number.isFinite(size.amount) || size.amount <= 0) return packaging;
   const count = size.count && Number.isSafeInteger(size.count) && size.count > 1 ? size.count : 1;
   const amountPerItem = size.amount / count;
   const scale = amountPerItem >= 1000 ? 1000 : 1;
   const unit = scale === 1000 ? metricUnits[size.unit] : size.unit;
-  const amount = formatNumber(amountPerItem / scale);
+  const amount = number(amountPerItem / scale);
   const quantity = (count > 1 ? count + " × " : "") + amount + "\u00a0" + unit;
   const pack = ["1 đơn vị", "ml", "g"].includes(packaging) ? "" : packaging + " · ";
   return pack + (size.approximate ? "≈" : "") + quantity;
 }
 
-export function formatProductUnitPrice({ price, size }: Product) {
+export function formatProductUnitPrice({ price, size }: Product, money = formatMoney) {
   if (!size || !Number.isFinite(size.amount) || size.amount <= 0) return null;
   const amount = Math.round(price * 1000 / size.amount);
-  return `${size.approximate ? "≈" : ""}${formatMoney(amount)}/${metricUnits[size.unit]}`;
+  return `${size.approximate ? "≈" : ""}${money(amount)}/${metricUnits[size.unit]}`;
 }
 
 export function formatDate(value: string) {

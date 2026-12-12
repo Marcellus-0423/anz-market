@@ -70,7 +70,11 @@ export const memberProfiles = sqliteTable("member_profiles", {
   email: text("email").notNull(),
   birthdayDay: integer("birthday_day"),
   birthdayMonth: integer("birthday_month"),
-}, (table) => [primaryKey({ columns: [table.customerId, table.demo] })]);
+  sellerCustomerId: text("seller_customer_id"),
+}, (table) => [
+  primaryKey({ columns: [table.customerId, table.demo] }),
+  uniqueIndex("member_seller_customer").on(table.sellerCustomerId, table.demo),
+]);
 
 export const referralCodes = sqliteTable("referral_codes", {
   customerId: text("customer_id").notNull(),

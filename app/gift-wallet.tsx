@@ -1,10 +1,11 @@
 "use client";
 
+import { useLanguage } from "./language";
 import { Check, Gift, LogIn, QrCode, Wallet } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GIFT_PROGRAM_VALUES, type GiftCard, type GiftScan, type GiftWallet } from "../lib/gift-wallet";
-import { formatMoney } from "../lib/market";
+
 import { marketRequest, requestError } from "../lib/market-client";
 import { giftRequest, GiftResult, useGiftScanStatus } from "./gift-scan";
 import { GiftCardDeck } from "./gift-card-deck";
@@ -14,28 +15,29 @@ function GiftCode({ scan, accountId, onChange, onComplete, onClose, onRenew, bus
   scan: GiftScan; accountId: string; onChange: (scan: GiftScan) => void; onComplete: () => void;
   onClose: () => void; onRenew: () => void; busy: boolean; actionError: string;
 }) {
+  const { t, formatMoney, locale } = useLanguage();
   const { code, status, expiresAt } = scan;
   const { expired, syncError } = useGiftScanStatus(scan, accountId, onChange, onComplete);
 
   const purchase = scan.kind === "purchase";
   const path = "/#quay-the/" + code;
-  return <Dialog title={purchase ? "Mã mua thẻ" : "Mã thanh toán"} onDismiss={onClose}>
+  return <Dialog title={purchase ? t("Mã mua thẻ") : t("Mã thanh toán")} onDismiss={onClose}>
     <div className="gift-code">
-      {status === "done" ? <><GiftResult scan={scan} /><button className="button button-primary" type="button" onClick={onClose}>Về Ví</button></>
+      {status === "done" ? <><GiftResult scan={scan} /><button className="button button-primary" type="button" onClick={onClose}>{t("Về Ví")}</button></>
         : expired ? <>
-          <p role="status">Mã đã hết hạn. Mở mã mới để tiếp tục tại quầy.</p>
-          <button className="button button-primary" type="button" onClick={onRenew} disabled={busy}>{busy ? "Đang lấy mã…" : "Lấy mã mới"}</button>
+          <p role="status">{t("Mã đã hết hạn. Mở mã mới để tiếp tục tại quầy.")}</p>
+          <button className="button button-primary" type="button" onClick={onRenew} disabled={busy}>{busy ? t("Đang lấy mã…") : t("Lấy mã mới")}</button>
         </> : <>
-          <p className="gift-code-amount"><span>{purchase ? "Mệnh giá thẻ" : "Số dư có thể dùng"}</span><strong>{formatMoney(purchase ? scan.faceValue : scan.balance)}</strong></p>
-          <p>{purchase ? "Đưa mã cho nhân viên và thanh toán tiền mua thẻ tại quầy." : "Đưa mã này cho nhân viên quét để thanh toán."}</p>
+          <p className="gift-code-amount"><span>{purchase ? t("Mệnh giá thẻ") : t("Số dư có thể dùng")}</span><strong>{formatMoney(purchase ? scan.faceValue : scan.balance)}</strong></p>
+          <p>{purchase ? t("Đưa mã cho nhân viên và thanh toán tiền mua thẻ tại quầy.") : t("Đưa mã này cho nhân viên quét để thanh toán.")}</p>
           <figure>
             <QRCodeSVG value={new URL(path, window.location.origin).href} size={248} level="M" marginSize={4}
-              fgColor="#000000" bgColor="#ffffff" role="img" title={purchase ? "QR mua thẻ quà tặng" : "QR thanh toán một lần"} />
+              fgColor="#000000" bgColor="#ffffff" role="img" title={purchase ? t("QR mua thẻ quà tặng") : t("QR thanh toán một lần")} />
             <figcaption>{code}</figcaption>
           </figure>
-          {expiresAt && <small>Mã dùng một lần, đến {new Date(expiresAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}.</small>}
+          {expiresAt && <small>{t("Mã dùng một lần, đến")} {new Date(expiresAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}.</small>}
         </>}
-      {(actionError || syncError) && <p className="field-error" role="alert">{actionError || syncError}</p>}
+      {(actionError || syncError) && <p className="field-error" role="alert">{t(actionError || syncError)}</p>}
     </div>
   </Dialog>;
 }
@@ -43,6 +45,7 @@ function GiftCode({ scan, accountId, onChange, onComplete, onClose, onRenew, bus
 export function GiftWalletPage({ accountId, canManage, signIn }: {
   accountId: string | null; canManage: boolean; signIn: string;
 }) {
+  const { t, formatMoney } = useLanguage();
   const [wallet, setWallet] = useState<GiftWallet | null>(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -120,27 +123,27 @@ export function GiftWalletPage({ accountId, canManage, signIn }: {
   };
 
   return <section className="page-section gift-wallet">
-    <div className="section-heading"><h1>Ví</h1>{canManage && <a className="button button-outline" href="#quay-the"><QrCode size={18} /> Quầy thẻ quà tặng</a>}</div>
-    {loadError && <p className="field-error" role="alert">{loadError} <button type="button" className="text-button underlined" onClick={refresh}>Thử lại</button></p>}
-    {!wallet && !loadError && <p role="status" className="loading-panel">Đang mở Ví…</p>}
+    <div className="section-heading"><h1>{t("Ví")}</h1>{canManage && <a className="button button-outline" href="#quay-the"><QrCode size={18} /> {t("Quầy thẻ quà tặng")}</a>}</div>
+    {loadError && <p className="field-error" role="alert">{t(loadError)} <button type="button" className="text-button underlined" onClick={refresh}>{t("Thử lại")}</button></p>}
+    {!wallet && !loadError && <p role="status" className="loading-panel">{t("Đang mở Ví…")}</p>}
     {wallet && <div className="gift-wallet-layout">
       <section className="gift-owned">
         <div className="gift-owned-heading">
-          <h2 ref={cardsHeading} tabIndex={-1}><Wallet size={23} aria-hidden="true" />{accountId ? "Thẻ của tôi" : "Ví thẻ quà tặng"}</h2>
-          {wallet.cards.length > 1 && <p className="gift-total"><span>Tổng số dư</span><strong>{formatMoney(active.reduce((sum, card) => sum + card.balance, 0))}</strong></p>}
+          <h2 ref={cardsHeading} tabIndex={-1}><Wallet size={23} aria-hidden="true" />{accountId ? t("Thẻ của tôi") : t("Ví thẻ quà tặng")}</h2>
+          {wallet.cards.length > 1 && <p className="gift-total"><span>{t("Tổng số dư")}</span><strong>{formatMoney(active.reduce((sum, card) => sum + card.balance, 0))}</strong></p>}
         </div>
-        {!wallet.cards.length && <p className="gift-empty">{accountId ? "Ví chưa có thẻ quà tặng." : "Đăng nhập để xem thẻ đã mua và số dư của bạn."}</p>}
+        {!wallet.cards.length && <p className="gift-empty">{accountId ? t("Ví chưa có thẻ quà tặng.") : t("Đăng nhập để xem thẻ đã mua và số dư của bạn.")}</p>}
         {accountId && active.length > 0 && <GiftCardDeck cards={active} accountId={accountId} refreshWallet={refresh} busy={busy} onPay={openCode} />}
         {accountId && spent.length > 0 && <details className="gift-spent" open={!active.length}>
-          <summary>Thẻ đã dùng hết ({spent.length})</summary>
+          <summary>{t("Thẻ đã dùng hết (")}{spent.length})</summary>
           <GiftCardDeck cards={spent} accountId={accountId} refreshWallet={refresh} />
         </details>}
       </section>
       <section className="gift-store panel">
         <div className="gift-store-body">
-          <h2>Mua thẻ tại quầy</h2>
-          <p>Chọn mệnh giá và thanh toán tại quầy. Thẻ sẽ xuất hiện trong Ví khi thu ngân xác nhận.</p>
-          <fieldset className="gift-denominations"><legend>Mệnh giá</legend>
+          <h2>{t("Mua thẻ tại quầy")}</h2>
+          <p>{t("Chọn mệnh giá và thanh toán tại quầy. Thẻ sẽ xuất hiện trong Ví khi thu ngân xác nhận.")}</p>
+          <fieldset className="gift-denominations"><legend>{t("Mệnh giá")}</legend>
             {wallet.denominations.map((value) => <label key={value}>
               <input type="radio" name="gift-face-value" value={value} checked={faceValue === value} onChange={() => setChoice(value)} />
               <span className="gift-option">
@@ -151,12 +154,12 @@ export function GiftWalletPage({ accountId, canManage, signIn }: {
               </span>
             </label>)}
           </fieldset>
-          {accountId ? <button type="button" className="button button-primary" disabled={busy} onClick={() => void openCode(null)}><Gift size={18} /> Mua thẻ</button>
-            : <a className="button button-primary" target="_top" href={signIn}><LogIn size={18} /> Đăng nhập để mở Ví</a>}
+          {accountId ? <button type="button" className="button button-primary" disabled={busy} onClick={() => void openCode(null)}><Gift size={18} /> {t("Mua thẻ")}</button>
+            : <a className="button button-primary" target="_top" href={signIn}><LogIn size={18} /> {t("Đăng nhập để mở Ví")}</a>}
         </div>
       </section>
     </div>}
-    {actionError && !scan && <p className="field-error" role="alert">{actionError}</p>}
+    {actionError && !scan && <p className="field-error" role="alert">{t(actionError)}</p>}
     {scan && accountId && <GiftCode key={scan.code} scan={scan} accountId={accountId} onChange={setScan} onComplete={refresh}
       onClose={closeCode} onRenew={() => void openCode(selectedCard)} busy={busy} actionError={actionError} />}
   </section>;

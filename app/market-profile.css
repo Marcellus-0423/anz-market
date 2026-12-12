@@ -1,0 +1,69 @@
+.registration-entry.panel { padding: 0; overflow: hidden; }
+.registration-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: clamp(24px, 5vw, 36px) clamp(20px, 5vw, 36px);
+  border-bottom: 1px solid #e8c67d;
+}
+.registration-hero h2 {
+  max-width: 16ch;
+  font: 600 clamp(1.38rem, 4vw, 2rem)/1.25 var(--font-display);
+  color: var(--brand-dark);
+  letter-spacing: -.035em;
+}
+.registration-hero .pass-art { --pass-width: clamp(4.5rem, 21vw, 7rem); margin-inline-end: 4px; }
+.registration-choices { display: grid; padding: 4px clamp(15px, 4vw, 28px); }
+.registration-choice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+}
+.registration-choice + .registration-choice { border-top: 1px solid var(--line); }
+.registration-choice .feature-icon { width: 48px; height: 48px; background: var(--brand); color: var(--white); border-radius: 15px; }
+.registration-choice:last-child .feature-icon { color: var(--fern); background: var(--mint); }
+.registration-choice strong { color: var(--brand-dark); font-size: 1.075rem; line-height: 1.4; display: block; }
+.registration-choice small { display: block; margin-top: 4px; color: var(--muted); font-size: .9375rem; line-height: 1.45; }
+.registration-choice:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: 3px; }
+.registration-back { min-height: 44px; margin-top: 8px; justify-self: start; }
+.registration-scan, .card-camera { display: grid; gap: 16px; }
+.registration-scan > .button, .profile-page .button-primary { min-height: 50px; font-size: 1rem; }
+.registration-code { min-width: 0; }
+.registration-code label { font-size: .9375rem; font-weight: 600; }
+.registration-code input { text-transform: uppercase; }
+.registration-code input::placeholder { text-transform: none; }
+.registration-unavailable, .profile-link-card {
+  display: flex; gap: 10px; align-items: center;
+  padding: 14px; background: var(--soft); color: var(--brand-dark); border-radius: 12px;
+}
+.profile-link-card { justify-content: space-between; flex-wrap: wrap; padding-block: 4px; font-weight: 600; }
+.profile-link-card button, .profile-link-card span { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
+.card-camera { text-align: center; gap: 10px; }
+.card-camera-frame { position: relative; width: 100%; aspect-ratio: 1.8; border-radius: 14px; overflow: hidden; background: var(--ink); }
+.card-camera-frame video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+.card-camera-frame::after { content: ""; position: absolute; inset: 14% 7%; border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 0 0 50vmax #07193269; }
+/* Keep the cart reachable without covering a form field or camera controls. */
+@media (max-width: 700px) {
+  body:has(.profile-page) { padding-bottom: var(--mobile-tabs-height); }
+  body:has(.profile-page) .mobile-cart-button { display: none; }
+  body:has(.profile-page) .header-inner { position: relative; }
+  body:has(.profile-page) .market-search { margin-inline-end: 54px; }
+  body:has(.profile-page) .header-actions .cart-button {
+    display: inline-flex; position: absolute; right: 0; bottom: 11px; width: 44px; padding: 0;
+  }
+  body:has(.profile-page) .cart-label { display: none; }
+  body:has(.profile-page) .cart-count { position: absolute; top: -4px; right: -4px; }
+}
+@media (max-width: 560px) {
+  .registration-choice { gap: 12px; padding-block: 18px; }
+  .registration-choice .feature-icon { width: 42px; height: 42px; border-radius: 13px; }
+  .registration-choice strong { font-size: 1rem; }
+  .registration-hero { gap: 10px; }
+  .registration-code .coupon-field { flex-direction: column; gap: 12px; }
+  .profile-page .profile-entry .button { width: 100%; }
+}

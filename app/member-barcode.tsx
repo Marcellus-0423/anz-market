@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "./language";
 import JsBarcode from "jsbarcode";
 import { Download, Maximize, Minimize } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -8,6 +9,7 @@ import { useCallback, useState } from "react";
 const barcodeOptions = { format: "CODE128", width: 4, height: 224, margin: 48, background: "#ffffff", lineColor: "#000000" };
 
 export default function MemberBarcode({ code }: { code: string }) {
+  const { t } = useLanguage();
   const [enlarged, setEnlarged] = useState(false);
   const drawBarcode = useCallback((svg: SVGSVGElement | null) => {
     const frame = svg?.parentElement;
@@ -61,18 +63,18 @@ export default function MemberBarcode({ code }: { code: string }) {
     <div className="member-scan" data-enlarged={enlarged || undefined}>
       <figure className="member-barcode">
         <div className="member-barcode-frame">
-          <svg ref={drawBarcode} role="img" aria-label="Mã vạch thẻ tích điểm ANZ MARKET"
+          <svg ref={drawBarcode} role="img" aria-label={t("Mã vạch thẻ tích điểm ANZ MARKET")}
             shapeRendering="crispEdges" preserveAspectRatio="none" />
         </div>
-        <figcaption><span className="visually-hidden">Mã thẻ </span><code>{code}</code></figcaption>
+        <figcaption><span className="visually-hidden">{t("Mã thẻ")} </span><code>{code}</code></figcaption>
       </figure>
       <div className="member-scan-actions">
-        {!enlarged && <p>Đưa mã vạch cho nhân viên quét tại quầy.</p>}
+        {!enlarged && <p>{t("Đưa mã vạch cho nhân viên quét tại quầy.")}</p>}
         <button type="button" className="button member-zoom" onClick={() => setEnlarged((value) => !value)}>
-          <ZoomIcon size={17} aria-hidden="true" /> {enlarged ? "Thu nhỏ mã vạch" : "Phóng to mã vạch"}
+          <ZoomIcon size={17} aria-hidden="true" /> {enlarged ? t("Thu nhỏ mã vạch") : t("Phóng to mã vạch")}
         </button>
         {!enlarged && <button type="button" className="button button-outline" onClick={saveBarcodeImage}>
-          <Download size={18} aria-hidden="true" /> Lưu ảnh mã vạch
+          <Download size={18} aria-hidden="true" /> {t("Lưu ảnh mã vạch")}
         </button>}
       </div>
     </div>

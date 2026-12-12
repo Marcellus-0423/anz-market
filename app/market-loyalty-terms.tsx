@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useLanguage, type Language } from "./language";
 import { cardPortal, formatMoney, formatNumber, pointRewards, POINTS_SPEND, REFERRAL_POINTS } from "../lib/market";
 
-type Language = "vi" | "hu";
+
 type TermsLink = { href: string; label: string };
 type TermsSection = { heading: string; paragraphs: string[]; links?: TermsLink[] };
 
@@ -117,6 +117,89 @@ const terms: Record<Language, {
       },
     ],
   },
+  en: {
+    title: "Loyalty programme terms",
+    back: "Back to rewards",
+    updated: "Updated 11 December 2026",
+    redemptionTitle: "Redeem points for discounts",
+    redemptionIntro: "Use your points to reduce the price of your items.",
+    redemptionLine: (points, percent) => points.toLocaleString("en-GB") + " points = " + percent + "% off items",
+    operator: "Operator",
+    address: "Registered office in Hungary",
+    taxNumber: "Tax number",
+    sections: [
+      {
+        heading: "Eligibility and participation",
+        paragraphs: [
+          "The programme covers orders and referrals on the ANZ MARKET website while signed in with ChatGPT. Participation is free. You can read the terms and offer conditions before signing in.",
+          "Points, order history and member offers belong to the account placing the order. The ANZ card barcode lets authorised staff look up your account. Use only your own card and keep its code private.",
+        ],
+      },
+      {
+        heading: "How and when you earn points",
+        paragraphs: [
+          "Earn one point for every " + POINTS_SPEND + " Ft spent on items after discounts. Points are rounded down per order and exclude delivery fees. For example, " + exampleAmount.toLocaleString("en-GB") + " Ft after discounts earns " + examplePoints + " points.",
+          "Points are credited once, only when an order is marked Completed. Check individual orders under Orders and see your balance, progress and history under Rewards.",
+        ],
+      },
+      {
+        heading: "Redeeming points online",
+        paragraphs: [
+          "Choose an available level under Rewards or at checkout. Use one reward level or one coupon per order. The discount applies to items before delivery fees.",
+          "You can review the points required, discount and final total before confirming. Points are deducted when the order is placed successfully and returned if it is cancelled.",
+          "Check each coupon under Offers for specific conditions, expiry dates and eligible products.",
+        ],
+        links: [{ href: "#uu-dai", label: "View coupons" }],
+      },
+      {
+        heading: "Referring friends online",
+        paragraphs: [
+          "Sign in and open Rewards to find your code or share a registration link. You earn " + REFERRAL_POINTS + " online points when a friend completes their first registration with your code. Each new account can use one other person’s code.",
+        ],
+        links: [{ href: "#tich-diem", label: "View my referral code" }],
+      },
+      {
+        heading: "In-store card",
+        paragraphs: ["View your virtual card and in-store balance in the ANZ Csoport card app."],
+        links: [
+          { href: cardPortal, label: "Open ANZ Csoport card app" },
+          { href: cardPortal + "/uzletek", label: "Locations and opening hours" },
+          { href: cardPortal + "/szabalyzat", label: "In-store card terms" },
+        ],
+      },
+      {
+        heading: "Point validity and adjustments",
+        paragraphs: [
+          "Online points stay with the account that placed the order. You can review points earned, redeemed and refunded under Rewards.",
+          "If points appear incorrect or a purchase is refunded or adjusted, you can request a review based on the remaining eligible amount. Cancellation, return, refund and other mandatory consumer rights are governed by the rules applicable to the transaction.",
+        ],
+      },
+      {
+        heading: "Member data",
+        paragraphs: [
+          "ANZ MARKET uses your ChatGPT sign-in identifier, member card code, referral registrations, order data and offer status to run the programme, calculate points and review requests. Offer notifications are optional on each device. You can disable them in notification settings.",
+          "Your profile name appears in your account and on your ANZ card. We use your email and phone number for profile support. Your birthday is optional. Only the day and month are stored. You can update your details or remove your birthday under Member details.",
+          "Contact the operator with personal data requests. Subject to GDPR conditions, you can request access, correction, erasure, restriction or portability, object to processing or complain to NAIH, Hungary’s data protection authority.",
+        ],
+        links: [{ href: dataRights, label: "NAIH · Personal data rights" }],
+      },
+      {
+        heading: "Support and complaints",
+        paragraphs: [
+          "For questions about points or offers, write to the registered office above. Include your order ID, date, details of the issue and contact information.",
+          "In Hungary, consumer complaints normally receive a written response within 30 days of receipt unless another deadline applies. The business must explain any rejection. You may contact the competent consumer conciliation board or seek appropriate legal remedies.",
+        ],
+        links: [
+          { href: conciliation, label: "Hungarian consumer conciliation boards" },
+          { href: consumerRights, label: "Hungarian Consumer Protection Act" },
+        ],
+      },
+      {
+        heading: "Changes or closure",
+        paragraphs: ["If the programme changes or ends, ANZ MARKET will announce the effective date and how credited points and confirmed offers will be handled in advance. The terms in force when they arose and applicable consumer protection rules apply. You may stop participating at any time by no longer using the programme."],
+      },
+    ],
+  },
   hu: {
     title: "A pontgyűjtő program szabályzata",
     back: "Vissza a pontgyűjtéshez",
@@ -205,17 +288,14 @@ const terms: Record<Language, {
 };
 
 export function LoyaltyTerms() {
-  const [language, setLanguage] = useState<Language>("vi");
+  const { language } = useLanguage();
   const copy = terms[language];
 
   return (
     <article className="page-section loyalty-terms" lang={language} aria-labelledby="loyalty-terms-title">
       <div className="loyalty-terms-toolbar">
         <a className="button button-outline" href="#tich-diem">{copy.back}</a>
-        <div className="loyalty-terms-languages" role="group" aria-label={language === "vi" ? "Ngôn ngữ thể lệ" : "A szabályzat nyelve"}>
-          <button type="button" className="category-chip" lang="vi" aria-pressed={language === "vi"} onClick={() => setLanguage("vi")}>Tiếng Việt</button>
-          <button type="button" className="category-chip" lang="hu" aria-pressed={language === "hu"} onClick={() => setLanguage("hu")}>Magyar</button>
-        </div>
+
       </div>
       <header className="section-heading loyalty-terms-header">
         <div><h1 id="loyalty-terms-title">{copy.title}</h1><p><time dateTime="2026-12-11">{copy.updated}</time></p></div>

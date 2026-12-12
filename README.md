@@ -6,6 +6,7 @@ Website khách hàng có danh mục sản phẩm, giỏ hàng, ưu đãi, điể
 
 - Mở trang bằng Safari hoặc Chrome. Chọn **Thêm vào màn hình chính** ở trang chủ hoặc trong tài khoản. Nếu máy không mở hộp cài tự động, làm theo hướng dẫn của trình duyệt.
 - Trên iPhone và iPad, mở ANZ MARKET từ biểu tượng vừa thêm trước khi bật thông báo.
+- Mở **Tài khoản → Đăng ký thành viên**. Nếu đã có thẻ tại cửa hàng, chọn **Có, tôi đã là thành viên** rồi quét thẻ hoặc nhập mã in trên thẻ. Khi cửa hàng đã bật kết nối, đăng nhập để xem, sửa và xác nhận thông tin. Khách mới chọn **Chưa, tôi muốn đăng ký**. Khách đã tạo hồ sơ trên web có thể liên kết thẻ sau trong **Thông tin thành viên**.
 - Mở chuông thông báo rồi chọn **Thông báo trên điện thoại**. Bạn có thể chọn trạng thái đơn hàng, ưu đãi hoặc cả hai. Mỗi thiết bị có nút kiểm tra và tắt thông báo riêng.
 - Chạm **Thẻ điểm ANZ** ở đầu **Quầy hàng** để mở trang **Tích điểm**. Khi cần quét tại quầy, chạm **Thẻ điểm** ở thanh dưới. Nhân viên có thể quét mã vạch Code 128 hoặc nhập mã thẻ in bên dưới vào ô **Tra cứu thẻ thành viên**.
 - Trên thẻ, chọn **Phóng to mã vạch** để quét dễ hơn, **Lưu ảnh mã vạch** để dùng khi mất mạng hoặc **Xem tích điểm** để xem số dư và lịch sử tích điểm.
@@ -30,11 +31,14 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0004_buckme.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0005_gift_wallet.sql
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0006_member_referrals.sql
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0007_nexdo_member_link.sql
 ~~~
 
 4. Chạy npm run dev và dùng nút đăng nhập để mở tài khoản cục bộ.
 
 ## Cấu hình vận hành
+
+- Xem [Kết nối thẻ thành viên với Nexdo Seller](NEXDO-SELLER.md) để ghép API tra cứu và xác nhận hồ sơ. Mặc định tính năng đồng bộ tắt cho đến khi cấu hình đủ hai biến máy chủ. Chạy `node --test scripts/test-member-link.mjs` sau khi build để kiểm tra bằng dữ liệu giả lập.
 
 - Dữ liệu sản phẩm nằm trong [lib/market-products.json](lib/market-products.json) và ảnh tương ứng trong [public/market/products](public/market/products). Danh mục, ưu đãi, phí giao hàng và cách tính điểm nằm trong [lib/market.ts](lib/market.ts).
 - Website tiếp nhận đơn chính thức ngay cả khi chưa có tài khoản quản lý. Để cấp quyền xử lý đơn và giao dịch thẻ, đặt biến môi trường Sites `STORE_MANAGER_EMAILS` gồm các email đăng nhập của nhân viên, phân cách bằng dấu phẩy. Nhân viên mở **Tài khoản → Quản lý đơn hàng** sau khi đăng nhập.

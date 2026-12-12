@@ -1,11 +1,13 @@
 "use client";
 
+import { LanguagePicker, useLanguage } from "./language";
 import {
   Barcode, Bell, Check, ChevronRight, Download, Home as House, LogIn, LogOut, QrCode, ReceiptText, Search, ShoppingBag, Star, Store, Ticket, Truck, UserRound, UserRoundPlus, Wallet, X,
 } from "lucide-react";
+import Image from "next/image";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
-  cleanCart, formatDate, formatMoney, formatNumber, FREE_DELIVERY_MINIMUM, getQuote, MAX_QUANTITY, nextStatuses, normalizeSearch, offers, orderStatus, statusNames,
+  cleanCart, FREE_DELIVERY_MINIMUM, getQuote, MAX_QUANTITY, nextStatuses, normalizeSearch, offers, orderStatus, statusNames,
   type Cart, type CheckoutValues, type CustomerOrder, type Delivery, type MarketSnapshot, type Offer, type OrderContact, type OrderStatus, type Product,
 } from "../lib/market";
 import { formatDeliveryAddress } from "../lib/checkout-contact";
@@ -82,6 +84,7 @@ function createOrderKey(cart: Cart, delivery: Delivery, code: string) {
 }
 
 export default function MarketApp() {
+  const { t, formatNumber, formatMoney, productName } = useLanguage();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -270,12 +273,12 @@ export default function MarketApp() {
 
   const addProduct = useCallback((product: Product) => {
     if ((cart[product.id] ?? 0) >= MAX_QUANTITY) {
-      tell("Đã thêm số lượng tối đa cho " + product.name + ".");
+      tell(t("Đã thêm số lượng tối đa cho ") + productName(product.name) + ".");
       return;
     }
     setCart((current) => ({ ...current, [product.id]: Math.min((current[product.id] ?? 0) + 1, MAX_QUANTITY) }));
-    tell("Đã thêm " + product.name + " vào giỏ.");
-  }, [cart, tell]);
+    tell(t("Đã thêm ") + productName(product.name) + t(" vào giỏ."));
+  }, [cart, tell, t, productName]);
 
   async function openAlerts() {
     setModal("alerts");
@@ -308,7 +311,7 @@ export default function MarketApp() {
       setSnapshot((current) => ({
         ...current, [list]: enabled ? [...current[list], offer.code] : current[list].filter((item) => item !== offer.code),
       }));
-      const verb = activate ? (enabled ? "Đã kích hoạt " : "Đã tắt phiếu ") : (enabled ? "Đã lưu mã " : "Đã bỏ lưu mã ");
+      const verb = activate ? (enabled ? t("Đã kích hoạt ") : t("Đã tắt phiếu ")) : (enabled ? t("Đã lưu mã ") : t("Đã bỏ lưu mã "));
       tell(verb + offer.code + ".");
     } catch (error) {
       tell(requestError(error));
@@ -323,7 +326,7 @@ export default function MarketApp() {
     if (totalQuantity) go("thanh-toan");
     else {
       go("cua-hang");
-      tell("Đã chọn mã " + offer.code + ". Thêm sản phẩm để sử dụng.");
+      tell(t("Đã chọn mã ") + offer.code + t(". Thêm sản phẩm để sử dụng."));
     }
   }
 
@@ -373,7 +376,7 @@ export default function MarketApp() {
   const member = accountReady ? snapshot.member : null;
   const guest = accountReady && !member;
   const AccountIcon = guest ? LogIn : UserRound;
-  const accountLabel = guest ? "Đăng nhập" : "Tài khoản";
+  const accountLabel = guest ? t("Đăng nhập") : t("Tài khoản");
   const routeHash = "#" + route.page + (route.selected ? "/" + route.selected : "");
   const accountReturn = `/?${accountReturnParam}=1`;
   const signOut = "/signout-with-chatgpt?return_to=" + encodeURIComponent(accountReturn);
@@ -398,10 +401,10 @@ export default function MarketApp() {
       <a className="skip-link" href="#market-content" onClick={(event) => {
         event.preventDefault();
         document.getElementById("market-content")?.focus();
-      }}>Đến nội dung</a>
+      }}>{t("Đến nội dung")}</a>
       <div className="service-strip"><div className="container">
-        <span><Truck size={15} aria-hidden="true" /> Miễn phí giao hàng từ {formatMoney(FREE_DELIVERY_MINIMUM)}</span>
-        <a href="#don-hang"><ReceiptText size={14} aria-hidden="true" /> Theo dõi đơn hàng</a>
+        <span><Truck size={15} aria-hidden="true" /> {t("Miễn phí giao hàng từ")} {formatMoney(FREE_DELIVERY_MINIMUM)}</span>
+        <a href="#don-hang"><ReceiptText size={14} aria-hidden="true" /> {t("Theo dõi đơn hàng")}</a>
       </div></div>
       <header className="site-header">
         <div className="container header-inner">
@@ -413,8 +416,8 @@ export default function MarketApp() {
             window.scrollTo(0, 0);
             document.getElementById("market-content")?.focus({ preventScroll: true });
           }}>
-            <button type="submit" className="search-submit" aria-label="Tìm trong cửa hàng"><Search size={20} aria-hidden="true" /></button>
-            <input ref={searchInput} type="search" aria-label="Tìm sản phẩm" placeholder="Tìm sản phẩm…" value={searchValue}
+            <button type="submit" className="search-submit" aria-label={t("Tìm trong cửa hàng")}><Search size={20} aria-hidden="true" /></button>
+            <input ref={searchInput} type="search" aria-label={t("Tìm sản phẩm")} placeholder={t("Tìm sản phẩm…")} value={searchValue}
               enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
               onCompositionStart={() => { composingSearch.current = true; }}
               onCompositionEnd={(event) => {
@@ -433,20 +436,21 @@ export default function MarketApp() {
                   resetSearchInput();
                 }
               }} />
-            {searchValue && <button type="button" className="search-clear" aria-label="Xóa tìm kiếm" onClick={resetSearchInput}>
+            {searchValue && <button type="button" className="search-clear" aria-label={t("Xóa tìm kiếm")} onClick={resetSearchInput}>
               <X size={16} aria-hidden="true" />
             </button>}
           </form>
-          <nav className="site-nav" aria-label="Điều hướng chính">
-            {navigation.map(([id, label]) => <a key={id} href={"#" + id} onClick={clearSearch} aria-current={page === id ? "page" : undefined}>{label}</a>)}
+          <nav className="site-nav" aria-label={t("Điều hướng chính")}>
+            {navigation.map(([id, label]) => <a key={id} href={"#" + id} onClick={clearSearch} aria-current={page === id ? "page" : undefined}>{t(label)}</a>)}
           </nav>
           <div className="header-actions">
-            <button type="button" className="icon-button notification-button" aria-label={unread ? "Thông báo · có ưu đãi mới" : "Thông báo"} onClick={openAlerts}><Bell size={22} strokeWidth={1.75} />{unread && <span />}</button>
+            <LanguagePicker />
+            <button type="button" className="icon-button notification-button" aria-label={unread ? t("Thông báo · có ưu đãi mới") : t("Thông báo")} onClick={openAlerts}><Bell size={22} strokeWidth={1.75} />{unread && <span />}</button>
             <button type="button" className={"header-account" + (member ? " is-member" : "")} aria-label={accountLabel} aria-haspopup="dialog" onClick={account}>
               <AccountIcon size={20} strokeWidth={1.8} aria-hidden="true" /><span>{accountLabel}</span>
             </button>
-            <a className="cart-button" href={cartHref} aria-disabled={!cartHref || undefined} aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"}>
-              <ShoppingBag size={21} strokeWidth={1.8} aria-hidden="true" /><span className="cart-label">Giỏ hàng</span><span className="cart-count">{totalQuantity}</span>
+            <a className="cart-button" href={cartHref} aria-disabled={!cartHref || undefined} aria-label={t("Giỏ hàng, ") + totalQuantity + t(" sản phẩm")}>
+              <ShoppingBag size={21} strokeWidth={1.8} aria-hidden="true" /><span className="cart-label">{t("Giỏ hàng")}</span><span className="cart-count">{totalQuantity}</span>
             </a>
           </div>
         </div>
@@ -454,9 +458,9 @@ export default function MarketApp() {
 
       <main className={"container main-content" + (page === "trang-chu" ? " home-content" : "")} id="market-content" tabIndex={-1}
         aria-busy={page === "cua-hang" && search !== deferredSearch}>
-        {loadError && <div className="load-error" role="alert"><span>Đang gặp sự cố khi tải tài khoản.</span><button type="button" className="text-button underlined" onClick={retrySnapshot}>Thử lại</button></div>}
-        {page !== "trang-chu" && page !== "thanh-toan" && !searching && <nav aria-label="Đường dẫn" className="breadcrumbs">
-          <a href="#trang-chu">Trang chủ</a><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{pageTitles[page]}</span>
+        {loadError && <div className="load-error" role="alert"><span>{t("Đang gặp sự cố khi tải tài khoản.")}</span><button type="button" className="text-button underlined" onClick={retrySnapshot}>{t("Thử lại")}</button></div>}
+        {page !== "trang-chu" && page !== "thanh-toan" && !searching && <nav aria-label={t("Đường dẫn")} className="breadcrumbs">
+          <a href="#trang-chu">{t("Trang chủ")}</a><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{t(pageTitles[page])}</span>
         </nav>}
         {page === "trang-chu" && (
           <Home snapshot={snapshot} loading={loading} loadError={loadError}
@@ -466,149 +470,155 @@ export default function MarketApp() {
         {page === "cua-hang" && <Catalog search={deferredSearch} selected={route.selected} {...productActions} />}
         {page === "uu-dai" && <Offers snapshot={snapshot} {...offerActions} />}
         {(page === "vi" || page === "quay-the") && (loading
-          ? <p className="loading-panel" role="status">Đang mở Ví…</p>
+          ? <p className="loading-panel" role="status">{t("Đang mở Ví…")}</p>
           : !loadError && (page === "vi"
             ? <GiftWalletPage key={member?.id ?? null} accountId={member?.id ?? null} canManage={snapshot.canManage} signIn={signIn} />
             : member && snapshot.canManage
               ? <GiftCounter key={JSON.stringify([member.id, route.selected])} accountId={member.id} initialCode={route.selected} />
-              : <section className="page-section"><EmptyState title="Quầy thẻ quà tặng" detail="Đăng nhập bằng tài khoản thu ngân để quét mã của khách."
-                  action={<a className="button button-outline" href={member ? "#vi" : signIn} target={member ? undefined : "_top"}>{member ? "Về Ví" : "Đăng nhập"}</a>} /></section>))}
+              : <section className="page-section"><EmptyState title={t("Quầy thẻ quà tặng")} detail={t("Đăng nhập bằng tài khoản thu ngân để quét mã của khách.")}
+                  action={<a className="button button-outline" href={member ? "#vi" : signIn} target={member ? undefined : "_top"}>{member ? t("Về Ví") : t("Đăng nhập")}</a>} /></section>))}
         {page === "tich-diem" && <Rewards snapshot={snapshot} loading={loading} loadError={loadError} signIn={signIn} onMember={openMember} onRedeem={applyOfferToOrder} />}
-        {page === "dang-ky" && !loadError && <MemberProfilePage key={JSON.stringify([member?.id, route.selected])} loading={loading} signedIn={!!member}
+        {page === "dang-ky" && !loadError && <MemberProfilePage key={JSON.stringify([member?.id, route.selected])} loading={loading}
+          accountId={member?.id} registered={!!member?.registered} syncAvailable={!!snapshot.memberSyncAvailable}
           signIn={signIn} invitationCode={route.selected.slice(0, 32).toUpperCase()} onSaved={refresh} />}
         {page === "the-le-tich-diem" && <LoyaltyTerms />}
         {page === "don-hang" && !loadError && <Orders snapshot={snapshot} loading={loading} selected={route.selected} justPlaced={route.selected === placedOrderId} onReceipt={() => setModal("receipt")} onNotifications={openNotificationSettings} orderNotifications={push.enabled && push.preferences?.orders === true} />}
-        {page === "thanh-toan" && (!loadError || !route.selected) && (!cartReady || (loading && !!route.selected) ? <p role="status" className="loading-panel">Đang tải giỏ hàng…</p> : (
+        {page === "thanh-toan" && (!loadError || !route.selected) && (!cartReady || (loading && !!route.selected) ? <p role="status" className="loading-panel">{t("Đang tải giỏ hàng…")}</p> : (
           <Checkout key={member?.id ?? null} path={routeHash} snapshot={snapshot} cart={cart} selectedCode={code}
             onChooseCode={() => setModal("checkout-offers")} onRemoveCode={() => selectCheckoutCode("")}
             delivery={checkoutDelivery} onDelivery={setPreferredDelivery} onQuantity={updateQuantity}
             onOrder={placeOrder} pending={pending === "checkout"} error={formError} />
         ))}
         {page === "quan-ly" && (loading
-          ? <p role="status" className="loading-panel">Đang kiểm tra tài khoản…</p>
+          ? <p role="status" className="loading-panel">{t("Đang kiểm tra tài khoản…")}</p>
           : snapshot.canManage
             ? <ManageOrders memberCode={route.selected} />
-            : <section className="page-section"><EmptyState title="Quản lý cửa hàng" detail="Mục này dành cho tài khoản cửa hàng." action={snapshot.member ? <a className="button button-outline" href="#trang-chu">Về trang chủ</a> : <a className="button button-primary" href={signIn} target="_top">Đăng nhập</a>} /></section>)}
+            : <section className="page-section"><EmptyState title={t("Quản lý cửa hàng")} detail={t("Mục này dành cho tài khoản cửa hàng.")} action={snapshot.member ? <a className="button button-outline" href="#trang-chu">{t("Về trang chủ")}</a> : <a className="button button-primary" href={signIn} target="_top">{t("Đăng nhập")}</a>} /></section>)}
       </main>
 
       <footer className="site-footer">
         <div className="container footer-inner">
           <div className="footer-identity"><Brand footer /></div>
-          <nav aria-label="Mua sắm"><strong>Mua sắm</strong><a href="#cua-hang" onClick={clearSearch}>Cửa hàng</a><a href="#uu-dai">Phiếu ưu đãi</a><a href="#don-hang">Theo dõi đơn hàng</a></nav>
-          <nav aria-label="Thành viên"><strong>Thành viên</strong><button type="button" aria-haspopup="dialog" onClick={openMember}>Thẻ tích điểm</button><a href="#vi">Ví thẻ quà tặng</a><a href="#tich-diem">Điểm tích lũy</a><a href="#the-le-tich-diem">Thể lệ tích điểm</a></nav>
+          <nav aria-label={t("Mua sắm")}><strong>{t("Mua sắm")}</strong><a href="#cua-hang" onClick={clearSearch}>{t("Cửa hàng")}</a><a href="#uu-dai">{t("Phiếu ưu đãi")}</a><a href="#don-hang">{t("Theo dõi đơn hàng")}</a></nav>
+          <nav aria-label={t("Thành viên")}><strong>{t("Thành viên")}</strong><button type="button" aria-haspopup="dialog" onClick={openMember}>{t("Thẻ tích điểm")}</button><a href="#vi">{t("Ví thẻ quà tặng")}</a><a href="#tich-diem">{t("Điểm tích lũy")}</a><a href="#the-le-tich-diem">{t("Thể lệ tích điểm")}</a></nav>
         </div>
+        <p className="footer-credit" lang="en" translate="no">
+          Powered by <a href="https://nexdoseller.com/" target="_top">
+            <Image src="/market/nexdo-logo.png" alt="Nexdo" width={75} height={20} unoptimized />
+          </a>
+        </p>
       </footer>
 
       <div className="mobile-dock">
         <a className="button button-primary mobile-cart-button" href={cartHref} aria-disabled={!cartHref || undefined}
-          aria-label={"Giỏ hàng, " + totalQuantity + " sản phẩm"} aria-current={page === "thanh-toan" ? "page" : undefined}
+          aria-label={t("Giỏ hàng, ") + totalQuantity + t(" sản phẩm")} aria-current={page === "thanh-toan" ? "page" : undefined}
           aria-describedby={totalQuantity > 0 ? "mobile-cart-subtotal" : undefined}>
           <ShoppingBag size={21} strokeWidth={1.85} aria-hidden="true" />
           <span>
-            Giỏ hàng{totalQuantity > 0 && " · " + formatNumber(totalQuantity)}
+            {t("Giỏ hàng")}{totalQuantity > 0 && " · " + formatNumber(totalQuantity)}
             {totalQuantity > 0 && <strong id="mobile-cart-subtotal">{formatMoney(cartQuote.subtotal)}</strong>}
           </span>
         </a>
-        <nav className="mobile-tabs" aria-label="Điều hướng trên điện thoại">
+        <nav className="mobile-tabs" aria-label={t("Điều hướng trên điện thoại")}>
           {mobileNavigation.map(([id, label, Icon]) => id === "member" ? (
             <button key={id} type="button" className="mobile-member-tab" aria-haspopup="dialog"
               aria-current={page === "tich-diem" || page === "the-le-tich-diem" ? "location" : undefined} onClick={openMember}>
-              <span className="mobile-tab-icon"><Icon size={20} strokeWidth={2} aria-hidden="true" /></span><span>{label}</span>
+              <span className="mobile-tab-icon"><Icon size={20} strokeWidth={2} aria-hidden="true" /></span><span>{t(label)}</span>
             </button>
           ) : (
             <a key={id} href={"#" + id} aria-current={page === id || (id === "trang-chu" && page === "cua-hang") ? "page" : undefined} onClick={() => setModal(null)}>
-              <span className="mobile-tab-icon"><Icon size={20} strokeWidth={1.85} aria-hidden="true" /></span><span>{label}</span>
+              <span className="mobile-tab-icon"><Icon size={20} strokeWidth={1.85} aria-hidden="true" /></span><span>{t(label)}</span>
             </a>
           ))}
         </nav>
       </div>
 
       {modal === "alerts" && (
-        <Dialog title="Thông báo" onDismiss={() => setModal(null)}>
+        <Dialog title={t("Thông báo")} onDismiss={() => setModal(null)}>
           <div className="dialog-list">
-            <button type="button" className="dialog-row notification-settings-link" onClick={openNotificationSettings}><span className="feature-icon"><Bell size={20} /></span><span><b>Thông báo trên điện thoại</b><small>{push.enabled ? "Đang bật trên thiết bị này" : "Chọn thông báo đơn hàng và ưu đãi"}</small></span><ChevronRight size={17} /></button>
+            <button type="button" className="dialog-row notification-settings-link" onClick={openNotificationSettings}><span className="feature-icon"><Bell size={20} /></span><span><b>{t("Thông báo trên điện thoại")}</b><small>{push.enabled ? t("Đang bật trên thiết bị này") : t("Chọn thông báo đơn hàng và ưu đãi")}</small></span><ChevronRight size={17} /></button>
             {offers.map((offer) => {
               const Icon = offerIcons[offer.icon];
-              return <a className="dialog-row" href="#uu-dai" key={offer.code} onClick={() => setModal(null)}><span className="feature-icon"><Icon size={20} /></span><span><b>{offer.title}</b><small>{offer.description}</small></span><ChevronRight size={17} /></a>;
+              return <a className="dialog-row" href="#uu-dai" key={offer.code} onClick={() => setModal(null)}><span className="feature-icon"><Icon size={20} /></span><span><b>{t(offer.title)}</b><small>{t(offer.description)}</small></span><ChevronRight size={17} /></a>;
             })}
           </div>
         </Dialog>
       )}
       {modal === "account" && (
-        <Dialog title={member ? "Tài khoản của tôi" : "Tài khoản"} onDismiss={() => setModal(null)}>
+        <Dialog title={member ? t("Tài khoản của tôi") : t("Tài khoản")} onDismiss={() => setModal(null)}>
           <div className="account-content">
-            {loading ? <p className="muted" role="status">Đang kiểm tra đăng nhập…</p> : loadError ? (
+            {loading ? <p className="muted" role="status">{t("Đang kiểm tra đăng nhập…")}</p> : loadError ? (
               <>
-                <p role="alert">Chưa tải được thông tin tài khoản.</p>
-                <button type="button" className="button button-outline account-button" onClick={retrySnapshot}>Thử lại</button>
+                <p role="alert">{t("Chưa tải được thông tin tài khoản.")}</p>
+                <button type="button" className="button button-outline account-button" onClick={retrySnapshot}>{t("Thử lại")}</button>
               </>
             ) : member ? (
               <>
                 <div className="account-summary">
                   <div className="account-intro">
                     <span className="feature-icon"><UserRound size={22} aria-hidden="true" /></span>
-                    <div><h3>{member.name}</h3><p>Thành viên ANZ MARKET</p></div>
+                    <div><h3>{member.name}</h3><p>{t("Thành viên ANZ MARKET")}</p></div>
                   </div>
-                  <p className="account-balance"><Star size={18} aria-hidden="true" /> <strong>{formatNumber(snapshot.points)}</strong> điểm tích lũy</p>
+                  <p className="account-balance"><Star size={18} aria-hidden="true" /> <strong>{formatNumber(snapshot.points)}</strong> {t("điểm tích lũy")}</p>
                 </div>
-                <a className="dialog-row" href="#dang-ky" onClick={() => setModal(null)}><UserRound size={20} /><b>{member.registered ? "Thông tin thành viên" : "Hoàn tất đăng ký thành viên"}</b><ChevronRight size={17} /></a>
-                <button type="button" className="dialog-row account-row" aria-haspopup="dialog" onClick={openMember}><Barcode size={20} /><b>Mở thẻ tích điểm</b><ChevronRight size={17} /></button>
-                <a className="dialog-row" href="#tich-diem" onClick={() => setModal(null)}><Star size={20} /><b>Điểm của tôi</b><ChevronRight size={17} /></a>
-                <a className="dialog-row" href="#vi" onClick={() => setModal(null)}><Wallet size={20} /><b>Ví thẻ quà tặng</b><ChevronRight size={17} /></a>
-                <a className="dialog-row" href="#don-hang" onClick={() => setModal(null)}><ReceiptText size={20} /><b>Đơn hàng & phiếu mua</b><ChevronRight size={17} /></a>
-                <a className="dialog-row" href="#uu-dai" onClick={() => setModal(null)}><Ticket size={20} /><b>Phiếu ưu đãi</b><ChevronRight size={17} /></a>
-                <button type="button" className="dialog-row account-row" onClick={openNotificationSettings}><Bell size={20} /><b>Thông báo trên điện thoại</b><ChevronRight size={17} /></button>
-                {showInstall && <button type="button" className="dialog-row account-row" onClick={openInstall}><Download size={20} /><b>Thêm vào màn hình chính</b><ChevronRight size={17} /></button>}
-                {snapshot.canManage && <a className="dialog-row" href="#quan-ly" onClick={() => setModal(null)}><Store size={20} /><b>Quản lý đơn hàng</b><ChevronRight size={17} /></a>}
+                <a className="dialog-row" href="#dang-ky" onClick={() => setModal(null)}><UserRound size={20} /><b>{member.registered ? t("Thông tin thành viên") : t("Hoàn tất đăng ký thành viên")}</b><ChevronRight size={17} /></a>
+                <button type="button" className="dialog-row account-row" aria-haspopup="dialog" onClick={openMember}><Barcode size={20} /><b>{t("Mở thẻ tích điểm")}</b><ChevronRight size={17} /></button>
+                <a className="dialog-row" href="#tich-diem" onClick={() => setModal(null)}><Star size={20} /><b>{t("Điểm của tôi")}</b><ChevronRight size={17} /></a>
+                <a className="dialog-row" href="#vi" onClick={() => setModal(null)}><Wallet size={20} /><b>{t("Ví thẻ quà tặng")}</b><ChevronRight size={17} /></a>
+                <a className="dialog-row" href="#don-hang" onClick={() => setModal(null)}><ReceiptText size={20} /><b>{t("Đơn hàng & phiếu mua")}</b><ChevronRight size={17} /></a>
+                <a className="dialog-row" href="#uu-dai" onClick={() => setModal(null)}><Ticket size={20} /><b>{t("Phiếu ưu đãi")}</b><ChevronRight size={17} /></a>
+                <button type="button" className="dialog-row account-row" onClick={openNotificationSettings}><Bell size={20} /><b>{t("Thông báo trên điện thoại")}</b><ChevronRight size={17} /></button>
+                {showInstall && <button type="button" className="dialog-row account-row" onClick={openInstall}><Download size={20} /><b>{t("Thêm vào màn hình chính")}</b><ChevronRight size={17} /></button>}
+                {snapshot.canManage && <a className="dialog-row" href="#quan-ly" onClick={() => setModal(null)}><Store size={20} /><b>{t("Quản lý đơn hàng")}</b><ChevronRight size={17} /></a>}
                 <a className="button button-outline account-button" href={signOut} target="_top" onClick={(event) => {
                   try { sessionStorage.removeItem(checkoutDraftKey); } catch { /* Storage is optional. */ }
                   if (!push.enabled || window.self !== window.top) return;
                   event.preventDefault();
                   void push.revoke().catch(() => {}).finally(() => window.location.assign(signOut));
-                }}><LogOut size={17} /> Đăng xuất</a>
+                }}><LogOut size={17} /> {t("Đăng xuất")}</a>
               </>
             ) : (
               <>
-                <p className="muted">Mở thẻ ANZ, xem điểm tích lũy và theo dõi đơn hàng trong tài khoản của bạn.</p>
-                <a className="button button-primary account-button" href="#dang-ky" onClick={() => setModal(null)}><UserRoundPlus size={18} /> Đăng ký thành viên</a>
-                <a className="button button-outline account-button" href={signIn} target="_top"><LogIn size={18} /> Đăng nhập bằng ChatGPT</a>
-                {showInstall && <button type="button" className="button button-outline account-button" onClick={openInstall}><Download size={17} /> Thêm vào màn hình chính</button>}
+                <p className="muted">{t("Mở thẻ ANZ, xem điểm tích lũy và theo dõi đơn hàng trong tài khoản của bạn.")}</p>
+                <a className="button button-primary account-button" href="#dang-ky" onClick={() => setModal(null)}><UserRoundPlus size={18} /> {t("Đăng ký thành viên")}</a>
+                <a className="button button-outline account-button" href={signIn} target="_top"><LogIn size={18} /> {t("Đăng nhập bằng ChatGPT")}</a>
+                {showInstall && <button type="button" className="button button-outline account-button" onClick={openInstall}><Download size={17} /> {t("Thêm vào màn hình chính")}</button>}
               </>
             )}
           </div>
         </Dialog>
       )}
-      {modal === "install" && <Dialog title="Thêm vào màn hình chính" onDismiss={() => setModal(null)}><InstallGuide app={app} /></Dialog>}
-      {modal === "push" && <Dialog title="Thông báo trên điện thoại" onDismiss={() => setModal(null)}><NotificationSettings app={app} push={push} signedIn={!!snapshot.member} onInstall={openInstall} signIn={signIn} /></Dialog>}
+      {modal === "install" && <Dialog title={t("Thêm vào màn hình chính")} onDismiss={() => setModal(null)}><InstallGuide app={app} /></Dialog>}
+      {modal === "push" && <Dialog title={t("Thông báo trên điện thoại")} onDismiss={() => setModal(null)}><NotificationSettings app={app} push={push} signedIn={!!snapshot.member} onInstall={openInstall} signIn={signIn} /></Dialog>}
       {modal === "member" && (
-        <Dialog title="Thẻ thành viên" className="member-dialog" onDismiss={() => setModal(null)}>
+        <Dialog title={t("Thẻ thành viên")} className="member-dialog" onDismiss={() => setModal(null)}>
           <MemberSheet snapshot={snapshot} loading={loading} loadError={loadError} onRetry={retrySnapshot} signIn={signIn} onClose={() => setModal(null)} />
         </Dialog>
       )}
-      {receipt && <Dialog title="Phiếu mua hàng" onDismiss={() => setModal(null)} printable><PurchaseReceipt order={receipt} /></Dialog>}
+      {receipt && <Dialog title={t("Phiếu mua hàng")} onDismiss={() => setModal(null)} printable><PurchaseReceipt order={receipt} /></Dialog>}
       {modal === "checkout-offers" && (
-        <Dialog title="Chọn mã ưu đãi" onDismiss={() => setModal(null)}>
+        <Dialog title={t("Chọn mã ưu đãi")} onDismiss={() => setModal(null)}>
           <CheckoutOfferPicker cart={cart} delivery={checkoutDelivery} points={snapshot.points} selectedCode={code} onSelect={selectCheckoutCode} />
         </Dialog>
       )}
       {modal && typeof modal === "object" && "code" in modal && (
-        <Dialog title={modal.title} onDismiss={() => setModal(null)}>
+        <Dialog title={t(modal.title)} onDismiss={() => setModal(null)}>
           <OfferPass offer={modal} onApply={applyOfferToOrder} />
         </Dialog>
       )}
       {modal && typeof modal === "object" && "id" in modal && (
-        <Dialog title={modal.displayName ?? modal.name} onDismiss={() => setModal(null)}>
+        <Dialog title={productName(modal.displayName ?? modal.name)} onDismiss={() => setModal(null)}>
           <div className="product-dialog-content">
-            <ProductArt photo={modal.photo} name={modal.name} />
+            <ProductArt photo={modal.photo} name={productName(modal.name)} />
             <ProductMeasurement product={modal} />
-            <p className="muted">Mã hàng {modal.id} · Mã vạch {modal.barcode}</p>
+            <p className="muted">{t("Mã hàng")} {modal.id} {t("· Mã vạch")} {modal.barcode}</p>
             <div className="product-dialog-bottom">
               <span className="product-prices">
                 <strong>{formatMoney(modal.price)}</strong>
                 {modal.before && <del>{formatMoney(modal.before)}</del>}
               </span>
               <button className="button add-button" type="button" onClick={() => { addProduct(modal); setModal(null); }}>
-                <ShoppingBag size={18} aria-hidden="true" /> Thêm vào giỏ
+                <ShoppingBag size={18} aria-hidden="true" /> {t("Thêm vào giỏ")}
               </button>
             </div>
           </div>
@@ -616,13 +626,14 @@ export default function MarketApp() {
       )}
 
       <div className="toast-region" role="status" aria-live="polite">
-        {toast && <div className="toast"><Check size={19} /><span>{toast}</span><button className="icon-button" type="button" aria-label="Đóng thông báo" onClick={() => setToast("")}><X size={17} /></button></div>}
+        {toast && <div className="toast"><Check size={19} /><span>{t(toast)}</span><button className="icon-button" type="button" aria-label={t("Đóng thông báo")} onClick={() => setToast("")}><X size={17} /></button></div>}
       </div>
     </>
   );
 }
 
 function ManageOrders({ memberCode }: { memberCode: string }) {
+  const { t, formatMoney, formatDate, productName } = useLanguage();
   const [orders, setOrders] = useState<StaffOrder[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -653,21 +664,21 @@ function ManageOrders({ memberCode }: { memberCode: string }) {
 
   return (
     <section className="page-section">
-      <div className="section-heading"><h1>Quản lý đơn hàng</h1><a className="button button-outline" href="#quay-the"><QrCode size={18} /> Quầy thẻ quà tặng</a></div>
+      <div className="section-heading"><h1>{t("Quản lý đơn hàng")}</h1><a className="button button-outline" href="#quay-the"><QrCode size={18} /> {t("Quầy thẻ quà tặng")}</a></div>
       <MemberLookup key={memberCode} initialCode={memberCode} />
-      {error && <p className="field-error" role="alert">{error}</p>}
-      {loading && <p role="status">Đang tải đơn hàng…</p>}
-      {!loading && !error && !orders.length && <EmptyState title="Chưa có đơn hàng" detail="Đơn của khách sẽ xuất hiện ở đây." />}
+      {error && <p className="field-error" role="alert">{t(error)}</p>}
+      {loading && <p role="status">{t("Đang tải đơn hàng…")}</p>}
+      {!loading && !error && !orders.length && <EmptyState title={t("Chưa có đơn hàng")} detail={t("Đơn của khách sẽ xuất hiện ở đây.")} />}
       <div className="staff-orders">
         {orders.map((order) => <details className="panel staff-order" key={order.id}>
-          <summary><b>{order.id}</b><span>{formatDate(order.createdAt)}</span><span>{formatMoney(order.quote.total)}</span><span className={"order-status status-" + order.status}>{orderStatus(order)}</span></summary>
+          <summary><b>{order.id}</b><span>{formatDate(order.createdAt)}</span><span>{formatMoney(order.quote.total)}</span><span className={"order-status status-" + order.status}>{t(orderStatus(order))}</span></summary>
           <div className="staff-order-content">
             <p><b>{order.contact.name}</b> · <a href={"tel:" + order.contact.phone}>{order.contact.phone}</a></p>
             {order.contact.email && <p><a href={"mailto:" + encodeURIComponent(order.contact.email).replace("%40", "@")}>{order.contact.email}</a></p>}
-            <p>{order.delivery === "pickup" ? "Nhận tại cửa hàng" : formatDeliveryAddress(order.contact)}</p>
+            <p>{order.delivery === "pickup" ? t("Nhận tại cửa hàng") : formatDeliveryAddress(order.contact)}</p>
             {order.contact.note && <p>{order.contact.note}</p>}
-            <ul className="receipt-lines">{order.quote.lines.map((line) => <li key={line.id}><span>{line.quantity} × {line.name}</span><b>{formatMoney(line.price * line.quantity)}</b></li>)}</ul>
-            <div className="offer-actions">{nextStatuses[order.status].map((status) => <button type="button" key={status} className={"button " + (status === "cancelled" ? "button-outline" : "button-primary")} disabled={pending === order.id} onClick={() => update(order, status)}>{status === "cancelled" ? "Hủy đơn" : statusNames[status]}</button>)}</div>
+            <ul className="receipt-lines">{order.quote.lines.map((line) => <li key={line.id}><span>{line.quantity} × {productName(line.name)}</span><b>{formatMoney(line.price * line.quantity)}</b></li>)}</ul>
+            <div className="offer-actions">{nextStatuses[order.status].map((status) => <button type="button" key={status} className={"button " + (status === "cancelled" ? "button-outline" : "button-primary")} disabled={pending === order.id} onClick={() => update(order, status)}>{status === "cancelled" ? t("Hủy đơn") : t(statusNames[status])}</button>)}</div>
           </div>
         </details>)}
       </div>

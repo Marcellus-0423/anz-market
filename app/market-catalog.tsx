@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "./language";
 import {
   Baby, Check, ChevronDown, Coffee, Cookie, CookingPot, CupSoda, Heart, HeartPulse, LayoutGrid, NotebookPen,
   PawPrint, PlugZap, Scroll, SlidersHorizontal, SoapDispenserDroplet, Sparkles, SprayCan, Tag, ToyBrick, Wheat, Wine,
@@ -7,7 +8,7 @@ import {
 } from "lucide-react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
-  categoryGroups, formatMoney, formatNumber, formatProductSize, normalizeSearch, products,
+  categoryGroups, formatProductSize, normalizeSearch, products,
   type Cart, type Product,
 } from "../lib/market";
 import { hasSharedProductName, searchProducts } from "../lib/market-search";
@@ -69,6 +70,7 @@ const PAGE_SIZE = 24;
 function CategoryMenu({ group, subcategory, onClearSearch, featured }: {
   group?: CatalogGroup; subcategory?: string; onClearSearch: () => void; featured: boolean;
 }) {
+  const { t, formatNumber } = useLanguage();
   const rail = useRef<HTMLElement>(null);
   const groupId = group?.id;
 
@@ -86,25 +88,25 @@ function CategoryMenu({ group, subcategory, onClearSearch, featured }: {
   return (
     <section className="aisles" aria-labelledby="aisle-heading">
       <div className="shelf-heading">
-        <h2 id="aisle-heading">Danh mục</h2>
-        <a className="section-link" href="#cua-hang" onClick={onClearSearch}>{featured ? "Xem cửa hàng" : "Tất cả danh mục"}</a>
+        <h2 id="aisle-heading">{t("Danh mục")}</h2>
+        <a className="section-link" href="#cua-hang" onClick={onClearSearch}>{featured ? t("Xem cửa hàng") : t("Tất cả danh mục")}</a>
       </div>
-      <nav className="aisle-grid" ref={rail} aria-label="Danh mục chính">
+      <nav className="aisle-grid" ref={rail} aria-label={t("Danh mục chính")}>
         {groups.map(({ id, name, count }) => (
           <a key={id} className="aisle" data-category={id} href={"#cua-hang/" + id}
             aria-current={groupId === id ? "true" : undefined} onClick={onClearSearch}>
             <img className="aisle-image" src={`/market/categories/${id}.webp`} alt="" width={600} height={400} decoding="async" />
-            <span className="aisle-label"><strong>{name}</strong><small>{formatNumber(count)} sản phẩm</small></span>
+            <span className="aisle-label"><strong>{t(name)}</strong><small>{formatNumber(count)} {t("sản phẩm")}</small></span>
             {groupId === id && <span className="aisle-check" aria-hidden="true"><Check size={14} strokeWidth={2.5} /></span>}
           </a>
         ))}
       </nav>
       {group && group.subcategories.length > 1 && (
-        <nav className="subcategory-nav" aria-label={"Danh mục con của " + group.name}>
+        <nav className="subcategory-nav" aria-label={t("Danh mục con của ") + t(group.name)}>
           <a className="category-chip" href={"#cua-hang/" + group.id}
             aria-current={subcategory ? undefined : "page"} onClick={onClearSearch}>
             <LayoutGrid aria-hidden="true" focusable="false" strokeWidth={1.75} />
-            Tất cả
+            {t("Tất cả")}
           </a>
           {group.subcategories.map(({ id, name }) => {
             const Icon = subcategoryIcons[id];
@@ -112,7 +114,7 @@ function CategoryMenu({ group, subcategory, onClearSearch, featured }: {
               <a key={id} className="category-chip" href={"#cua-hang/" + id}
                 aria-current={subcategory === id ? "page" : undefined} onClick={onClearSearch}>
                 <Icon aria-hidden="true" focusable="false" strokeWidth={1.75} />
-                {name}
+                {t(name)}
               </a>
             );
           })}
@@ -125,12 +127,13 @@ function CategoryMenu({ group, subcategory, onClearSearch, featured }: {
 const ProductCard = memo(function ProductCard({ product, quantity, favorite, onFavorite, onProduct, onAdd, onQuantity }: {
   product: Product; quantity: number; favorite: boolean | null;
 } & Omit<ProductActions, "cart" | "favorites">) {
+  const { t, formatNumber, formatMoney, productName } = useLanguage();
   const discount = product.before ? Math.round((1 - product.price / product.before) * 100) : 0;
   const hasSharedName = hasSharedProductName(product);
-  const name = product.displayName ?? product.name;
-  const accessibleName = hasSharedName ? name + ", mã hàng " + product.id : name;
+  const name = productName(product.displayName ?? product.name);
+  const accessibleName = hasSharedName ? name + t(", mã hàng ") + product.id : name;
   const selectionName = product.size || product.packaging !== "1 đơn vị"
-    ? accessibleName + ", " + formatProductSize(product) : accessibleName;
+    ? accessibleName + ", " + formatProductSize(product, formatNumber) : accessibleName;
   const priceId = "product-price-" + product.id;
   return (
     <article className="product-card">
@@ -138,17 +141,17 @@ const ProductCard = memo(function ProductCard({ product, quantity, favorite, onF
         <ProductArt photo={product.photo} />
         <div className="product-tags">
           {discount > 0 ? <span className="product-sale">−{discount}%</span>
-            : product.newArrival && <span className="product-new">Hàng mới</span>}
+            : product.newArrival && <span className="product-new">{t("Hàng mới")}</span>}
           {hasSharedName && <span className="product-sku">{product.id}</span>}
         </div>
       </div>
       <h3 className="product-info">
         <button type="button" className="product-link" onClick={() => onProduct(product)}
-          aria-label={"Xem " + accessibleName} aria-haspopup="dialog" aria-describedby={priceId}>
+          aria-label={t("Xem ") + accessibleName} aria-haspopup="dialog" aria-describedby={priceId}>
           <span className="product-name">{name}</span>
         </button>
       </h3>
-      <button type="button" className="product-favorite" aria-label={"Yêu thích " + selectionName}
+      <button type="button" className="product-favorite" aria-label={t("Yêu thích ") + selectionName}
         disabled={favorite === null} aria-pressed={favorite ?? false} onClick={() => onFavorite(product.id, !favorite)}>
         <Heart size={18} strokeWidth={1.7} fill={favorite ? "currentColor" : "none"} aria-hidden="true" />
       </button>
@@ -159,7 +162,7 @@ const ProductCard = memo(function ProductCard({ product, quantity, favorite, onF
         </div>
         <ProductMeasurement product={product} />
       </div>
-      <span className="product-availability">Có thể đặt hàng</span>
+      <span className="product-availability">{t("Có thể đặt hàng")}</span>
       <Quantity name={selectionName} value={quantity}
         onFirstAdd={() => onAdd(product)} onChange={(value) => onQuantity(product.id, value)} />
     </article>
@@ -167,6 +170,7 @@ const ProductCard = memo(function ProductCard({ product, quantity, favorite, onF
 });
 
 function ProductResults({ items, cart, favorites, ...actions }: ProductActions & { items: readonly Product[] }) {
+  const { t, formatNumber } = useLanguage();
   const [requestedPage, setPage] = useState(1);
   const results = useRef<HTMLDivElement>(null);
   const lastPage = Math.ceil(items.length / PAGE_SIZE);
@@ -181,15 +185,15 @@ function ProductResults({ items, cart, favorites, ...actions }: ProductActions &
 
   return (
     <>
-      <div className="product-grid" ref={results} tabIndex={-1} aria-label={"Sản phẩm trang " + page}>
+      <div className="product-grid" ref={results} tabIndex={-1} aria-label={t("Sản phẩm trang ") + page}>
         {shown.map((product) => <ProductCard key={product.id} product={product} quantity={cart[product.id] ?? 0}
           favorite={favorites?.has(product.id) ?? null} {...actions} />)}
       </div>
       {lastPage > 1 && (
-        <nav className="product-pagination" aria-label="Trang sản phẩm">
-          <button type="button" className="button button-outline" disabled={page === 1} onClick={() => goToPage(page - 1)}>Trang trước</button>
+        <nav className="product-pagination" aria-label={t("Trang sản phẩm")}>
+          <button type="button" className="button button-outline" disabled={page === 1} onClick={() => goToPage(page - 1)}>{t("Trang trước")}</button>
           <span role="status">{formatNumber(page)} / {formatNumber(lastPage)}</span>
-          <button type="button" className="button button-outline" disabled={page === lastPage} onClick={() => goToPage(page + 1)}>Trang sau</button>
+          <button type="button" className="button button-outline" disabled={page === lastPage} onClick={() => goToPage(page + 1)}>{t("Trang sau")}</button>
         </nav>
       )}
     </>
@@ -199,6 +203,7 @@ function ProductResults({ items, cart, favorites, ...actions }: ProductActions &
 export const Catalog = memo(function Catalog({ featured = false, search = "", selected = "", favorites, onClearSearch, ...actions }: ProductActions & {
   featured?: boolean; search?: string; selected?: string; onClearSearch: () => void;
 }) {
+  const { t, formatNumber } = useLanguage();
   const [sort, setSort] = useState("suggested");
   const [showNew, setShowNew] = useState(false);
   const group = groups.find(({ id, subcategories }) => id === selected || subcategories.some((child) => child.id === selected));
@@ -220,36 +225,36 @@ export const Catalog = memo(function Catalog({ featured = false, search = "", se
     const direction = sort === "price-up" ? 1 : -1;
     return [...matches].sort((a, b) => (a.price - b.price) * direction);
   }, [sections, featured, highlights, sort, term, favoritesOnly, savedSelection]);
-  const shelfTitle = showingNew ? "Hàng mới về" : discounted.length ? "Ưu đãi tuần này" : "Sản phẩm nổi bật";
+  const shelfTitle = showingNew ? t("Hàng mới về") : discounted.length ? t("Ưu đãi tuần này") : t("Sản phẩm nổi bật");
   const catalogClass = featured ? "catalog featured-catalog" : showCategories ? "catalog page-section" : "catalog catalog-search";
 
   return (
     <div className={catalogClass}>
-      {!featured && showCategories && <div className="section-heading catalog-heading market-banner"><h1>Cửa hàng</h1></div>}
+      {!featured && showCategories && <div className="section-heading catalog-heading market-banner"><h1>{t("Cửa hàng")}</h1></div>}
       {showCategories && <CategoryMenu group={group} subcategory={subcategory?.id} featured={featured} onClearSearch={onClearSearch} />}
       <section className="product-shelf" aria-labelledby="product-heading">
         <div className="shelf-heading products-heading">
           <div className="shelf-title">
             {featured && <span className="shelf-symbol" aria-hidden="true"><Tag size={20} /></span>}
             <div>
-              {!showCategories ? <h1 id="product-heading">{term ? "Kết quả tìm kiếm" : "Sản phẩm yêu thích"}</h1>
-                : <h2 id="product-heading">{featured ? shelfTitle : subcategory?.name ?? group?.name ?? "Tất cả sản phẩm"}</h2>}
-              {!featured && <p className="result-count" role="status">{formatNumber(items.length)} sản phẩm{term && <> cho “{search.trim()}”</>}</p>}
+              {!showCategories ? <h1 id="product-heading">{term ? t("Kết quả tìm kiếm") : t("Sản phẩm yêu thích")}</h1>
+                : <h2 id="product-heading">{featured ? shelfTitle : t(subcategory?.name ?? group?.name ?? "Tất cả sản phẩm")}</h2>}
+              {!featured && <p className="result-count" role="status">{formatNumber(items.length)} {t("sản phẩm")}{term && <> {t("cho “")}{search.trim()}”</>}</p>}
             </div>
           </div>
           <div className="shelf-tools">
-            {favoritesOnly ? <a className="section-link" href="#cua-hang" onClick={onClearSearch}>Tất cả sản phẩm</a>
-              : <a className="section-link" href="#cua-hang/yeu-thich" onClick={onClearSearch}><Heart size={16} aria-hidden="true" /> Yêu thích</a>}
+            {favoritesOnly ? <a className="section-link" href="#cua-hang" onClick={onClearSearch}>{t("Tất cả sản phẩm")}</a>
+              : <a className="section-link" href="#cua-hang/yeu-thich" onClick={onClearSearch}><Heart size={16} aria-hidden="true" /> {t("Yêu thích")}</a>}
             {featured && arrivals.length > 0 && (
-              <div className="shelf-switch" role="group" aria-label="Chọn nhóm sản phẩm">
-                <button type="button" aria-pressed={!showingNew} onClick={() => setShowNew(false)}>Đang giảm</button>
-                <button type="button" aria-pressed={showingNew} onClick={() => setShowNew(true)}>Hàng mới</button>
+              <div className="shelf-switch" role="group" aria-label={t("Chọn nhóm sản phẩm")}>
+                <button type="button" aria-pressed={!showingNew} onClick={() => setShowNew(false)}>{t("Đang giảm")}</button>
+                <button type="button" aria-pressed={showingNew} onClick={() => setShowNew(true)}>{t("Hàng mới")}</button>
               </div>
             )}
             {!featured && items.length > 0 && (
               <label className="sort-picker"><SlidersHorizontal size={15} aria-hidden="true" />
-                <select aria-label="Sắp xếp sản phẩm" value={sort} onChange={(event) => setSort(event.target.value)}>
-                  <option value="suggested">{term ? "Liên quan nhất" : "Gợi ý"}</option><option value="price-up">Giá tăng dần</option><option value="price-down">Giá giảm dần</option>
+                <select aria-label={t("Sắp xếp sản phẩm")} value={sort} onChange={(event) => setSort(event.target.value)}>
+                  <option value="suggested">{term ? t("Liên quan nhất") : t("Gợi ý")}</option><option value="price-up">{t("Giá tăng dần")}</option><option value="price-down">{t("Giá giảm dần")}</option>
                 </select><ChevronDown size={15} aria-hidden="true" />
               </label>
             )}
@@ -258,9 +263,9 @@ export const Catalog = memo(function Catalog({ featured = false, search = "", se
         {items.length ? (
           <ProductResults key={JSON.stringify([featured, selected, term, sort, showingNew])} items={items} favorites={favorites} {...actions} />
         ) : favoritesOnly ? (
-          <div className="empty-state"><Heart size={26} aria-hidden="true" /><p>Chạm vào trái tim trên sản phẩm để lưu vào đây.</p></div>
-        ) : <EmptyState title="Chưa tìm thấy sản phẩm" detail="Thử một phần tên sản phẩm, mã hàng hoặc mã vạch." icon="search"
-          action={<a className="button button-outline" href="#cua-hang" onClick={onClearSearch}>Xem tất cả sản phẩm</a>} />}
+          <div className="empty-state"><Heart size={26} aria-hidden="true" /><p>{t("Chạm vào trái tim trên sản phẩm để lưu vào đây.")}</p></div>
+        ) : <EmptyState title={t("Chưa tìm thấy sản phẩm")} detail={t("Thử một phần tên sản phẩm, mã hàng hoặc mã vạch.")} icon="search"
+          action={<a className="button button-outline" href="#cua-hang" onClick={onClearSearch}>{t("Xem tất cả sản phẩm")}</a>} />}
       </section>
     </div>
   );

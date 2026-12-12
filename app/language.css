@@ -1,0 +1,20 @@
+.anz-language {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 46px;
+  min-height: 44px;
+  color: var(--brand-dark);
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 14px;
+}
+.anz-language select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.anz-language:focus-within { outline: 2px solid currentColor; }
+.market-welcome .anz-language { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 14px; background: #ffffffa6; z-index: 1; }
+@media (max-width: 540px), (min-width: 980px) and (max-width: 1360px) {
+  .header-actions .header-account { width: 44px; padding: 0; }
+  .header-actions .header-account span { display: none; }
+}
+html:is(:lang(hu),:lang(en)) .mobile-tabs { font-size: 10px; }
+html:lang(hu) :is(.button, .aisle-label strong, .section-heading h1, .section-heading h2) { overflow-wrap: anywhere; hyphens: auto; }
