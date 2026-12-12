@@ -47,7 +47,7 @@ html:has(.market-welcome[open]) { overflow: hidden; overscroll-behavior: none; }
   z-index: -2;
   inset: 0 0 0 auto;
   width: min(64%, 141dvh);
-  background: url(/market/anz-welcome.webp) 31% 45% / cover no-repeat;
+  background: url(/market/anz-welcome.webp?v=pantry) 34% 30% / cover no-repeat;
   mask-image: linear-gradient(90deg, transparent, #000 48%);
 }
 .market-welcome::before {
@@ -180,9 +180,9 @@ html:has(.market-welcome[open]) { overflow: hidden; overscroll-behavior: none; }
   .market-welcome[open] .welcome-scene {
     top: auto;
     width: 100%;
-    height: 57%;
-    background-position: 50% 43%;
-    mask-image: linear-gradient(transparent, #000 27%);
+    height: 54%;
+    background-position: 48% 25%;
+    mask-image: linear-gradient(transparent, #000 21%);
   }
   .market-welcome::before {
     background: linear-gradient(0deg, #031227cf, transparent 18%, transparent 40%, #0c223d44 52%, transparent 59%);
@@ -198,7 +198,7 @@ html:has(.market-welcome[open]) { overflow: hidden; overscroll-behavior: none; }
   .market-welcome .welcome-gesture { align-self: end; }
 }
 @media (max-width: 700px) {
-  .market-welcome[open] .welcome-scene { background-image: url(/market/anz-welcome-small.webp); }
+  .market-welcome[open] .welcome-scene { background-image: url(/market/anz-welcome-small.webp?v=pantry); }
   .market-welcome .welcome-brand {
     gap: 5px;
     min-height: 44px;
@@ -218,7 +218,7 @@ html:has(.market-welcome[open]) { overflow: hidden; overscroll-behavior: none; }
   .welcome-copy { padding-top: 3dvh; }
   .welcome-description { margin-block: 1.65dvh 2dvh; font-size: .94rem; }
   .market-welcome .welcome-enter { min-height: 46px; }
-  .market-welcome[open] .welcome-scene { height: 54%; }
+  .market-welcome[open] .welcome-scene { height: 52%; }
 }
 @media (max-height: 610px) and (max-aspect-ratio: 1/1) {
   .market-welcome[open] .welcome-scene { height: 51%; }
