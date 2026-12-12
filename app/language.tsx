@@ -89,11 +89,21 @@ export function useLanguage() {
   return { ...context, ...translations[context.language] };
 }
 
-export function LanguagePicker() {
+export function LanguagePicker({ inline = false }: { inline?: boolean }) {
   const { language, change } = useLanguage();
+  const label = { vi: "Ngôn ngữ", hu: "Nyelv", en: "Language" }[language];
+  if (inline) {
+    return <div className="welcome-languages" role="group" aria-label={label}
+      onPointerDown={event => event.stopPropagation()}>
+      {(Object.keys(labels) as Language[]).map(id => (
+        <button key={id} type="button" lang={id} aria-label={labels[id]} title={labels[id]}
+          aria-pressed={language === id} onClick={() => change(id)}>{id.toUpperCase()}</button>
+      ))}
+    </div>;
+  }
   return <label className="anz-language" onPointerDown={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
     <span aria-hidden="true">{language.toUpperCase()} ▾</span>
-    <select aria-label={{ vi: "Ngôn ngữ", hu: "Nyelv", en: "Language" }[language]}
+    <select aria-label={label}
       value={language} onChange={event => change(event.target.value as Language)}>
       {Object.entries(labels).map(([id, label]) => <option key={id} lang={id} value={id}>{label}</option>)}
     </select>
